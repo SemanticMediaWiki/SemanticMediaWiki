@@ -1082,7 +1082,7 @@
 	"smw-schema-error-type-missing": "内容缺少在[https://www.semantic-mediawiki.org/wiki/Help:Schema 模式命名空间]内识别和使用它所需的类型。",
 	"smw-schema-error-type-unknown": "“$1”类型未注册，不能用于[https://www.semantic-mediawiki.org/wiki/Help:Schema SMW/模式]命名空间内的内容。",
 	"smw-schema-error-json": "JSON错误：“$1”",
-	"smw-schema-error-input": "输入验证找到以下问题，需要在保存内容前解决这些问题。[https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling 模式帮助]页面可能会提供一些消除不一致或解决模式输入问题方法的建议。",
+	"smw-schema-error-input": "输入验证找到以下问题，需要在保存内容前解决这些问题。[https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling 模式帮助]页面可能会提供一些消除不一致或解决模式输入问题的建议。",
 	"smw-schema-error-input-schema": "验证模式'''$1'''找到以下不一致，需要在保存内容前解决它们。[https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling 模式帮助]页面可能会提供一些解决这类问题方法的建议。",
 	"smw-schema-error-title-prefix": "此模式类型要求模式标题以“$1”前缀开头。",
 	"smw-schema-validation-error": "“$1”类型未注册，不能用于[https://www.semantic-mediawiki.org/wiki/Help:Schema SMW/模式]命名空间内的内容。",
