@@ -12,7 +12,7 @@ use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
+use ReflectionMethod;
 use RuntimeException;
 use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\MediaWiki\Hooks\ParserAfterTidy;
@@ -28,6 +28,7 @@ use SMW\Tests\TestEnvironment;
 use SMW\Tests\Utils\Mock\MockTitle;
 use Throwable;
 use Wikimedia\ObjectCache\BagOStuff;
+use Wikimedia\ScopedCallback;
 use WikiPage;
 
 /**
@@ -112,15 +113,15 @@ class ParserAfterTidyTest extends TestCase {
 	}
 
 	/**
-	 * Force a Parser's `mInParse` flag to `true` (mimicking the state during
+	 * Lock a Parser for the rest of the test (mimicking the state during
 	 * an actual `Parser::parse()` call). Production code's `isLocked()` check
 	 * is what distinguishes a real parse from a test helper that only called
 	 * `clearState()`; the unit tests must opt into the locked state to
 	 * exercise the in-flight tracker.
 	 */
 	private function setParserLocked( Parser $parser ): void {
-		$prop = new ReflectionProperty( Parser::class, 'mInParse' );
-		$prop->setValue( $parser, true );
+		$lock = ( new ReflectionMethod( Parser::class, 'lock' ) )->invoke( $parser );
+		ScopedCallback::cancel( $lock );
 	}
 
 	private function newInstance( ?BagOStuff $cache = null, ?Settings $settings = null ): ParserAfterTidy {
