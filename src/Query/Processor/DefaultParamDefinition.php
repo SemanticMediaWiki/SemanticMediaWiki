@@ -163,6 +163,39 @@ class DefaultParamDefinition {
 		return ParamDefinition::getCleanDefinitions( $params );
 	}
 
+	/**
+	 * Find inherited query parameter definitions that a result printer replaced.
+	 *
+	 * Replacing a definition can silently change parameters consumed by the
+	 * query processor, such as `cursor`, `offset`, `sort`, or `order`. Mutating
+	 * an existing definition, for example to adjust a default, is intentional
+	 * and is not reported here.
+	 *
+	 * @private
+	 *
+	 * @param array $baseDefinitions Definitions before adding format parameters
+	 * @param array $formatDefinitions Definitions returned by a result printer
+	 *
+	 * @return string[]
+	 */
+	public static function findOverriddenQueryParameters( array $baseDefinitions, array $formatDefinitions ): array {
+		$overridden = [];
+
+		foreach ( $baseDefinitions as $name => $definition ) {
+			if ( !is_string( $name ) || !array_key_exists( $name, $formatDefinitions ) ) {
+				continue;
+			}
+
+			if ( $formatDefinitions[$name] !== $definition ) {
+				$overridden[] = $name;
+			}
+		}
+
+		sort( $overridden );
+
+		return $overridden;
+	}
+
 	private static function getSourceParam( array $vars ): array {
 		$sourceValues = is_array( $vars['smwgQuerySources'] ) ?
 			array_keys( $vars['smwgQuerySources'] ) : [];
