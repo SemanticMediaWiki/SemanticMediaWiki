@@ -10,6 +10,7 @@
 		]
 	},
 	"smw_finallistconjunct": ", ಮತ್ತು",
+	"smw_printername_ol": "ಸಂಖ್ಯೆಯ ಪಟ್ಟಿ",
 	"smw_printername_template": "ಟೆಂಪ್ಲೇಟು",
 	"smw_printername_category": "ವರ್ಗ",
 	"smw-categories": "ವರ್ಗಗಳು",
@@ -25,6 +26,8 @@
 	"smw-property-reserved-category": "ವರ್ಗ",
 	"smw-category": "ವರ್ಗ",
 	"smw-processing": "ಸಂಸ್ಕರಿಸಲಾಗುತ್ತಿದೆ...",
+	"smw-facetedsearch-no-filters": "ಶೋಧಕಗಳಿಲ್ಲ.",
+	"smw-facetedsearch-clear-filters": "{{PLURAL:$1|ಶೋಧಕವನ್ನು|ಶೋಧಕಗಳನ್ನು}} ತೆರವುಗೊಳಿಸಿ",
 	"smw-listingcontinuesabbrev": "ಮುಂದು.",
 	"smw-showingresults": "ಕೆಳಗೆ #<strong>$2</strong> ಇಂದ ಶುರುವಾದ {{PLURAL:$1|<strong>೧</strong> ಫಲಿತಾಂಶದ|<strong>$1</strong> ಫಲಿತಾಂಶಗಳ}}ವರೆಗೂ ತೋರಿಸಲಾಗುತ್ತಿದೆ."
 }
