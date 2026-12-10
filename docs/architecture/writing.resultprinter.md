@@ -110,6 +110,8 @@ The `ResultPrinter::getParamDefinitions` function returns the allowed parameters
 	}
 </pre>
 
+Do not replace an inherited query parameter definition by assigning a new array to an existing key. Parameters such as `format`, `source`, `limit`, `offset`, `cursor`, `sort`, and `order` are interpreted by the query processor itself, so replacing their definitions can silently change query behavior. Add only format-specific parameters, and adjust an inherited definition through its existing object when a different default is intentionally required. SMW logs a warning when a result printer replaces one of the inherited definitions.
+
 ### Building an output
 
 This is an example from the [`DsvResultPrinter.php`](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/src/Query/ResultPrinters/DsvResultPrinter.php).
