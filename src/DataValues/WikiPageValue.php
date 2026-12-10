@@ -267,7 +267,7 @@ class WikiPageValue extends DataValue {
 	private function getImageWikiText( bool $useLongCaption ): string {
 		$sanitizedHtml = Sanitizer::removeSomeTags( $this->m_outformat );
 
-		$options = $this->m_outformat === false
+		$options = !$this->m_outformat
 			? 'frameless|border|text-top|'
 			: str_replace( ';', '|', $sanitizedHtml );
 
