@@ -104,7 +104,7 @@
 				"to-contain": [
 					"<title>File:SA0010.png</title>",
 					"a href=.*File:SA0010.png",
-					"img"
+					"img alt=&quot;File:SA0010.png"
 				]
 			}
 		},
