@@ -265,6 +265,16 @@ class WikiPageValue extends DataValue {
 	 * @param bool $useLongCaption whether the fallback caption is the long form
 	 */
 	private function getImageWikiText( bool $useLongCaption ): string {
+
+		 $noImage = true;
+    if ( $noImage ) {
+        $caption = $this->getLongCaptionText();
+        if ( $caption === '' || $caption === null ) {
+            $caption = $this->getWikiLinkTarget();
+        }
+        return '[[:' . $this->getWikiLinkTarget() . '|' . $caption . ']]';
+    }
+		
 		$sanitizedHtml = Sanitizer::removeSomeTags( $this->m_outformat );
 
 		$options = !$this->m_outformat
