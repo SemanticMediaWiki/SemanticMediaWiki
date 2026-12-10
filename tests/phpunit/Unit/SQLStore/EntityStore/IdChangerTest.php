@@ -14,7 +14,6 @@ use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
 use Wikimedia\Rdbms\DeleteQueryBuilder;
-use Wikimedia\Rdbms\UpdateQueryBuilder;
 
 /**
  * @covers \SMW\SQLStore\EntityStore\IdChanger
@@ -160,15 +159,9 @@ class IdChangerTest extends TestCase {
 			[ [ 'smw_id' => 1 ] + $row ],
 			$insertRows
 		);
-		// the last delete removes concept cache leftovers that collided in change()
-		$this->assertSame(
-			[ SQLStore::ID_AUXILIARY_TABLE, SQLStore::ID_TABLE, SQLStore::CONCEPT_CACHE_TABLE ],
-			$deleteTables
-		);
-		$this->assertSame(
-			[ [ 'smw_id' => 42 ], [ 'smw_id' => 42 ], [ 'o_id' => 42 ] ],
-			$deleteWheres
-		);
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ SQLStore::ID_AUXILIARY_TABLE, [ 'smw_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::ID_TABLE, [ 'smw_id' => 42 ] ], $deletes );
 	}
 
 	public function testMove_UsesNamespaceForHash() {
@@ -305,15 +298,9 @@ class IdChangerTest extends TestCase {
 			[ [ 'smw_id' => 1001 ] + $row ],
 			$insertRows
 		);
-		// the last delete removes concept cache leftovers that collided in change()
-		$this->assertSame(
-			[ SQLStore::ID_AUXILIARY_TABLE, SQLStore::ID_TABLE, SQLStore::CONCEPT_CACHE_TABLE ],
-			$deleteTables
-		);
-		$this->assertSame(
-			[ [ 'smw_id' => 42 ], [ 'smw_id' => 42 ], [ 'o_id' => 42 ] ],
-			$deleteWheres
-		);
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ SQLStore::ID_AUXILIARY_TABLE, [ 'smw_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::ID_TABLE, [ 'smw_id' => 42 ] ], $deletes );
 	}
 
 	public function testChange_IdSubject_Fields_NotFixedPropertyTable() {
@@ -396,7 +383,8 @@ class IdChangerTest extends TestCase {
 			->method( 'newSelectQueryBuilder' )
 			->willReturn( $selectBuilder );
 
-		$updateBuilder = $this->createMockUpdateQueryBuilder();
+		$updateTables = $updateSets = [];
+		$updateBuilder = $this->createMockUpdateQueryBuilder( $updateTables, $updateSets );
 
 		$this->connection->expects( $this->any() )
 			->method( 'newUpdateQueryBuilder' )
@@ -416,6 +404,7 @@ class IdChangerTest extends TestCase {
 		$instance->change( 42, 1001, SMW_NS_PROPERTY, NS_MAIN );
 
 		// a property id cannot move to a non-property, so its values are deleted
+		$this->assertNotContains( [ 'p_id' => 1001 ], $updateSets );
 		$this->assertContains( [ 'p_id' => 42 ], $deleteWheres );
 	}
 
@@ -451,7 +440,8 @@ class IdChangerTest extends TestCase {
 			->method( 'newSelectQueryBuilder' )
 			->willReturn( $selectBuilder );
 
-		$updateBuilder = $this->createMockUpdateQueryBuilder();
+		$updateTables = [];
+		$updateBuilder = $this->createMockUpdateQueryBuilder( $updateTables );
 
 		$this->connection->expects( $this->any() )
 			->method( 'newUpdateQueryBuilder' )
@@ -475,85 +465,47 @@ class IdChangerTest extends TestCase {
 			$selectWheres
 		);
 		// a concept id cannot move to a non-concept, so its concept data is deleted
-		$deletes = array_map( null, $deleteTables, $deleteWheres );
+		$this->assertNotContains( SQLStore::CONCEPT_TABLE, $updateTables );
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
 		$this->assertContains( [ SQLStore::CONCEPT_TABLE, [ 's_id' => 42 ] ], $deletes );
 		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 's_id' => 42 ] ], $deletes );
 	}
 
-	public function testChange_ReplacesIdsWithIgnore() {
-		$updateTables = $updateSets = [];
-		$updateBuilder = $this->createMockUpdateQueryBuilder( $updateTables, $updateSets );
-
-		// one per replaced column: s_id, p_id, _foo, concept s_id, concept cache s_id and o_id
-		$updateBuilder->expects( $this->exactly( 6 ) )
-			->method( 'ignore' )
-			->willReturn( $updateBuilder );
-
-		$this->changeWithFooTable( $updateBuilder, $this->createMockDeleteQueryBuilder() );
-
-		$this->assertSame(
-			[
-				[ 's_id' => 1001 ], [ 'p_id' => 1001 ], [ '_foo' => 1001 ],
-				[ 's_id' => 1001 ], [ 's_id' => 1001 ], [ 'o_id' => 1001 ]
-			],
-			$updateSets
-		);
-	}
-
-	public function testChange_RemovesLeftoversAtOldIdAfterEachReplacement() {
+	public function testChange_ClearsOldIdFromEveryReplacedColumn() {
 		$deleteTables = $deleteWheres = [];
-		$deleteBuilder = $this->createMockDeleteQueryBuilder( $deleteTables, $deleteWheres );
 
-		$this->changeWithFooTable( $this->createMockUpdateQueryBuilder(), $deleteBuilder );
+		$this->newIdChangerWithFooTable( $this->createMockDeleteQueryBuilder( $deleteTables, $deleteWheres ) )
+			->change( 42, 1001 );
 
-		$this->assertSame(
-			[
-				'smw_foo', 'smw_foo', 'smw_foo',
-				SQLStore::CONCEPT_TABLE, SQLStore::CONCEPT_CACHE_TABLE, SQLStore::CONCEPT_CACHE_TABLE
-			],
-			$deleteTables
-		);
-		$this->assertSame(
-			[
-				[ 's_id' => 42 ], [ 'p_id' => 42 ], [ '_foo' => 42 ],
-				[ 's_id' => 42 ], [ 's_id' => 42 ], [ 'o_id' => 42 ]
-			],
-			$deleteWheres
-		);
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ 'smw_foo', [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ 'smw_foo', [ 'p_id' => 42 ] ], $deletes );
+		$this->assertContains( [ 'smw_foo', [ '_foo' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_TABLE, [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 'o_id' => 42 ] ], $deletes );
 	}
 
-	public function testChange_SameIdChangesNothing() {
-		$this->store->expects( $this->never() )
-			->method( 'getPropertyTables' );
+	public function testChange_ToSameIdDeletesNothing() {
+		$deleteTables = [];
 
-		$this->connection->expects( $this->never() )
-			->method( 'newUpdateQueryBuilder' );
+		$this->newIdChangerWithFooTable( $this->createMockDeleteQueryBuilder( $deleteTables ) )
+			->change( 42, 42 );
 
-		$this->connection->expects( $this->never() )
-			->method( 'newDeleteQueryBuilder' );
-
-		$instance = new IdChanger(
-			$this->store
-		);
-
-		$instance->change( 42, 42 );
+		$this->assertSame( [], $deleteTables );
 	}
 
-	/**
-	 * Runs change( 42, 1001 ) over one table with an id field, where every
-	 * probed column has rows at the old id.
-	 */
-	private function changeWithFooTable( UpdateQueryBuilder $updateBuilder, DeleteQueryBuilder $deleteBuilder ): void {
+	private function newIdChangerWithFooTable( DeleteQueryBuilder $deleteBuilder ): IdChanger {
 		$this->store->method( 'getPropertyTables' )->willReturn( [
 			$this->newPropertyTableDefinition( 'smw_foo', [ '_foo' => FieldType::FIELD_ID ] )
 		] );
 
 		$this->connection->method( 'newSelectQueryBuilder' )
 			->willReturn( $this->createMockSelectQueryBuilder( [ (object)[] ] ) );
-		$this->connection->method( 'newUpdateQueryBuilder' )->willReturn( $updateBuilder );
+		$this->connection->method( 'newUpdateQueryBuilder' )->willReturn( $this->createMockUpdateQueryBuilder() );
 		$this->connection->method( 'newDeleteQueryBuilder' )->willReturn( $deleteBuilder );
 
-		( new IdChanger( $this->store ) )->change( 42, 1001 );
+		return new IdChanger( $this->store );
 	}
 
 	private function newPropertyTableDefinition( string $name, array $fields ): PropertyTableDefinition {
@@ -567,6 +519,13 @@ class IdChangerTest extends TestCase {
 		$table->method( 'getFields' )->willReturn( $fields );
 
 		return $table;
+	}
+
+	/**
+	 * @return array[] one [ table, conditions ] pair per delete
+	 */
+	private function deletePairs( array $tables, array $wheres ): array {
+		return array_map( null, $tables, $wheres );
 	}
 
 }

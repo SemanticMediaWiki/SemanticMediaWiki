@@ -242,21 +242,15 @@ class IdChanger {
 	}
 
 	/**
-	 * Replace $oldId with $newId in one column. When the table has a primary
-	 * or unique key, a row can collide with a row that the new id already
-	 * holds (e.g. a page that is in both the redirected and the target
-	 * category). IGNORE skips those rows; they duplicate existing data at the
-	 * new id, so the leftovers at the old id are removed.
+	 * When the table has a primary or unique key, a row can collide with a row
+	 * that the new id already holds (e.g. a page that is in both the redirected
+	 * and the target category). IGNORE skips such a row and the DELETE then
+	 * removes it, so the row already at the new id is kept.
 	 *
 	 * @note PostgreSQL has no UPDATE IGNORE (MediaWiki drops the option), so
-	 * a collision there still fails as before.
-	 *
-	 * @param string $tableName
-	 * @param string $fieldName
-	 * @param int $oldId
-	 * @param int $newId
+	 * a collision there fails with a duplicate key error.
 	 */
-	private function replaceId( string $tableName, string $fieldName, $oldId, $newId ): void {
+	private function replaceId( string $tableName, string $fieldName, int $oldId, int $newId ): void {
 		$connection = $this->store->getConnection( 'mw.db' );
 
 		$connection->newUpdateQueryBuilder()

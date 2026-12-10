@@ -49,19 +49,21 @@ class IdChangerCollisionDBIntegrationTest extends SMWIntegrationTestCase {
 	protected function tearDown(): void {
 		$db = $this->getDb();
 
-		foreach ( array_keys( self::UNIQUE_KEYS ) as $table ) {
-			if ( $db->indexExists( $table, $this->indexName( $table ), __METHOD__ ) ) {
-				$db->query(
-					$db->getType() === 'mysql'
-						? 'DROP INDEX ' . $this->indexName( $table ) . ' ON ' . $db->tableName( $table )
-						: 'DROP INDEX ' . $this->indexName( $table ),
-					__METHOD__,
-					IDatabase::QUERY_CHANGE_SCHEMA
-				);
+		try {
+			foreach ( array_keys( self::UNIQUE_KEYS ) as $table ) {
+				if ( $db->indexExists( $table, $this->indexName( $table ), __METHOD__ ) ) {
+					$db->query(
+						$db->getType() === 'mysql'
+							? 'DROP INDEX ' . $this->indexName( $table ) . ' ON ' . $db->tableName( $table )
+							: 'DROP INDEX ' . $this->indexName( $table ),
+						__METHOD__,
+						IDatabase::QUERY_CHANGE_SCHEMA
+					);
+				}
 			}
+		} finally {
+			parent::tearDown();
 		}
-
-		parent::tearDown();
 	}
 
 	public function testChangeKeepsOneMembershipWhenPageIsInBothCategories(): void {
@@ -69,21 +71,25 @@ class IdChangerCollisionDBIntegrationTest extends SMWIntegrationTestCase {
 		$source = new WikiPage( 'IdChanger_collision_source', NS_CATEGORY );
 		$target = new WikiPage( 'IdChanger_collision_target', NS_CATEGORY );
 
-		$semanticData = new SemanticData( $page );
-		$semanticData->addPropertyObjectValue( new Property( '_INST' ), $source );
-		$semanticData->addPropertyObjectValue( new Property( '_INST' ), $target );
-		$this->getStore()->updateData( $semanticData );
+		$this->putInCategories( $page, $source, $target );
 
-		// The query that failed in production:
-		// UPDATE smw_fpt_inst SET o_id = <target> WHERE o_id = <source>
-		$this->newIdChanger()->change(
-			$this->idOf( $source ),
-			$this->idOf( $target ),
-			NS_CATEGORY,
-			NS_CATEGORY,
-			false,
-			true
+		$this->redirectCategory( $source, $target );
+
+		$this->assertSame(
+			[ $this->idOf( $target ) ],
+			$this->columnValues( 'smw_fpt_inst', 'o_id', [ 's_id' => $this->idOf( $page ) ] )
 		);
+	}
+
+	public function testChangeMovesMembershipTheTargetLacks(): void {
+		$page = new WikiPage( 'IdChanger_collision_source_member', NS_MAIN );
+		$source = new WikiPage( 'IdChanger_collision_source', NS_CATEGORY );
+		$target = new WikiPage( 'IdChanger_collision_target', NS_CATEGORY );
+
+		$this->putInCategories( $page, $source );
+		$this->putInCategories( new WikiPage( 'IdChanger_collision_target_member', NS_MAIN ), $target );
+
+		$this->redirectCategory( $source, $target );
 
 		$this->assertSame(
 			[ $this->idOf( $target ) ],
@@ -117,6 +123,27 @@ class IdChangerCollisionDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertSame(
 			[ $this->idOf( $target ) ],
 			$this->columnValues( 'smw_di_wikipage', 's_id', [ 'p_id' => $propertyId ] )
+		);
+	}
+
+	private function putInCategories( WikiPage $page, WikiPage ...$categories ): void {
+		$semanticData = new SemanticData( $page );
+
+		foreach ( $categories as $category ) {
+			$semanticData->addPropertyObjectValue( new Property( '_INST' ), $category );
+		}
+
+		$this->getStore()->updateData( $semanticData );
+	}
+
+	private function redirectCategory( WikiPage $source, WikiPage $target ): void {
+		$this->newIdChanger()->change(
+			$this->idOf( $source ),
+			$this->idOf( $target ),
+			NS_CATEGORY,
+			NS_CATEGORY,
+			false,
+			true
 		);
 	}
 
