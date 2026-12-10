@@ -934,7 +934,7 @@
 	"smw-schema-error-type-missing": "يفتقد المحتوى إلى نوع لكي يتم التعرف عليه واستخدامه في [https://www.semantic-mediawiki.org/wiki/Help:Schema نطاق المخطط].",
 	"smw-schema-error-type-unknown": "النوع \"$1\" غير مسجل وبالتالي لا تستطيع استخدامه للمحتوى في [https://www.semantic-mediawiki.org/wiki/Help:Schema نطاق المخطط/مد].",
 	"smw-schema-error-json": "خطأ JSON: \"$1\"",
-	"smw-schema-error-input": "لقد وجد التحقق من صحة المدخلات المشكلات التالية، تجب معالجتها قبل حفظ المحتوى، قد تقدم صفحة [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling مساعدة المخطط] بعض النصائح حول كيفية إزالة التناقضات أو حل المشكلات المتعلقة بتنسيق الإدخال.",
+	"smw-schema-error-input": "كشف التحقق من صحة المدخلات عن المشكلات التالية التي يجب معالجتها قبل حفظ المحتوى. قد توفر صفحة المساعدة الخاصة بمخطط البيانات [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling] بعض الإرشادات حول كيفية إزالة التناقضات أو حل مشكلات إدخال مخطط البيانات.",
 	"smw-schema-error-input-schema": "لقد وجد التحقق من الصحة '''$1''' التناقضات التالية وتجب معالجتها قبل حفظ المحتوى، قد تقدم صفحة [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling مساعدة المخطط] بعض النصائح حول كيفية إزالة التناقضات أو حل المشكلات المتعلقة بتنسيق الإدخال.",
 	"smw-schema-error-title-prefix": "يتطلب هذا النوع من المخطط أن يبدأ عنوان المخطط ببادئة \"$1\".",
 	"smw-schema-validation-error": "النوع \"$1\" غير مسجل ولا يمكن استخدامه للمحتوى في نطاق [https://www.semantic-mediawiki.org/wiki/Help:Schema المخطط/مد].",

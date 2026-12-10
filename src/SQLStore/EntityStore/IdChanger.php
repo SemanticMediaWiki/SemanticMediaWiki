@@ -149,6 +149,12 @@ class IdChanger {
 	 * @param bool $po_data stating if to update property/object references
 	 */
 	public function change( $old_id, $new_id, $old_ns = -1, $new_ns = -1, $s_data = true, $po_data = true ): void {
+		// replaceId() deletes what is left at the old id, which would wipe
+		// all data if both ids were the same
+		if ( (int)$old_id === (int)$new_id ) {
+			return;
+		}
+
 		$connection = $this->store->getConnection( 'mw.db' );
 
 		// Change all id entries in property tables:
@@ -167,23 +173,13 @@ class IdChanger {
 					continue;
 				}
 
-				$connection->newUpdateQueryBuilder()
-					->update( $proptable->getName() )
-					->set( [ 's_id' => $new_id ] )
-					->where( [ 's_id' => $old_id ] )
-					->caller( __METHOD__ )
-					->execute();
+				$this->replaceId( $proptable->getName(), 's_id', $old_id, $new_id );
 			}
 
 			if ( $po_data ) {
 				if ( ( ( $old_ns == -1 ) || ( $old_ns == SMW_NS_PROPERTY ) ) && ( !$proptable->isFixedPropertyTable() ) ) {
 					if ( ( $new_ns == -1 ) || ( $new_ns == SMW_NS_PROPERTY ) ) {
-						$connection->newUpdateQueryBuilder()
-							->update( $proptable->getName() )
-							->set( [ 'p_id' => $new_id ] )
-							->where( [ 'p_id' => $old_id ] )
-							->caller( __METHOD__ )
-							->execute();
+						$this->replaceId( $proptable->getName(), 'p_id', $old_id, $new_id );
 					} else {
 						$connection->newDeleteQueryBuilder()
 							->deleteFrom( $proptable->getName() )
@@ -210,12 +206,7 @@ class IdChanger {
 						continue;
 					}
 
-					$connection->newUpdateQueryBuilder()
-						->update( $proptable->getName() )
-						->set( [ $fieldName => $new_id ] )
-						->where( [ $fieldName => $old_id ] )
-						->caller( __METHOD__ )
-						->execute();
+					$this->replaceId( $proptable->getName(), $fieldName, $old_id, $new_id );
 				}
 			}
 		}
@@ -228,19 +219,8 @@ class IdChanger {
 
 		if ( $s_data && ( ( $old_ns == -1 ) || ( $old_ns == SMW_NS_CONCEPT ) ) ) {
 			if ( ( $new_ns == -1 ) || ( $new_ns == SMW_NS_CONCEPT ) ) {
-				$connection->newUpdateQueryBuilder()
-					->update( SQLStore::CONCEPT_TABLE )
-					->set( [ 's_id' => $new_id ] )
-					->where( [ 's_id' => $old_id ] )
-					->caller( __METHOD__ )
-					->execute();
-
-				$connection->newUpdateQueryBuilder()
-					->update( SQLStore::CONCEPT_CACHE_TABLE )
-					->set( [ 's_id' => $new_id ] )
-					->where( [ 's_id' => $old_id ] )
-					->caller( __METHOD__ )
-					->execute();
+				$this->replaceId( SQLStore::CONCEPT_TABLE, 's_id', $old_id, $new_id );
+				$this->replaceId( SQLStore::CONCEPT_CACHE_TABLE, 's_id', $old_id, $new_id );
 			} else {
 				$connection->newDeleteQueryBuilder()
 					->deleteFrom( SQLStore::CONCEPT_TABLE )
@@ -257,13 +237,35 @@ class IdChanger {
 		}
 
 		if ( $po_data ) {
-			$connection->newUpdateQueryBuilder()
-				->update( SQLStore::CONCEPT_CACHE_TABLE )
-				->set( [ 'o_id' => $new_id ] )
-				->where( [ 'o_id' => $old_id ] )
-				->caller( __METHOD__ )
-				->execute();
+			$this->replaceId( SQLStore::CONCEPT_CACHE_TABLE, 'o_id', $old_id, $new_id );
 		}
+	}
+
+	/**
+	 * When the table has a primary or unique key, a row can collide with a row
+	 * that the new id already holds (e.g. a page that is in both the redirected
+	 * and the target category). IGNORE skips such a row and the DELETE then
+	 * removes it, so the row already at the new id is kept.
+	 *
+	 * @note PostgreSQL has no UPDATE IGNORE (MediaWiki drops the option), so
+	 * a collision there fails with a duplicate key error.
+	 */
+	private function replaceId( string $tableName, string $fieldName, int $oldId, int $newId ): void {
+		$connection = $this->store->getConnection( 'mw.db' );
+
+		$connection->newUpdateQueryBuilder()
+			->update( $tableName )
+			->ignore()
+			->set( [ $fieldName => $newId ] )
+			->where( [ $fieldName => $oldId ] )
+			->caller( __METHOD__ )
+			->execute();
+
+		$connection->newDeleteQueryBuilder()
+			->deleteFrom( $tableName )
+			->where( [ $fieldName => $oldId ] )
+			->caller( __METHOD__ )
+			->execute();
 	}
 
 }

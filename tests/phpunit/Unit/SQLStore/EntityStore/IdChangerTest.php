@@ -13,6 +13,7 @@ use SMW\SQLStore\TableBuilder\FieldType;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use Wikimedia\Rdbms\DeleteQueryBuilder;
 
 /**
  * @covers \SMW\SQLStore\EntityStore\IdChanger
@@ -158,14 +159,9 @@ class IdChangerTest extends TestCase {
 			[ [ 'smw_id' => 1 ] + $row ],
 			$insertRows
 		);
-		$this->assertSame(
-			[ SQLStore::ID_AUXILIARY_TABLE, SQLStore::ID_TABLE ],
-			$deleteTables
-		);
-		$this->assertSame(
-			[ [ 'smw_id' => 42 ], [ 'smw_id' => 42 ] ],
-			$deleteWheres
-		);
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ SQLStore::ID_AUXILIARY_TABLE, [ 'smw_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::ID_TABLE, [ 'smw_id' => 42 ] ], $deletes );
 	}
 
 	public function testMove_UsesNamespaceForHash() {
@@ -302,14 +298,9 @@ class IdChangerTest extends TestCase {
 			[ [ 'smw_id' => 1001 ] + $row ],
 			$insertRows
 		);
-		$this->assertSame(
-			[ SQLStore::ID_AUXILIARY_TABLE, SQLStore::ID_TABLE ],
-			$deleteTables
-		);
-		$this->assertSame(
-			[ [ 'smw_id' => 42 ], [ 'smw_id' => 42 ] ],
-			$deleteWheres
-		);
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ SQLStore::ID_AUXILIARY_TABLE, [ 'smw_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::ID_TABLE, [ 'smw_id' => 42 ] ], $deletes );
 	}
 
 	public function testChange_IdSubject_Fields_NotFixedPropertyTable() {
@@ -392,7 +383,8 @@ class IdChangerTest extends TestCase {
 			->method( 'newSelectQueryBuilder' )
 			->willReturn( $selectBuilder );
 
-		$updateBuilder = $this->createMockUpdateQueryBuilder();
+		$updateTables = $updateSets = [];
+		$updateBuilder = $this->createMockUpdateQueryBuilder( $updateTables, $updateSets );
 
 		$this->connection->expects( $this->any() )
 			->method( 'newUpdateQueryBuilder' )
@@ -401,7 +393,7 @@ class IdChangerTest extends TestCase {
 		$deleteTables = $deleteWheres = [];
 		$deleteBuilder = $this->createMockDeleteQueryBuilder( $deleteTables, $deleteWheres );
 
-		$this->connection->expects( $this->once() )
+		$this->connection->expects( $this->any() )
 			->method( 'newDeleteQueryBuilder' )
 			->willReturn( $deleteBuilder );
 
@@ -411,10 +403,9 @@ class IdChangerTest extends TestCase {
 
 		$instance->change( 42, 1001, SMW_NS_PROPERTY, NS_MAIN );
 
-		$this->assertSame(
-			[ [ 'p_id' => 42 ] ],
-			$deleteWheres
-		);
+		// a property id cannot move to a non-property, so its values are deleted
+		$this->assertNotContains( [ 'p_id' => 1001 ], $updateSets );
+		$this->assertContains( [ 'p_id' => 42 ], $deleteWheres );
 	}
 
 	public function testChange_IdSubject_ConceptNS_Fields_NotFixedPropertyTable() {
@@ -449,7 +440,8 @@ class IdChangerTest extends TestCase {
 			->method( 'newSelectQueryBuilder' )
 			->willReturn( $selectBuilder );
 
-		$updateBuilder = $this->createMockUpdateQueryBuilder();
+		$updateTables = [];
+		$updateBuilder = $this->createMockUpdateQueryBuilder( $updateTables );
 
 		$this->connection->expects( $this->any() )
 			->method( 'newUpdateQueryBuilder' )
@@ -458,7 +450,7 @@ class IdChangerTest extends TestCase {
 		$deleteTables = $deleteWheres = [];
 		$deleteBuilder = $this->createMockDeleteQueryBuilder( $deleteTables, $deleteWheres );
 
-		$this->connection->expects( $this->exactly( 2 ) )
+		$this->connection->expects( $this->any() )
 			->method( 'newDeleteQueryBuilder' )
 			->willReturn( $deleteBuilder );
 
@@ -472,10 +464,68 @@ class IdChangerTest extends TestCase {
 			[ [ 's_id' => 42 ] ],
 			$selectWheres
 		);
-		$this->assertSame(
-			[ [ 's_id' => 42 ], [ 's_id' => 42 ] ],
-			$deleteWheres
-		);
+		// a concept id cannot move to a non-concept, so its concept data is deleted
+		$this->assertNotContains( SQLStore::CONCEPT_TABLE, $updateTables );
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ SQLStore::CONCEPT_TABLE, [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 's_id' => 42 ] ], $deletes );
+	}
+
+	public function testChange_ClearsOldIdFromEveryReplacedColumn() {
+		$deleteTables = $deleteWheres = [];
+
+		$this->newIdChangerWithFooTable( $this->createMockDeleteQueryBuilder( $deleteTables, $deleteWheres ) )
+			->change( 42, 1001 );
+
+		$deletes = $this->deletePairs( $deleteTables, $deleteWheres );
+		$this->assertContains( [ 'smw_foo', [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ 'smw_foo', [ 'p_id' => 42 ] ], $deletes );
+		$this->assertContains( [ 'smw_foo', [ '_foo' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_TABLE, [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 's_id' => 42 ] ], $deletes );
+		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 'o_id' => 42 ] ], $deletes );
+	}
+
+	public function testChange_ToSameIdDeletesNothing() {
+		$deleteTables = [];
+
+		$this->newIdChangerWithFooTable( $this->createMockDeleteQueryBuilder( $deleteTables ) )
+			->change( 42, 42 );
+
+		$this->assertSame( [], $deleteTables );
+	}
+
+	private function newIdChangerWithFooTable( DeleteQueryBuilder $deleteBuilder ): IdChanger {
+		$this->store->method( 'getPropertyTables' )->willReturn( [
+			$this->newPropertyTableDefinition( 'smw_foo', [ '_foo' => FieldType::FIELD_ID ] )
+		] );
+
+		$this->connection->method( 'newSelectQueryBuilder' )
+			->willReturn( $this->createMockSelectQueryBuilder( [ (object)[] ] ) );
+		$this->connection->method( 'newUpdateQueryBuilder' )->willReturn( $this->createMockUpdateQueryBuilder() );
+		$this->connection->method( 'newDeleteQueryBuilder' )->willReturn( $deleteBuilder );
+
+		return new IdChanger( $this->store );
+	}
+
+	private function newPropertyTableDefinition( string $name, array $fields ): PropertyTableDefinition {
+		$table = $this->getMockBuilder( PropertyTableDefinition::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$table->method( 'getName' )->willReturn( $name );
+		$table->method( 'usesIdSubject' )->willReturn( true );
+		$table->method( 'isFixedPropertyTable' )->willReturn( false );
+		$table->method( 'getFields' )->willReturn( $fields );
+
+		return $table;
+	}
+
+	/**
+	 * @return array[] one [ table, conditions ] pair per delete
+	 */
+	private function deletePairs( array $tables, array $wheres ): array {
+		return array_map( null, $tables, $wheres );
 	}
 
 }
