@@ -271,15 +271,16 @@ class WikiPageValue extends DataValue {
 			? 'frameless|border|text-top|'
 			: str_replace( ';', '|', $sanitizedHtml );
 
-		if ( $this->m_caption !== false && $this->m_caption !== null && $this->m_caption !== '' ) {
-			// User-supplied caption: original code ignored $options here.
-			$caption = $this->m_caption;
-			return '[[' . $this->getWikiLinkTarget() . '|' . $caption . ']]';
-		}
+	$caption = ( $this->m_caption !== false && $this->m_caption !== null && $this->m_caption !== '' )
+    ? $this->m_caption
+    : ( $useLongCaption ? $this->getLongCaptionText() : $this->getShortCaptionText() );
 
-		$caption = $useLongCaption
-			? $this->getLongCaptionText()
-			: $this->getShortCaptionText();
+// Empty OR the bare (unprefixed) text → use the prefixed link target so
+// the embedded image always carries alt="File:SA0010.png".
+if ( $caption === '' || $caption === null || $caption === $this->getText() ) {
+    $caption = $this->getWikiLinkTarget();
+}
+
 
 		return '[[' . $this->getWikiLinkTarget() . '|' . $caption . '|' . $options . ']]';
 	}
