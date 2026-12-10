@@ -20,6 +20,7 @@
 	"smw_browse_go": "ಹೋಗು",
 	"smw-admin-deprecation-notice-config-replacement-option": "<code>[https://www.semantic-mediawiki.org/wiki/Help:$1 $1]</code> {{PLURAL:$2|ಆಯ್ಕೆ|ಆಯ್ಕೆಗಳು}}:",
 	"smw-ui-tooltip-title-error": "ದೋಷ",
+	"smw-ui-tooltip-title-reference": "ಉಲ್ಲೇಖ",
 	"smw-admin-configutation-tab-namespaces": "ನಾಮವರ್ಗಗಳು",
 	"smw-livepreview-loading": "ತುಂಬಿಸಲಾಗುತ್ತಿದೆ....",
 	"smw-search-profile-extended-section-namespace": "ನಾಮವರ್ಗ",

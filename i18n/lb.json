@@ -257,7 +257,7 @@
 	"smw-property-indicator-type-info": "{{PLURAL:$1|Benotzer|System}} definéiert Eegenschaft",
 	"smw-createproperty-isproperty": "Et ass eng Eegenschaft vum Typ $1.",
 	"smw-paramdesc-category-template": "Eng Schabloun fir d'Objeten ze formatéieren",
-	"smw-paramdesc-category-userparam": "E Parameter deen der Schabloun iwwergi gëtt",
+	"smw-paramdesc-category-userparam": "E Parameter, deen der Schabloun iwwergi gëtt",
 	"smw-info-par-message": "Message fir ze weisen.",
 	"smw-info-par-icon": "Symbol fir entweder \"Info\" oder \"Warnung\" ze weisen.",
 	"prefs-smw": "Semantic MediaWiki",
