@@ -346,7 +346,7 @@ class TableResultPrinter extends ResultPrinter {
 			$content = $this->getCellContent(
 				$dataValues,
 				$outputMode,
-				$printRequest->getMode() == PrintRequest::PRINT_THIS
+				$printRequest
 			);
 		}
 
@@ -367,21 +367,22 @@ class TableResultPrinter extends ResultPrinter {
 	 *
 	 * @return string
 	 */
-	protected function getCellContent( array $dataValues, $outputMode, $isSubject ): string {
+	protected function getCellContent( array $dataValues, $outputMode, $printRequest ): string {
+		$isSubject = $printRequest->getMode() == PrintRequest::PRINT_THIS;
 		$values = [];
 		foreach ( $dataValues as $dv ) {
-			$value = $this->formatCellValue( $dv, $outputMode, $isSubject );
+			$value = $this->formatCellValue( $dv, $outputMode, $printRequest, $isSubject );
 			$values[] = $value === '' ? '&nbsp;' : $value;
 		}
-
+		
 		return $this->joinCellValues( $values, $outputMode, $isSubject );
 	}
 
 	/**
 	 * Format a single data value for a cell.
 	 */
-	protected function formatCellValue( DataValue $dv, $outputMode, bool $isSubject ): string {
-		$useLongText = $this->prefixParameterProcessor->useLongText( $isSubject );
+	protected function formatCellValue( DataValue $dv, $outputMode, bool $isSubject, $printRequest ): string {
+		$useLongText = $this->prefixParameterProcessor->useLongText( $printRequest, $dv );
 		$method = $useLongText ? 'getLongText' : 'getShortText';
 		$linker = $this->getLinker( $isSubject );
 
