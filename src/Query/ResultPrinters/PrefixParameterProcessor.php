@@ -18,9 +18,7 @@ class PrefixParameterProcessor {
 		private readonly Query $query,
 		private readonly string $prefix,
 	) {
-		if ( $this->prefix === 'auto' ) {
-			$this->mixedResults = $this->getMixedResults();
-		}
+		$this->mixedResults = $this->prefix === 'auto' && $this->getMixedResults();
 	}
 
 	/**
