@@ -66,7 +66,7 @@ class ValueTextsBuilder {
 	}
 
 	/**
-	 * @param DataValue $value
+	 * @param DataValue $dataValue
 	 * @param int $column
 	 *
 	 * @return string
