@@ -5,6 +5,7 @@ namespace SMW\Query\ResultPrinters\ListResultPrinter;
 use MediaWiki\Linker\Linker;
 use MediaWiki\Parser\Sanitizer;
 use SMW\DataValues\DataValue;
+use SMW\DataValues\WikiPageValue;
 use SMW\Query\Result\ResultArray;
 use SMW\Query\ResultPrinters\PrefixParameterProcessor;
 use SMW\Query\ResultPrinters\SeparatorEscaper;
@@ -70,11 +71,21 @@ class ValueTextsBuilder {
 	 *
 	 * @return string
 	 */
-	private function getValueText( DataValue $value, $column = 0 ): string {
+	private function getValueText( DataValue $dataValue, $column = 0 ): string {
 		$isSubject = ( $column === 0 );
-		$dataValueMethod = $this->prefixParameterProcessor->useLongText( $isSubject ) ? 'getLongText' : 'getShortText';
+		$useLongText = $this->prefixParameterProcessor->useLongText( $isSubject );
 
-		$text = $value->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinkerForColumn( $column ) );
+		if ( $dataValue instanceof WikiPageValue ) {
+			$dataValue->setOption(
+				$useLongText
+					? $dataValue::PREFIXED_FORM
+					: $dataValue::SHORT_FORM,
+				true
+			);
+		}
+
+		$dataValueMethod = $useLongText ? 'getLongText' : 'getShortText';
+		$text = $dataValue->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinkerForColumn( $column ) );
 
 		return $this->sanitizeValueText( $text );
 	}
