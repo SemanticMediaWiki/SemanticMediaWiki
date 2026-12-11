@@ -52,12 +52,12 @@ class ValueTextsBuilder {
 		$valueTexts = [];
 
 		$field->reset();
-
+		$printRequest = $field->getPrintRequest();
 		$dataValue = $field->getNextDataValue();
 		while ( $dataValue !== false ) {
 			$valueTexts[] =
 				$this->get( 'value-open-tag' ) .
-				$this->getValueText( $dataValue, $column ) .
+				$this->getValueText( $dataValue, $column, $printRequest ) .
 				$this->get( 'value-close-tag' );
 			$dataValue = $field->getNextDataValue();
 		}
@@ -71,9 +71,9 @@ class ValueTextsBuilder {
 	 *
 	 * @return string
 	 */
-	private function getValueText( DataValue $dataValue, $column = 0 ): string {
+	private function getValueText( DataValue $dataValue, $column = 0, $printRequest ): string {
 		$isSubject = ( $column === 0 );
-		$useLongText = $this->prefixParameterProcessor->useLongText( $isSubject );
+		$useLongText = $this->prefixParameterProcessor->useLongText( $printRequest, $dataValue );
 
 		if ( $dataValue instanceof WikiPageValue ) {
 			$dataValue->setOption(
