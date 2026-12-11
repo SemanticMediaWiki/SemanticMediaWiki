@@ -363,7 +363,7 @@ class TableResultPrinter extends ResultPrinter {
 	 *
 	 * @param DataValue[] $dataValues
 	 * @param $outputMode
-	 * @param bool $isSubject
+	 * @param PrintRequest $printRequest
 	 *
 	 * @return string
 	 */
@@ -381,7 +381,7 @@ class TableResultPrinter extends ResultPrinter {
 	/**
 	 * Format a single data value for a cell.
 	 */
-	protected function formatCellValue( DataValue $dv, $outputMode, bool $isSubject, $printRequest ): string {
+	protected function formatCellValue( DataValue $dv, $outputMode, $printRequest, bool $isSubject ): string {
 		$useLongText = $this->prefixParameterProcessor->useLongText( $printRequest, $dv );
 		$method = $useLongText ? 'getLongText' : 'getShortText';
 		$linker = $this->getLinker( $isSubject );
