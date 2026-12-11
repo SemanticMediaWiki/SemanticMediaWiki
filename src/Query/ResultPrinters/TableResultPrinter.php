@@ -7,6 +7,7 @@ use SMW\DataItems\Blob;
 use SMW\DataItems\WikiPage;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\TimeValue;
+use SMW\DataValues\WikiPageValue;
 use SMW\Localizer\Message;
 use SMW\Parser\PlainWikitext;
 use SMW\Query\PrintRequest;
@@ -367,45 +368,86 @@ class TableResultPrinter extends ResultPrinter {
 	 * @return string
 	 */
 	protected function getCellContent( array $dataValues, $outputMode, $isSubject ): string {
-		$useLongText = $this->prefixParameterProcessor->useLongText( $isSubject );
-		$dataValueMethod = $useLongText ? 'getLongText' : 'getShortText';
-
 		$values = [];
 		foreach ( $dataValues as $dv ) {
-
-			// Dates use the HTML accessor so the formatter's semantic <time>
-			// element is emitted even when the table is produced in wiki output
-			// mode (inline #ask). The <time> markup is valid in the parsed
-			// wikitext, and HTML output (Special:Ask) is unchanged.
-			if ( $dv instanceof TimeValue ) {
-				$value = $useLongText
-					? $dv->getLongHTMLText( $this->getLinker( $isSubject ) )
-					: $dv->getShortHTMLText( $this->getLinker( $isSubject ) );
-
-			// Restore output in Special:Ask on:
-			// - file/image parsing
-			// - text formatting on string elements including italic, bold etc.
-			} elseif ( ( $outputMode === SMW_OUTPUT_HTML && $dv->getDataItem() instanceof WikiPage && $dv->getDataItem()->getNamespace() === NS_FILE ) ||
-				( $outputMode === SMW_OUTPUT_HTML && $dv->getDataItem() instanceof Blob ) ) {
-				$value = $this->wikitextToHtml( $dv->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinker( $isSubject ) ) );
-			} else {
-				$value = $dv->$dataValueMethod( $outputMode, $this->getLinker( $isSubject ) );
-			}
-
+			$value = $this->formatCellValue( $dv, $outputMode, $isSubject );
 			$values[] = $value === '' ? '&nbsp;' : $value;
 		}
 
+		return $this->joinCellValues( $values, $outputMode, $isSubject );
+	}
+
+	/**
+	 * Format a single data value for a cell.
+	 */
+	protected function formatCellValue( DataValue $dv, $outputMode, bool $isSubject ): string {
+		$useLongText = $this->prefixParameterProcessor->useLongText( $isSubject );
+		$method = $useLongText ? 'getLongText' : 'getShortText';
+		$linker = $this->getLinker( $isSubject );
+
+		// Dates use the HTML accessor so the formatter's semantic <time>
+		// element is emitted even when the table is produced in wiki output
+		// mode (inline #ask). The <time> markup is valid in the parsed
+		// wikitext, and HTML output (Special:Ask) is unchanged.
+		if ( $dv instanceof TimeValue ) {
+			return $useLongText
+				? $dv->getLongHTMLText( $linker )
+				: $dv->getShortHTMLText( $linker );
+		}
+
+		if ( $dv instanceof WikiPageValue ) {
+			// @see ListResultPrinter\ValueTextsBuilder -> getValueText
+			$dv->setOption(
+				$useLongText
+					? $dv::PREFIXED_FORM
+					: $dv::SHORT_FORM,
+				true
+			);
+		}
+
+		// Restore output in Special:Ask on:
+		// - file/image parsing
+		// - text formatting on string elements including italic, bold etc.
+		if ( $this->shouldParseAsWikitext( $dv, $outputMode ) ) {
+			return $this->wikitextToHtml( $dv->$method( SMW_OUTPUT_WIKI, $linker ) );
+		}
+
+		return $dv->$method( $outputMode, $linker );
+	}
+
+	/**
+	 * Whether a value must be parsed as wikitext rather than rendered directly.
+	 */
+	protected function shouldParseAsWikitext( DataValue $dv, $outputMode ): bool {
+		if ( $outputMode !== SMW_OUTPUT_HTML ) {
+			return false;
+		}
+
+		$dataItem = $dv->getDataItem();
+
+		return (
+				$dataItem instanceof WikiPage &&
+				$dataItem->getNamespace() === NS_FILE
+			) ||
+			$dataItem instanceof Blob;
+	}
+
+	/**
+	 * Join formatted cell values into a single string, honouring the `sep`
+	 * parameter (ul/ol) and the per-output-mode separator.
+	 */
+	protected function joinCellValues( array $values, $outputMode, bool $isSubject ): string {
 		$sep = strtolower( $this->params['sep'] );
 
 		if ( !$isSubject && $sep === 'ul' && count( $values ) > 1 ) {
-			$html = '<ul><li>' . implode( '</li><li>', $values ) . '</li></ul>';
-		} elseif ( !$isSubject && $sep === 'ol' && count( $values ) > 1 ) {
-			$html = '<ol><li>' . implode( '</li><li>', $values ) . '</li></ol>';
-		} else {
-			$html = implode( $this->getValueSeparator( $outputMode ), $values );
+			return '<ul><li>' . implode( '</li><li>', $values ) . '</li></ul>';
 		}
 
-		return $html;
+		if ( !$isSubject && $sep === 'ol' && count( $values ) > 1 ) {
+			return '<ol><li>' . implode( '</li><li>', $values ) . '</li></ol>';
+		}
+
+		return implode( $this->getValueSeparator( $outputMode ), $values );
 	}
 
 	/**
