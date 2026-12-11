@@ -374,7 +374,7 @@ class TableResultPrinter extends ResultPrinter {
 			$value = $this->formatCellValue( $dv, $outputMode, $printRequest, $isSubject );
 			$values[] = $value === '' ? '&nbsp;' : $value;
 		}
-		
+
 		return $this->joinCellValues( $values, $outputMode, $isSubject );
 	}
 
