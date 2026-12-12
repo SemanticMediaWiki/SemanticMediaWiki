@@ -91,6 +91,10 @@ class PrefixParameterProcessor {
 			return false;
 		}
 
+		if ( $this->prefix === 'subject' && $isSubject ) {
+			return true;
+		}
+
 		// `?Category` always prints `Category:Foo`.
 		if ( $printRequestMode === PrintRequest::PRINT_CATS ) {
 			return true;
@@ -106,10 +110,6 @@ class PrefixParameterProcessor {
 		}
 
 		if ( $this->isNamespaceBearingValue( $dataValue ) ) {
-			return true;
-		}
-
-		if ( $this->prefix === 'subject' && $isSubject ) {
 			return true;
 		}
 
