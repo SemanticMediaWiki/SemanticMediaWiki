@@ -100,7 +100,12 @@ class ClassDescription extends Description {
 	 * @param ClassDescription $description
 	 */
 	public function addDescription( ClassDescription $description ): void {
-		$this->m_diWikiPages = array_merge( $this->m_diWikiPages, $description->getCategories() );
+		// Append rather than array_merge so merging N single-category descriptions
+		// one by one (an inline [[Category:A||B||...]] disjunction) stays linear
+		// instead of copying a growing array on every merge.
+		foreach ( $description->getCategories() as $category ) {
+			$this->m_diWikiPages[] = $category;
+		}
 	}
 
 	/**

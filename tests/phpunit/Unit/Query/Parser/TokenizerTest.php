@@ -30,7 +30,8 @@ class TokenizerTest extends TestCase {
 		$instance = new Tokenizer();
 		$instance->setDefaultPattern( [] );
 
-		$res = $instance->getToken( $currentString, $stoppattern );
+		$offset = 0;
+		$res = $instance->getToken( $currentString, $offset, $stoppattern );
 
 		$this->assertEquals(
 			$expectedRes,
@@ -39,7 +40,7 @@ class TokenizerTest extends TestCase {
 
 		$this->assertEquals(
 			$expectedCurrent,
-			$currentString
+			substr( $currentString, $offset )
 		);
 	}
 

@@ -45,11 +45,15 @@ class LegacyParser implements Parser {
 	private array $separatorStack = [];
 
 	/**
-	 * Remaining string to be parsed (parsing eats query string from the front)
-	 *
-	 * @var string
+	 * Full query string being parsed. Read through $queryOffset rather than
+	 * trimmed from the front, so tokenizing stays linear in its length.
 	 */
-	private $currentString;
+	private string $queryString = '';
+
+	/**
+	 * How far into $queryString parsing has consumed.
+	 */
+	private int $queryOffset = 0;
 
 	/**
 	 * Cache label of category namespace . ':'
@@ -99,6 +103,29 @@ class LegacyParser implements Parser {
 	 * long `AND` chain) from exhausting the stack before pruning can run.
 	 */
 	private const MAX_PARSE_RECURSION_DEPTH = 1000;
+
+	/**
+	 * Hard safety cap on the number of conditions parsed for one query,
+	 * independent of $smwgQMaxSize. A flat conjunction ([[..]][[..]]...) does
+	 * not recurse, so MAX_PARSE_RECURSION_DEPTH never bounds it; without this
+	 * cap its breadth would keep Conjunction::addDescription recomputing its
+	 * membership fingerprint per added condition, which is quadratic in the
+	 * number of conditions, before pruning against $smwgQMaxSize can run. The
+	 * cap sits far above any real query (the default $smwgQMaxSize is 16), so
+	 * it only stops pathological input.
+	 */
+	private const MAX_PARSE_CONDITIONS = 1000;
+
+	/**
+	 * Number of conditions parsed so far for the current query.
+	 */
+	private int $conditionCount = 0;
+
+	/**
+	 * Set once the condition count passes MAX_PARSE_CONDITIONS, so the parser
+	 * stops reading further input and finalizes the conditions already parsed.
+	 */
+	private bool $conditionLimitExceeded = false;
 
 	/**
 	 * @since 3.0
@@ -247,11 +274,14 @@ class LegacyParser implements Parser {
 		$this->descriptionProcessor->clear();
 		$this->descriptionProcessor->setContextPage( $this->contextPage );
 
-		$this->currentString = $queryString;
+		$this->queryString = $queryString;
+		$this->queryOffset = 0;
 		$this->separatorStack = [];
 
 		$this->selfReference = false;
 		$this->queryDepthExceeded = false;
+		$this->conditionCount = 0;
+		$this->conditionLimitExceeded = false;
 		$this->maxQueryDepth = (int)( $GLOBALS['smwgQMaxDepth'] ?? 4 );
 		$setNS = false;
 
@@ -323,6 +353,7 @@ class LegacyParser implements Parser {
 
 					if ( $ld !== null ) {
 						$conjunction = $this->descriptionProcessor->asAnd( $conjunction, $ld );
+						$this->countCondition();
 					}
 					break;
 				case 'AND':
@@ -840,7 +871,28 @@ class LegacyParser implements Parser {
 	 * @see Tokenizer::read
 	 */
 	private function readChunk( string $stoppattern = '', bool $consume = true, bool $trim = true ): string|false {
-		return $this->tokenizer->getToken( $this->currentString, $stoppattern, $consume, $trim );
+		// Once the condition cap is reached, report end of input so every open
+		// frame finalizes the conditions already parsed and no more of the
+		// remaining string is tokenized.
+		if ( $this->conditionLimitExceeded ) {
+			return '';
+		}
+
+		return $this->tokenizer->getToken( $this->queryString, $this->queryOffset, $stoppattern, $consume, $trim );
+	}
+
+	/**
+	 * Count one parsed condition against MAX_PARSE_CONDITIONS. Once the cap is
+	 * passed, record the error and set the flag so readChunk reports end of
+	 * input and the parser finalizes the conditions already parsed.
+	 */
+	private function countCondition(): void {
+		if ( ++$this->conditionCount > self::MAX_PARSE_CONDITIONS && !$this->conditionLimitExceeded ) {
+			$this->descriptionProcessor->addErrorWithMsgKey(
+				'smw-query-condition-count-exceeded', self::MAX_PARSE_CONDITIONS
+			);
+			$this->conditionLimitExceeded = true;
+		}
 	}
 
 	/**

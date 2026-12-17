@@ -412,6 +412,73 @@ class LegacyParserTest extends TestCase {
 		$this->assertEmpty( $this->queryParser->getErrors() );
 	}
 
+	// 1000 is LegacyParser::MAX_PARSE_CONDITIONS; the parser stops reading after
+	// the condition that passes it, so a query well beyond the cap still yields
+	// exactly cap+1 parts. Feeding far more than cap+1 is what pins the early
+	// stop (the work bound), not merely that the error is reported.
+	public function testFlatConjunctionBeyondTheParseLimitStopsWithAnError() {
+		$description = $this->queryParser->getQueryDescription(
+			$this->flatConjunction( 2000 )
+		);
+
+		$this->assertStringContainsString(
+			'smw-query-condition-count-exceeded',
+			implode( ' ', $this->queryParser->getErrors() )
+		);
+
+		$this->assertCount(
+			1001,
+			$description->getDescriptions()
+		);
+	}
+
+	public function testFlatConjunctionAtTheParseLimitParsesEveryCondition() {
+		$description = $this->queryParser->getQueryDescription(
+			$this->flatConjunction( 1000 )
+		);
+
+		$this->assertCount(
+			1000,
+			$description->getDescriptions()
+		);
+
+		$this->assertEmpty( $this->queryParser->getErrors() );
+	}
+
+	public function testLargeInlineCategoryDisjunctionKeepsEveryAlternative() {
+		$description = $this->queryParser->getQueryDescription(
+			'[[Category:' . $this->disjunction( 5000 ) . ']]'
+		);
+
+		// Same-state categories merge into a single ClassDescription by appending;
+		// every alternative must survive the merge, however many there are.
+		$merged = array_values( $description->getDescriptions() );
+
+		$this->assertCount( 1, $merged );
+		$this->assertCount( 5000, $merged[0]->getCategories() );
+		$this->assertEmpty( $this->queryParser->getErrors() );
+	}
+
+	private function flatConjunction( int $count ): string {
+		$query = '';
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$query .= "[[Category:C$i]]";
+		}
+
+		return $query;
+	}
+
+	private function disjunction( int $count ): string {
+		$alternatives = [];
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$alternatives[] = "C$i";
+		}
+
+		return implode( '||', $alternatives );
+	}
+
 	private function setMaxQueryDepth( int $depth ): void {
 		$GLOBALS['smwgQMaxDepth'] = $depth;
 	}
