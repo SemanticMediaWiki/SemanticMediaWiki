@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
+use SMW\DataItems\Property;
 use SMW\DataValues\ReferenceValue;
 use SMW\DataValues\ValueFormatters\ReferenceValueFormatter;
 use SMW\Tests\TestEnvironment;
@@ -148,11 +149,62 @@ class ReferenceValueFormatterTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider htmlOutputTypeProvider
+	 */
+	public function testHtmlOutputWithoutLinkerEscapesTheReferenceValue( $type ) {
+		$instance = new ReferenceValueFormatter(
+			$this->newTextReference( '<img src=x onerror=alert(document.domain)>;bar' )
+		);
+
+		$html = $instance->format( $type, null );
+
+		$this->assertStringNotContainsString( '<img src=x', $html );
+		$this->assertStringContainsString( '&lt;img src=x', $html );
+	}
+
+	public function testValueOutputWithoutLinkerKeepsThePlainWikiValue() {
+		$instance = new ReferenceValueFormatter(
+			$this->newTextReference( '1 < 2;bar' )
+		);
+
+		// The VALUE/wiki output is wikitext, not HTML, so it is returned verbatim
+		// (re-sanitised downstream) and must not be escaped by this formatter.
+		$value = $instance->format( ReferenceValueFormatter::VALUE, null );
+
+		$this->assertStringContainsString( '1 < 2', $value );
+		$this->assertStringNotContainsString( '1 &lt; 2', $value );
+	}
+
+	private function newTextReference( string $userValue ): ReferenceValue {
+		$textField = new Property( 'Has reference text' );
+		$textField->setPropertyValueType( '_txt' );
+
+		$referenceValue = new ReferenceValue();
+		$referenceValue->setFieldProperties( [
+			$textField,
+			$this->dataItemFactory->newDIProperty( 'Has reference note' )
+		] );
+
+		$referenceValue->setOption( ReferenceValue::OPT_CONTENT_LANGUAGE, 'en' );
+		$referenceValue->setOption( ReferenceValue::OPT_USER_LANGUAGE, 'en' );
+		$referenceValue->setUserValue( $userValue );
+
+		return $referenceValue;
+	}
+
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new ReferenceValueFormatter();
 
 		$this->expectException( 'RuntimeException' );
 		$instance->format( ReferenceValueFormatter::VALUE );
+	}
+
+	public function htmlOutputTypeProvider() {
+		$provider['HTML_SHORT'] = [ ReferenceValueFormatter::HTML_SHORT ];
+		$provider['HTML_LONG'] = [ ReferenceValueFormatter::HTML_LONG ];
+
+		return $provider;
 	}
 
 	public function stringValueProvider() {

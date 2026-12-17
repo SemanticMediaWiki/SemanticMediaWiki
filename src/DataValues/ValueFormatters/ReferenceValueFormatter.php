@@ -117,8 +117,15 @@ class ReferenceValueFormatter extends DataValueFormatter {
 				$output = '?';
 			}
 
-			// Return a plain value in case no linker object is available
+			// Return a plain value in case no linker object is available. For an
+			// HTML output type the value still reaches the page as HTML, so it
+			// must be escaped; wiki/value output is left verbatim and sanitised
+			// downstream.
 			if ( $dataValue !== null && $linker === null ) {
+				if ( $type === self::HTML_SHORT || $type === self::HTML_LONG ) {
+					return [ smwfXMLContentEncode( $dataValue->getWikiValue() ) ];
+				}
+
 				return [ $dataValue->getWikiValue() ];
 			}
 
