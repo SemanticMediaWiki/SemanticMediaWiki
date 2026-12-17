@@ -137,8 +137,10 @@ Set any key to `false` to disable caching for that lookup entirely. Each key is 
 
 - `special.wantedproperties` — TTL for the lookup powering Special:WantedProperties.
 - `special.unusedproperties` — TTL for the lookup powering Special:UnusedProperties.
-- `special.properties` — TTL for the property-usage lookup powering Special:Properties.
-- `special.statistics` — TTL for the statistics lookup powering Special:Statistics.
+- `special.properties` — TTL for the property-usage lookup powering Special:Properties and the usage counts on
+  property pages.
+- `special.statistics` — TTL for the statistics lookup powering Special:Statistics, the statistics on
+  Special:SemanticMediaWiki and the `smwinfo` API.
 - `table.statistics` — TTL for the table-level statistics used internally.
 - `api.browse` — TTL for the general `wbgetentities`-style browse API response.
 - `api.browse.pvalue` — TTL for browse API responses that return property values.
