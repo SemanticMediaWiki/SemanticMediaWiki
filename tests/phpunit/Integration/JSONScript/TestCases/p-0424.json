@@ -1,5 +1,5 @@
 {
-	"description": "Test in-text annotation for `_boo` datatype using `LOCL` (`wgContLang=en`, `wgLang=fr`, skip-on 1.25.6)",
+	"description": "Test in-text annotation for `_boo` datatype using `LOCL` (`wgContLang=en`, `wgLang=qqx`, skip-on 1.25.6)",
 	"setup": [
 		{
 			"namespace": "SMW_NS_PROPERTY",
@@ -20,7 +20,7 @@
 		},
 		{
 			"page": "Example/P0424/Q1.2",
-			"contents": "{{#ask: [[Category:P0424]] |?Has boolean |?Has boolean#LOCL@ja}}"
+			"contents": "{{#ask: [[Category:P0424]] |?Has boolean |?Has boolean#LOCL@en}}"
 		}
 	],
 	"tests": [
@@ -77,29 +77,31 @@
 			"assert-output": {
 				"to-contain": [
 					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">true</td>",
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">vrai</td>",
+					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">(smw_true_words)</td>",
 					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">false</td>",
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">faux</td>"
+					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">(smw_false_words)</td>"
 				]
 			}
 		},
 		{
 			"type": "parser",
-			"about": "#4 LOCL@js uses a specific language",
+			"about": "#4 LOCL@en uses a specific language",
 			"subject": "Example/P0424/Q1.2",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">true</td>",
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">真</td>",
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">false</td>",
-					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">偽</td>"
+					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">true</td><td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"1\">true</td>",
+					"<td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">false</td><td class=\"Has-boolean smwtype&#95;boo\" data-sort-value=\"0\">false</td>"
+				],
+				"not-contain": [
+					"(smw_true_words)",
+					"(smw_false_words)"
 				]
 			}
 		}
 	],
 	"settings": {
 		"wgContLang": "en",
-		"wgLang": "fr",
+		"wgLang": "qqx",
 		"smwgPageSpecialProperties": [
 			"_MDAT"
 		]

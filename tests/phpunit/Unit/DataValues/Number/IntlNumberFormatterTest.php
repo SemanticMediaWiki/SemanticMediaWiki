@@ -292,8 +292,8 @@ class IntlNumberFormatterTest extends TestCase {
 			1.334e-13,
 			false,
 			'en',
-			'fr',
-			'1,334e-13'
+			'qqx',
+			'1(smw_decseparator)334e-13'
 		];
 
 		return $provider;
@@ -332,36 +332,36 @@ class IntlNumberFormatterTest extends TestCase {
 			','
 		];
 
-		$provider['5.fr'] = [
+		$provider['5.qqx'] = [
 			IntlNumberFormatter::DECIMAL_SEPARATOR,
 			IntlNumberFormatter::USER_LANGUAGE,
-			'fr',
+			'qqx',
 			'en',
-			','
+			'(smw_decseparator)'
 		];
 
-		$provider['6.fr'] = [
+		$provider['6.qqx'] = [
 			IntlNumberFormatter::THOUSANDS_SEPARATOR,
 			IntlNumberFormatter::USER_LANGUAGE,
-			'fr',
+			'qqx',
 			'en',
-			' '
+			'(smw_kiloseparator)'
 		];
 
-		$provider['7.fr'] = [
+		$provider['7.qqx'] = [
 			IntlNumberFormatter::DECIMAL_SEPARATOR,
 			IntlNumberFormatter::CONTENT_LANGUAGE,
-			'fr',
-			'fr',
-			','
+			'qqx',
+			'qqx',
+			'(smw_decseparator)'
 		];
 
-		$provider['8.fr'] = [
+		$provider['8.qqx'] = [
 			IntlNumberFormatter::THOUSANDS_SEPARATOR,
 			IntlNumberFormatter::CONTENT_LANGUAGE,
-			'fr',
-			'fr',
-			' '
+			'qqx',
+			'qqx',
+			'(smw_kiloseparator)'
 		];
 
 		return $provider;

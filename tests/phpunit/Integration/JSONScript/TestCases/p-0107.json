@@ -11,7 +11,7 @@
 		},
 		{
 			"page": "smwdoc-list",
-			"contents": "{{#smwdoc: list |parameters=all |language=de }}"
+			"contents": "{{#smwdoc: list |parameters=all |language=qqx }}"
 		},
 		{
 			"page": "smwdoc-count",
@@ -52,7 +52,7 @@
 			"assert-output": {
 				"to-contain": [
 					"</td>",
-					"<td>Legt fest, welche zusätzliche CSS-Klasse genutzt werden soll",
+					"<td>(smw-paramdesc-class)",
 					"</td></tr>",
 					"</td></tr></tbody></table>"
 				]

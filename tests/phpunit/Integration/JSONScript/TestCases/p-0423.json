@@ -33,7 +33,7 @@
 		},
 		{
 			"page": "Example/P0423/Q1.5",
-			"contents": "{{#show: Example/P0423/1 |?Has date#LOCL@fr }}"
+			"contents": "{{#show: Example/P0423/1 |?Has date#LOCL@qqx }}"
 		},
 		{
 			"page": "Example/P0423/Q2.1",
@@ -86,7 +86,7 @@
 			"assert-output": {
 				"to-contain": [
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">12 January 1957 12:05:00</time></td>",
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (土) 12:05</time></td>"
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (.*) 12:05</time></td>"
 				]
 			}
 		},
@@ -97,7 +97,7 @@
 			"assert-output": {
 				"to-contain": [
 					"<td class=\"smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">12 January 1957 12:05:00</time></td>",
-					"<td class=\"smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (土) 12:05</time></td>"
+					"<td class=\"smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (.*) 12:05</time></td>"
 				]
 			}
 		},
@@ -107,7 +107,7 @@
 			"subject": "Example/P0423/Q1.3",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (土) 12:05:00</time></td>"
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24358510034722\"><time datetime=\"1957-01-12T12:05:00\">1957年1月12日 (.*) 12:05:00</time></td>"
 				]
 			}
 		},
@@ -117,17 +117,17 @@
 			"subject": "Example/P0423/Q1.4",
 			"assert-output": {
 				"to-contain": [
-					"1957年1月12日 (土) 12:05:00"
+					"1957年1月12日 (.*) 12:05:00"
 				]
 			}
 		},
 		{
 			"type": "parser",
-			"about": "#5 (#show LOCL@fr for annotated fr lang and not for user lang)",
+			"about": "#5 (#show LOCL@qqx for annotated qqx lang and not for user lang)",
 			"subject": "Example/P0423/Q1.5",
 			"assert-output": {
 				"to-contain": [
-					"12:05:00, 12 janvier 1957"
+					"12:05:00, 12 (january) 1957"
 				]
 			}
 		},

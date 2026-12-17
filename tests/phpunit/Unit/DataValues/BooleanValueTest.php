@@ -41,7 +41,7 @@ class BooleanValueTest extends TestCase {
 	}
 
 	public function testParseUserValueOnSpecificPageContentLanguage() {
-		$language = Localizer::getInstance()->getLanguage( 'ja' );
+		$language = Localizer::getInstance()->getLanguage( 'qqx' );
 
 		$title = $this->getMockBuilder( Title::class )
 			->disableOriginalConstructor()
@@ -62,7 +62,7 @@ class BooleanValueTest extends TestCase {
 		$instance = new BooleanValue();
 
 		$instance->setContextPage( $subject );
-		$instance->setUserValue( '真' );
+		$instance->setUserValue( '(smw_true_words)' );
 
 		$this->assertTrue(
 			$instance->getBoolean()
@@ -78,10 +78,10 @@ class BooleanValueTest extends TestCase {
 		$instance = new BooleanValue();
 
 		$instance->setUserValue( 'true' );
-		$instance->setOutputFormat( 'LOCL@fr' );
+		$instance->setOutputFormat( 'LOCL@qqx' );
 
 		$this->assertEquals(
-			'vrai',
+			'(smw_true_words)',
 			$instance->getShortWikiText()
 		);
 	}
@@ -90,10 +90,10 @@ class BooleanValueTest extends TestCase {
 		$instance = new BooleanValue();
 
 		$instance->setUserValue( 'true' );
-		$instance->setOutputFormat( 'LOCL@fr' );
+		$instance->setOutputFormat( 'LOCL@qqx' );
 
 		$this->assertEquals(
-			'vrai',
+			'(smw_true_words)',
 			$instance->getShortHTMLText()
 		);
 	}
@@ -102,10 +102,10 @@ class BooleanValueTest extends TestCase {
 		$instance = new BooleanValue();
 
 		$instance->setUserValue( 'true' );
-		$instance->setOutputFormat( 'LOCL@fr' );
+		$instance->setOutputFormat( 'LOCL@qqx' );
 
 		$this->assertEquals(
-			'vrai',
+			'(smw_true_words)',
 			$instance->getLongWikiText()
 		);
 	}
