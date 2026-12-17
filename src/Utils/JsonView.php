@@ -63,7 +63,7 @@ class JsonView {
 						'class' => 'smw-json-container smw-json-placeholder',
 						'data-level' => $level
 					],
-					$placeholder . Html::rawElement(
+					$placeholder . Html::element(
 					'div',
 					[
 						'class' => 'smw-json-data'
