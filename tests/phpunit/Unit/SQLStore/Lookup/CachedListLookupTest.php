@@ -33,21 +33,6 @@ class CachedListLookupTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function testCanConstruct() {
-		$listLookup = $this->getMockBuilder( ListLookup::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$cache = $this->getMockBuilder( BagOStuff::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->assertInstanceOf(
-			CachedListLookup::class,
-			new CachedListLookup( $listLookup, $cache, new stdClass )
-		);
-	}
-
 	public function testSecondFetchReturnsTheCachedList() {
 		$cache = new HashBagOStuff();
 		$this->fetchList( [ 'Foo' ], $cache );
@@ -180,7 +165,9 @@ class CachedListLookupTest extends TestCase {
 		)->fetchList();
 
 		$requestOptions = new RequestOptions();
-		$this->newCachedListLookup( $cache, $this->newListLookup( [ 'Bar' ] ), $requestOptions )->fetchList();
+		$listLookup = $this->newCachedListLookup( $cache, $this->newListLookup( [ 'Bar' ] ), $requestOptions );
+		$listLookup->fetchList();
+		$this->assertTrue( $listLookup->isFromCache(), 'Precondition: the second fetch comes from the cache' );
 
 		return $requestOptions;
 	}
