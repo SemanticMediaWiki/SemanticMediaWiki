@@ -405,6 +405,16 @@ class SQLStore extends Store {
 		return $this->factory->newUsageStatisticsCachedListLookup()->fetchList();
 	}
 
+	/**
+	 * Clears the cached lists of Special:Properties, Special:UnusedProperties and
+	 * Special:WantedProperties, and the cached statistics.
+	 *
+	 * @since 7.4.2
+	 */
+	public function deleteListLookupCaches(): void {
+		$this->factory->deleteListLookupCaches();
+	}
+
 ///// Setup store /////
 
 	/**

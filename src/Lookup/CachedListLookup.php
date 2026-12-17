@@ -2,6 +2,7 @@
 
 namespace SMW\Lookup;
 
+use SMW\RequestOptions;
 use SMW\SQLStore\Lookup\UsageStatisticsListLookup;
 use stdClass;
 use Wikimedia\ObjectCache\BagOStuff;
@@ -14,7 +15,7 @@ use Wikimedia\ObjectCache\BagOStuff;
  */
 class CachedListLookup implements ListLookup {
 
-	const VERSION = '0.2';
+	const VERSION = '0.3';
 
 	private bool $isFromCache = false;
 
@@ -30,6 +31,7 @@ class CachedListLookup implements ListLookup {
 		private readonly ListLookup $listLookup,
 		private readonly BagOStuff $cache,
 		private readonly stdClass $cacheOptions,
+		private readonly ?RequestOptions $requestOptions = null,
 	) {
 	}
 
@@ -37,24 +39,22 @@ class CachedListLookup implements ListLookup {
 	 * @since 2.2
 	 */
 	public function fetchList(): array {
-		[ $key, $optionsKey ] = $this->getCacheKey( $this->listLookup->getHash() );
-
-		if ( $this->cacheOptions->useCache ) {
-			$result = $this->tryFetchFromCache( $key, $optionsKey );
-			if ( $result !== null ) {
-				return $result;
-			}
+		if ( !$this->cacheOptions->useCache ) {
+			return $this->fetchFromListLookup();
 		}
 
-		$list = $this->listLookup->fetchList();
+		$generationKey = $this->getGenerationKey();
+		$entryKey = $this->getEntryKey();
+		$cached = $this->cache->getMulti( [ $generationKey, $entryKey ] );
+		$generation = $cached[$generationKey] ?? $this->newGeneration( $generationKey );
+		$result = $this->tryFetchFromCache( $cached[$entryKey] ?? null, $generation );
 
-		$this->saveToCache(
-			$key,
-			$optionsKey,
-			$list,
-			$this->listLookup->getTimestamp(),
-			$this->cacheOptions->ttl
-		);
+		if ( $result !== null ) {
+			return $result;
+		}
+
+		$list = $this->fetchFromListLookup();
+		$this->saveToCache( $entryKey, $generation, $list );
 
 		return $list;
 	}
@@ -91,37 +91,30 @@ class CachedListLookup implements ListLookup {
 	}
 
 	/**
+	 * Clears every cached page of the list, whatever its options.
+	 *
 	 * @since 2.3
 	 */
 	public function deleteCache(): void {
-		[ $id, $optionsKey ] = $this->getCacheKey(
-			$this->listLookup->getHash()
-		);
-
-		$data = unserialize( $this->cache->get( $id ) );
-
-		if ( is_array( $data ) && $data !== [] ) {
-			foreach ( $data as $key => $value ) {
-				$this->cache->delete( $key );
-			}
-		}
-
-		$this->cache->delete( $id );
+		$this->cache->delete( $this->getGenerationKey() );
 	}
 
-	private function tryFetchFromCache( $key, $optionsKey ) {
-		if ( $this->cache->get( $key ) === false ) {
-			return null;
-		}
+	private function fetchFromListLookup(): array {
+		$list = $this->listLookup->fetchList();
+		$this->timestamp = $this->listLookup->getTimestamp();
+		$this->isFromCache = false;
 
-		$data = unserialize( $this->cache->get( $optionsKey ) );
+		return $list;
+	}
 
-		if ( !is_array( $data ) || $data === [] ) {
+	private function tryFetchFromCache( mixed $data, string $generation ): ?array {
+		if ( !is_array( $data ) || $data['generation'] !== $generation ) {
 			return null;
 		}
 
 		$this->isFromCache = true;
 		$this->timestamp = $data['time'];
+		$this->restoreCursor( $data['cursor'] );
 
 		// This is a hack! but as long as Store::getStatistics returns a simple
 		// array it is the only way to inform the consumer about the state of
@@ -133,35 +126,70 @@ class CachedListLookup implements ListLookup {
 		return $data['list'];
 	}
 
-	private function saveToCache( $key, $optionsKey, $list, $time, $ttl ): void {
-		$this->timestamp = $time;
-		$this->isFromCache = false;
+	/**
+	 * @param array{hasMore: bool, first: ?int, last: ?int}|null $cursor
+	 */
+	private function restoreCursor( ?array $cursor ): void {
+		if ( $this->requestOptions === null || $cursor === null ) {
+			return;
+		}
 
-		// Collect the options keys
-		$data = unserialize( $this->cache->get( $key ) ?? '' );
-		$data = $data === false ? [] : $data;
-		$data[$optionsKey] = true;
-		$this->cache->set( $key, serialize( $data ), $ttl );
+		$this->requestOptions->setCursorHasMore( $cursor['hasMore'] );
 
-		$data = [
-			'time' => $this->timestamp,
-			'list' => $list
-		];
+		if ( $cursor['first'] !== null ) {
+			$this->requestOptions->setFirstCursor( $cursor['first'] );
+		}
 
-		$this->cache->set( $optionsKey, serialize( $data ), $ttl );
+		if ( $cursor['last'] !== null ) {
+			$this->requestOptions->setLastCursor( $cursor['last'] );
+		}
 	}
 
-	private function getCacheKey( ?string $id ): array {
-		$optionsKey = '';
+	private function saveToCache( string $entryKey, string $generation, array $list ): void {
+		$data = [
+			'generation' => $generation,
+			'time' => $this->timestamp,
+			'list' => $list,
+			'cursor' => $this->getCursor()
+		];
 
-		if ( strpos( $id ?? '', '#' ) !== false ) {
-			[ $id, $optionsKey ] = explode( '#', $id ?? '', 2 );
+		$this->cache->set( $entryKey, $data, $this->cacheOptions->ttl );
+	}
+
+	/**
+	 * @return array{hasMore: bool, first: ?int, last: ?int}|null
+	 */
+	private function getCursor(): ?array {
+		if ( $this->requestOptions === null ) {
+			return null;
 		}
 
 		return [
-			$this->cache->makeKey( 'smw', 'store', 'lookup', md5( $id . self::VERSION ) ),
-			$this->cache->makeKey( 'smw', 'store', 'lookup', md5( $id . $optionsKey . self::VERSION ) )
+			'hasMore' => $this->requestOptions->getCursorHasMore(),
+			'first' => $this->requestOptions->getFirstCursor(),
+			'last' => $this->requestOptions->getLastCursor()
 		];
+	}
+
+	/**
+	 * Created before the list is fetched, so that clearing the list during the fetch outdates the page it stores.
+	 * One per list and without expiry, so that every page keeps its own TTL.
+	 */
+	private function newGeneration( string $generationKey ): string {
+		$generation = bin2hex( random_bytes( 8 ) );
+		$this->cache->set( $generationKey, $generation, BagOStuff::TTL_INDEFINITE );
+
+		return $generation;
+	}
+
+	private function getGenerationKey(): string {
+		[ $listId ] = explode( '#', $this->listLookup->getHash(), 2 );
+
+		return $this->cache->makeKey( 'smw', 'store', 'lookup', md5( $listId . self::VERSION ), 'generation' );
+	}
+
+	private function getEntryKey(): string {
+		return $this->cache->makeKey( 'smw', 'store', 'lookup', md5( $this->listLookup->getHash() . self::VERSION ) );
 	}
 
 }
