@@ -353,12 +353,12 @@ class TimeValueFormatterTest extends TestCase {
 			$instance->getMediaWikiDate()
 		);
 
-		$timeValue->setOption( 'user.language', 'ja' );
+		$timeValue->setOption( 'user.language', 'qqx' );
 
 		$instance = new TimeValueFormatter( $timeValue );
 
 		$this->assertEquals(
-			'2015年2月28日 (土)',
+			'28 (february) 2015',
 			$instance->getMediaWikiDate()
 		);
 	}
@@ -396,12 +396,12 @@ class TimeValueFormatterTest extends TestCase {
 		$timeValue->setUserValue( '2015-02-28' );
 
 		$timeValue->setOption( TimeValue::OPT_USER_LANGUAGE, 'en' );
-		$timeValue->setOutputFormat( 'LOCL@ja' );
+		$timeValue->setOutputFormat( 'LOCL@qqx' );
 
 		$instance = new TimeValueFormatter( $timeValue );
 
 		$this->assertEquals(
-			'2015年2月28日 (土)',
+			'(february) 28, 2015',
 			$instance->getLocalizedFormat( $timeValue->getDataItem() )
 		);
 	}
@@ -439,12 +439,12 @@ class TimeValueFormatterTest extends TestCase {
 		$timeValue->setUserValue( '2015-02-28 12:12:00 A' );
 
 		$timeValue->setOption( TimeValue::OPT_USER_LANGUAGE, 'en' );
-		$timeValue->setOutputFormat( 'LOCL@ja#TZ' );
+		$timeValue->setOutputFormat( 'LOCL@qqx#TZ' );
 
 		$instance = new TimeValueFormatter( $timeValue );
 
 		$this->assertEquals(
-			'<time datetime="2015-02-28T11:12:00">2015年2月28日 (土) 12:12:00 A</time>',
+			'<time datetime="2015-02-28T11:12:00">12:12:00 A, 28 (february) 2015</time>',
 			$instance->format( TimeValueFormatter::HTML_LONG )
 		);
 

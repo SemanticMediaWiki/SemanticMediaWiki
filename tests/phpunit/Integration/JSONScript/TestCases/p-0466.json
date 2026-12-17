@@ -60,7 +60,8 @@
 			"assert-output": {
 				"to-contain": [
 					"class=\"new\"",
-					"title=\"Property:Fehlende Eigenschaft (Seite nicht vorhanden)\">Fehlende Eigenschaft</a>"
+					"title=Property:Fehlende_Eigenschaft&amp;action=edit&amp;redlink=1",
+					">Fehlende Eigenschaft</a>"
 				]
 			}
 		},
@@ -92,7 +93,8 @@
 			"assert-output": {
 				"to-contain": [
 					"class=\"new\"",
-					"title=\"Property:Fehlende Eigenschaft (Seite nicht vorhanden)\">Fehlende Eigenschaft</a>"
+					"title=Property:Fehlende_Eigenschaft&amp;action=edit&amp;redlink=1",
+					">Fehlende Eigenschaft</a>"
 				]
 			}
 		}

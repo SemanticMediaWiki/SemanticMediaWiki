@@ -1,5 +1,5 @@
 {
-	"description": "Test in-text annotation for `_boo` datatype (`wgContLang=ja`, `wgLang=ja`)",
+	"description": "Test in-text annotation for `_boo` datatype (`wgContLang=qqx`, `wgLang=ja`)",
 	"setup": [
 		{
 			"namespace": "SMW_NS_PROPERTY",
@@ -8,11 +8,11 @@
 		},
 		{
 			"page": "Example/P0412/1",
-			"contents": "[[Has boolean::真]]"
+			"contents": "[[Has boolean::(smw_true_words)]]"
 		},
 		{
 			"page": "Example/P0412/2",
-			"contents": "{{#set:Has boolean=偽}}"
+			"contents": "{{#set:Has boolean=(smw_false_words)}}"
 		}
 	],
 	"tests": [
@@ -62,7 +62,7 @@
 		}
 	],
 	"settings": {
-		"wgContLang": "ja",
+		"wgContLang": "qqx",
 		"wgLang": "ja",
 		"smwgPageSpecialProperties": [
 			"_MDAT"

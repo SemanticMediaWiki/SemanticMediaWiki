@@ -65,6 +65,32 @@ class IntlTimeFormatterTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider languageDateFormatProvider
+	 */
+	public function testGetLocalizedFormatUsesTheDateFormatAndNamesOfTheLanguage( string $serialization, string $languageCode, string $expected ): void {
+		$instance = new IntlTimeFormatter(
+			Time::doUnserialize( $serialization ),
+			$this->newLanguageWithNumberedNames( $languageCode )
+		);
+
+		$this->assertSame(
+			$expected,
+			$instance->getLocalizedFormat( IntlTimeFormatter::LOCL_DEFAULT )
+		);
+	}
+
+	private function newLanguageWithNumberedNames( string $languageCode ): Language {
+		$language = $this->createStub( Language::class );
+		$language->method( 'getCode' )->willReturn( $languageCode );
+		$language->method( 'getMonthName' )->willReturnCallback( static fn ( $month ) => "month-name-$month" );
+		$language->method( 'getMonthAbbreviation' )->willReturnCallback( static fn ( $month ) => "month-abbreviation-$month" );
+		$language->method( 'getWeekdayName' )->willReturnCallback( static fn ( $day ) => "weekday-name-$day" );
+		$language->method( 'getWeekdayAbbreviation' )->willReturnCallback( static fn ( $day ) => "weekday-abbreviation-$day" );
+
+		return $language;
+	}
+
 	public function testGetLocalizedFormatWithWikiTimeOffset() {
 		$reset = $GLOBALS['wgLocalTZoffset'] ?? 0;
 		$GLOBALS['wgLocalTZoffset'] = 60;
@@ -191,46 +217,6 @@ class IntlTimeFormatterTest extends TestCase {
 		];
 
 		# 1
-		$provider[] = [
-			'1/2000/12/12/1/1/20/200',
-			'ja',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'2000年12月12日 (火) 01:01:20'
-		];
-
-		# 2
-		$provider[] = [
-			'1/2000/12/12/1/1/20/200',
-			'es',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'01:01:20 12 dic 2000'
-		];
-
-		# 3
-		$provider['on daynumber 1'] = [
-			'1/2016/05/02/1/1/20/200',
-			'ja',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'2016年5月2日 (月) 01:01:20'
-		];
-
-		# 4
-		$provider['on daynumber 7'] = [
-			'1/2016/05/08/1/1/20/200',
-			'ja',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'2016年5月8日 (日) 01:01:20'
-		];
-
-		# 5
-		$provider['midnight-ja'] = [
-			'1/2016/05/08/00/00/00/00',
-			'ja',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'2016年5月8日 (日) 00:00:00'
-		];
-
-		# 6
 		$provider['midnight-en'] = [
 			'1/2016/05/08/0/0/0/0',
 			'en',
@@ -238,7 +224,7 @@ class IntlTimeFormatterTest extends TestCase {
 			'00:00:00, 8 May 2016'
 		];
 
-		# 7
+		# 2
 		$provider['after-midnight'] = [
 			'1/2016/05/08/0/0/01/0',
 			'en',
@@ -246,7 +232,7 @@ class IntlTimeFormatterTest extends TestCase {
 			'00:00:01, 8 May 2016'
 		];
 
-		# 8
+		# 3
 		$provider['timezone-short'] = [
 			'1/1970/1/12/11/43/0/14',
 			'en',
@@ -254,7 +240,7 @@ class IntlTimeFormatterTest extends TestCase {
 			'12:43:00 BST, 12 January 1970'
 		];
 
-		# 9
+		# 4
 		// -'07:43:00 America/Cuiaba, 12 January 1970'
 		// +'08:43:00 America/Cuiaba, 12 January 1970'
 		// Because of Daylight Saving Time UTC-3/Standard Time UTC-4
@@ -266,6 +252,38 @@ class IntlTimeFormatterTest extends TestCase {
 		//	);
 
 		return $provider;
+	}
+
+	public static function languageDateFormatProvider(): iterable {
+		yield 'ja' => [
+			'1/2000/12/12/1/1/20/200',
+			'ja',
+			'2000年12月12日 (weekday-abbreviation-3) 01:01:20'
+		];
+
+		yield 'es' => [
+			'1/2000/12/12/1/1/20/200',
+			'es',
+			'01:01:20 12 month-abbreviation-12 2000'
+		];
+
+		yield 'ja on a Monday' => [
+			'1/2016/05/02/1/1/20/200',
+			'ja',
+			'2016年5月2日 (weekday-abbreviation-2) 01:01:20'
+		];
+
+		yield 'ja on a Sunday' => [
+			'1/2016/05/08/1/1/20/200',
+			'ja',
+			'2016年5月8日 (weekday-abbreviation-1) 01:01:20'
+		];
+
+		yield 'ja at midnight' => [
+			'1/2016/05/08/00/00/00/00',
+			'ja',
+			'2016年5月8日 (weekday-abbreviation-1) 00:00:00'
+		];
 	}
 
 }

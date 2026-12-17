@@ -1,5 +1,5 @@
 {
-	"description": "Test `Special:Browse` output for `_dat`, `_boo`, `_sobj`, `_uri` (`wgContLang=en`, `wgLang=es`, skip-on 1.25.6)",
+	"description": "Test `Special:Browse` output for `_dat`, `_boo`, `_sobj`, `_uri` (`wgContLang=en`, `wgLang=qqx`, skip-on 1.25.6)",
 	"setup": [
 		{
 			"namespace": "SMW_NS_PROPERTY",
@@ -60,9 +60,9 @@
 			},
 			"assert-output": {
 				"to-contain": [
-					"<span class=\"smw-factbox-value\">verdadero&#160;&#160;",
+					"<span class=\"smw-factbox-value\">(smw_true_words)&#160;&#160;",
 					"SearchByProperty/:Has-20boolean/true",
-					"<span class=\"smw-factbox-value\"><time datetime=\"1991-01-12T08:56:00\">08:56:00 12 ene 1991</time>&#160;&#160;"
+					"<span class=\"smw-factbox-value\"><time datetime=\"1991-01-12T08:56:00\">08:56:00, 12 (january) 1991</time>&#160;&#160;"
 				]
 			}
 		},
@@ -78,9 +78,9 @@
 			},
 			"assert-output": {
 				"to-contain": [
-					"<span class=\"smw-factbox-value\">1,2e-13&#160;&#160;",
-					"<span class=\"smw-factbox-value\">72,769&#160;&#160;",
-					"<span class=\"smw-factbox-value\">1,334e-13&#160;&#160;",
+					"<span class=\"smw-factbox-value\">1(smw_decseparator)2e-13&#160;&#160;",
+					"<span class=\"smw-factbox-value\">72(smw_decseparator)769&#160;&#160;",
+					"<span class=\"smw-factbox-value\">1(smw_decseparator)334e-13&#160;&#160;",
 					"Special:SearchByProperty/:Has-20number/1.2e-2D13",
 					"Special:SearchByProperty/:Has-20number/72.769482308",
 					"Special:SearchByProperty/:Has-20number/1.334e-2D13"
@@ -99,7 +99,7 @@
 			},
 			"assert-output": {
 				"to-contain": [
-					"<span class=\"smw-factbox-value\">1,008&#160;u (1,673533e-27&#160;kg)&#160;&#160;",
+					"<span class=\"smw-factbox-value\">1(smw_decseparator)008&#160;u (1(smw_decseparator)673533e-27&#160;kg)&#160;&#160;",
 					"Special:SearchByProperty/:Has-20atomic-20mass-20unit/1.007825-20u"
 				]
 			}
@@ -141,7 +141,7 @@
 	],
 	"settings": {
 		"wgContLang": "en",
-		"wgLang": "es",
+		"wgLang": "qqx",
 		"smwgPageSpecialProperties": [
 			"_MDAT"
 		],
