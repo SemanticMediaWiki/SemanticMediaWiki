@@ -198,7 +198,8 @@ class SQLStoreFactory {
 
 		return $this->newSpecialPageCachedListLookup(
 			$usageStatisticsListLookup,
-			'special.statistics'
+			'special.statistics',
+			null
 		);
 	}
 
@@ -266,14 +267,15 @@ class SQLStoreFactory {
 
 		return $this->newSpecialPageCachedListLookup(
 			$undeclaredPropertyListLookup,
-			'special.wantedproperties'
+			'special.wantedproperties',
+			null
 		);
 	}
 
 	private function newSpecialPageCachedListLookup(
 		ListLookup $listLookup,
 		string $cacheUsageKey,
-		?RequestOptions $requestOptions = null
+		?RequestOptions $requestOptions
 	): CachedListLookup {
 		$cacheTTL = ApplicationFactory::getInstance()->getSettings()->get( 'smwgCacheUsage' )[$cacheUsageKey] ?? false;
 
