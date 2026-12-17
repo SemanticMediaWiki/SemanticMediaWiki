@@ -70,6 +70,16 @@ class PropertyStatisticsRebuilderTest extends SMWIntegrationTestCase {
 		$this->assertSame( self::MORE_THAN_ONE_BATCH, $this->countPropertiesUsedOnce( $properties ) );
 	}
 
+	public function testClearsTheCachedStatistics(): void {
+		$this->testEnvironment->addConfiguration( 'smwgMainCacheType', CACHE_HASH );
+		$this->testEnvironment->addConfiguration( 'smwgCacheUsage', [ 'special.statistics' => 3600 ] );
+		$this->getStore()->getStatistics();
+
+		$this->rebuild();
+
+		$this->assertArrayNotHasKey( '_cache', $this->getStore()->getStatistics() );
+	}
+
 	private function rebuild(): void {
 		$maintenanceFactory = ServicesFactory::getInstance()->newMaintenanceFactory();
 		$maintenanceFactory->newPropertyStatisticsRebuilder( $this->getStore() )->rebuild();

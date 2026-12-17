@@ -17,7 +17,6 @@ use SMW\Tests\SMWIntegrationTestCase;
  *
  * @covers \SMW\SQLStore\SQLStore
  * @covers \SMW\SQLStore\SQLStoreFactory
- * @covers \SMW\Maintenance\PropertyStatisticsRebuilder
  * @group semantic-mediawiki
  * @group Database
  *
@@ -60,40 +59,16 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 		$this->assertArrayHasKey( '_cache', $this->getStore()->getStatistics() );
 	}
 
-	public function testEditingAPropertyPageClearsTheCachedList() {
-		$this->setCacheUsage( 'special.properties', 3600 );
-		$this->fetchFirstPage( self::propertyListLookup() );
-
-		$this->getStore()->updateData( new SemanticData( new WikiPage( 'Edited_property', SMW_NS_PROPERTY ) ) );
-
-		$this->assertFalse( $this->fetchFirstPage( self::propertyListLookup() )->isFromCache() );
-	}
-
 	/**
 	 * @dataProvider specialPageListProvider
 	 */
-	public function testRebuildingPropertyStatisticsClearsTheCachedList( string $cacheUsageKey, Closure $getListLookup ) {
+	public function testEditingAPropertyPageClearsTheCachedList( string $cacheUsageKey, Closure $getListLookup ) {
 		$this->setCacheUsage( $cacheUsageKey, 3600 );
 		$this->fetchFirstPage( $getListLookup );
 
-		$this->rebuildPropertyStatistics();
+		$this->getStore()->updateData( new SemanticData( new WikiPage( 'Edited_property', SMW_NS_PROPERTY ) ) );
 
 		$this->assertFalse( $this->fetchFirstPage( $getListLookup )->isFromCache() );
-	}
-
-	public function testRebuildingPropertyStatisticsClearsTheCachedStatistics() {
-		$this->setCacheUsage( 'special.statistics', 3600 );
-		$this->getStore()->getStatistics();
-
-		$this->rebuildPropertyStatistics();
-
-		$this->assertArrayNotHasKey( '_cache', $this->getStore()->getStatistics() );
-	}
-
-	private function rebuildPropertyStatistics(): void {
-		ServicesFactory::getInstance()->newMaintenanceFactory()
-			->newPropertyStatisticsRebuilder( $this->getStore() )
-			->rebuild();
 	}
 
 	public function testListIsFetchedAgainWhenItsCacheIsOff() {
