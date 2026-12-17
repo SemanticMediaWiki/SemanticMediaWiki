@@ -5,6 +5,7 @@ namespace SMW\Tests;
 use Closure;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
+use ReflectionClass;
 use SMW\Elastic\ElasticStore;
 use SMW\Localizer\Localizer;
 use SMW\NamespaceManager;
@@ -196,14 +197,18 @@ abstract class JSONScriptTestCaseRunner extends SMWIntegrationTestCase {
 		$this->runTestCaseFile( new JsonTestCaseFileHandler( $this->fileReader ) );
 	}
 
-	public function jsonFileProvider(): array {
+	public static function jsonFileProvider(): array {
 		$provider = [];
 
+		// Subclasses name their location in instance methods, and MediaWiki fails a test case that is
+		// constructed to read a data provider (T332865), so skip the constructor.
+		$runner = ( new ReflectionClass( static::class ) )->newInstanceWithoutConstructor();
+
 		$bulkFileProvider = UtilityFactory::getInstance()->newBulkFileProvider(
-			$this->getTestCaseLocation()
+			$runner->getTestCaseLocation()
 		);
 
-		$bulkFileProvider->searchByFileExtension( $this->searchByFileExtension );
+		$bulkFileProvider->searchByFileExtension( $runner->searchByFileExtension );
 
 		foreach ( $bulkFileProvider->getFiles() as $file ) {
 			$provider[basename( $file )] = [ $file ];
