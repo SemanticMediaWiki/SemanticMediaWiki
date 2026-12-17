@@ -104,6 +104,7 @@ class OrderCondition {
 		);
 
 		$extraDescriptions = $this->findDescriptionsFromSortKeys(
+			$conditionBuilder,
 			$querySegment
 		);
 
@@ -125,7 +126,7 @@ class OrderCondition {
 	/**
 	 * @return Description[]
 	 */
-	private function findDescriptionsFromSortKeys( $querySegment ): array {
+	private function findDescriptionsFromSortKeys( ConditionBuilder $conditionBuilder, $querySegment ): array {
 		$extraDescriptions = [];
 
 		foreach ( $this->sortKeys as $label => $order ) {
@@ -134,7 +135,7 @@ class OrderCondition {
 				throw new RuntimeException( "Expected a string value as sortkey" );
 			}
 
-			$description = $this->findDescription( $querySegment, $label, $order );
+			$description = $this->findDescription( $conditionBuilder, $querySegment, $label, $order );
 			if ( $description instanceof Description ) {
 				$extraDescriptions[] = $description;
 			}
@@ -143,7 +144,7 @@ class OrderCondition {
 		return $extraDescriptions;
 	}
 
-	private function findDescription( $querySegment, string $label, $order ): ?SomeProperty {
+	private function findDescription( ConditionBuilder $conditionBuilder, $querySegment, string $label, $order ): ?SomeProperty {
 		$description = null;
 
 		// Is assigned, leave ...
@@ -166,6 +167,16 @@ class OrderCondition {
 			$propertyChainValue->setUserValue( $label );
 
 			if ( !$propertyChainValue->isValid() ) {
+				return $description;
+			}
+
+			// Bound the chain by the query depth limit. The condition path is
+			// pruned against $smwgQMaxDepth, but sort descriptions are added
+			// afterwards and would otherwise join one table per hop unbounded.
+			$maxDepth = (int)( $GLOBALS['smwgQMaxDepth'] ?? 4 );
+
+			if ( count( $propertyChainValue->getPropertyChainValues() ) + 1 > $maxDepth ) {
+				$conditionBuilder->addError( [ 'smw-query-sortkey-depth-exceeded', $maxDepth ] );
 				return $description;
 			}
 

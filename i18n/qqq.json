@@ -745,6 +745,7 @@
 	"smw-datavalue-invalid-number": "This is an error message shown to the user in case the stored value is not a number.",
 	"smw-query-condition-circular": "This is an error/warning message.\n\nParameters:\n\n* $1 holds the name of the template causing the error/warning.",
 	"smw-query-condition-count-exceeded": "This is an error/warning message.\n\nParameters:\n\n* $1 holds the maximum number of query conditions the parser will process (a safety cap independent of <code>$smwgQMaxSize</code>).",
+	"smw-query-sortkey-depth-exceeded": "This is an error/warning message.\n\nParameters:\n\n* $1 holds the maximum permitted property-chain depth for a sort key (the value of <code>$smwgQMaxDepth</code>).",
 	"smw-query-condition-empty": "This is an error message.",
 	"smw-types-list": "A header",
 	"smw-types-default": "This is an informatory message shown to the user.",

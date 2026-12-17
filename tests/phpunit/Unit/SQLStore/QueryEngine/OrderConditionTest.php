@@ -20,11 +20,25 @@ use SMW\SQLStore\QueryEngine\QuerySegment;
 class OrderConditionTest extends TestCase {
 
 	private $conditionBuilder;
+	private $originalMaxDepth;
 
 	protected function setUp(): void {
+		$this->originalMaxDepth = $GLOBALS['smwgQMaxDepth'] ?? null;
+		$GLOBALS['smwgQMaxDepth'] = 4;
+
 		$this->conditionBuilder = $this->getMockBuilder( ConditionBuilder::class )
 			->disableOriginalConstructor()
 			->getMock();
+	}
+
+	protected function tearDown(): void {
+		if ( $this->originalMaxDepth === null ) {
+			unset( $GLOBALS['smwgQMaxDepth'] );
+		} else {
+			$GLOBALS['smwgQMaxDepth'] = $this->originalMaxDepth;
+		}
+
+		parent::tearDown();
 	}
 
 	public function testCanConstruct() {
@@ -83,6 +97,48 @@ class OrderConditionTest extends TestCase {
 		$instance->setSortKeys( $sortKeys );
 
 		$instance->addConditions( $this->conditionBuilder, 42 );
+		$querySegment->reset();
+	}
+
+	public function testChainedSortKeyDeeperThanMaxDepthIsRejected() {
+		$querySegment = new QuerySegment();
+
+		$this->conditionBuilder->method( 'findQuerySegment' )
+			->willReturn( $querySegment );
+
+		$this->conditionBuilder->expects( $this->once() )
+			->method( 'addError' )
+			->with( $this->callback( static function ( $error ) {
+				return in_array( 'smw-query-sortkey-depth-exceeded', (array)$error, true );
+			} ) );
+
+		// A rejected chain adds no self-join.
+		$this->conditionBuilder->expects( $this->never() )
+			->method( 'buildFromDescription' );
+
+		$instance = new OrderCondition();
+		$instance->setSortKeys( [ 'A.B.C.D.E' => 'ASC' ] );
+		$instance->addConditions( $this->conditionBuilder, 42 );
+
+		$querySegment->reset();
+	}
+
+	public function testChainedSortKeyAtMaxDepthExtendsTheQuery() {
+		$querySegment = new QuerySegment();
+
+		$this->conditionBuilder->method( 'findQuerySegment' )
+			->willReturn( $querySegment );
+
+		$this->conditionBuilder->expects( $this->never() )
+			->method( 'addError' );
+
+		$this->conditionBuilder->expects( $this->atLeastOnce() )
+			->method( 'buildFromDescription' );
+
+		$instance = new OrderCondition();
+		$instance->setSortKeys( [ 'A.B.C.D' => 'ASC' ] );
+		$instance->addConditions( $this->conditionBuilder, 42 );
+
 		$querySegment->reset();
 	}
 
