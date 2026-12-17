@@ -173,4 +173,54 @@ class ReferenceValueTest extends TestCase {
 		);
 	}
 
+	public function testGetValuesFromStringDoesNotDecodeEscapedMarkup() {
+		$instance = new ReferenceValue();
+
+		$values = $instance->getValuesFromString( '&lt;img src=x onerror=alert(1)&gt;;x' );
+
+		$this->assertStringNotContainsString( '<img', $values[0] );
+		$this->assertStringContainsString( '&lt;img', $values[0] );
+	}
+
+	public function testGetValuesFromStringKeepsAnEntityWithinOneField() {
+		$instance = new ReferenceValue();
+
+		// The semicolon inside "&amp;" must not split the field (T23926).
+		$this->assertCount(
+			2,
+			$instance->getValuesFromString( 'Alpha &amp; Beta;Gamma' )
+		);
+	}
+
+	public function testGetValuesFromStringKeepsARawValueVerbatim() {
+		$instance = new ReferenceValue();
+
+		// A raw value (query/VALUE path, not pre-escaped) must not be escaped.
+		$this->assertSame(
+			[ '1 < 2', 'x' ],
+			$instance->getValuesFromString( '1 < 2;x' )
+		);
+	}
+
+	public function testGetValuesFromStringSplitsAtANonEntitySemicolon() {
+		$instance = new ReferenceValue();
+
+		// "&b;" is not an HTML entity, so its semicolon still separates fields.
+		$this->assertCount(
+			2,
+			$instance->getValuesFromString( 'a&b;c' )
+		);
+	}
+
+	public function testGetValuesFromStringKeepsSentinelLikeTextVerbatim() {
+		$instance = new ReferenceValue();
+
+		// Field splitting must not reinterpret ordinary value text; "A340-3C"
+		// is a legitimate value and must pass through unchanged.
+		$this->assertSame(
+			[ 'A340-3C', 'x' ],
+			$instance->getValuesFromString( 'A340-3C;x' )
+		);
+	}
+
 }

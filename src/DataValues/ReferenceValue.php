@@ -92,9 +92,16 @@ class ReferenceValue extends AbstractMultiValue {
 		$value = str_replace( "\;", "-3B", $value );
 
 		// Bug 21926 / T23926
-		// Values that use html entities are encoded with a semicolon
-		$value = htmlspecialchars_decode( $value, ENT_QUOTES );
-		$values = preg_split( '/[\s]*;[\s]*/u', trim( $value ) );
+		// An HTML entity ends in a semicolon, which must not split a field.
+		// Treat a recognised entity as atomic so its terminating semicolon is
+		// never a field separator, rather than decoding the entity: an in-text
+		// annotation reaches this method already escaped by MediaWiki's
+		// Sanitizer, and decoding would turn that escaped markup back into live
+		// markup when the field is spliced into the page text.
+		$values = preg_split(
+			'/&(?:amp|lt|gt|quot|#[0-9]+|#x[0-9a-fA-F]+);(*SKIP)(*FAIL)|[\s]*;[\s]*/u',
+			trim( $value )
+		);
 
 		return str_replace( "-3B", ";", $values );
 	}
