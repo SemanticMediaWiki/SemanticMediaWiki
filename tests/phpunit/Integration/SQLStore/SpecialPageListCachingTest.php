@@ -103,6 +103,17 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 		$this->assertFalse( $this->fetchFirstPage( self::propertyListLookup() )->isFromCache() );
 	}
 
+	public function testListIsFetchedAgainOnceItsConfiguredTimeToLiveHasPassed() {
+		$time = 1800000000.0;
+		ServicesFactory::getInstance()->getObjectCache()->setMockTime( $time );
+		$this->setCacheUsage( 'special.properties', 60 );
+		$this->fetchFirstPage( self::propertyListLookup() );
+
+		$time += 61;
+
+		$this->assertFalse( $this->fetchFirstPage( self::propertyListLookup() )->isFromCache() );
+	}
+
 	/**
 	 * @dataProvider pagedListProvider
 	 */
