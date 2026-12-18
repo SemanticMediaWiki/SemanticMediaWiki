@@ -67,8 +67,7 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * assistive technology and other consumers. Wiki output is left plain.
 	 *
 	 * BCE dates are returned unwrapped: the HTML <time> datetime attribute has
-	 * no representation for year 0 or negative years, which the partial ISO
-	 * string signals with a leading "-".
+	 * no year 0 or negative years, and writes years after 9999 without a sign.
 	 */
 	private function wrapInTimeElement( string $caption ): string {
 		// The caption may already carry a <time> element (for example the
@@ -78,26 +77,22 @@ class TimeValueFormatter extends DataValueFormatter {
 			return $caption;
 		}
 
-		$datetime = $this->getPartialISO8601Date();
-
-		if ( $datetime === '' || $datetime[0] === '-' ) {
+		if ( $this->getGregorianDataItem()->getYear() < 1 ) {
 			return $caption;
 		}
 
-		return Html::rawElement( 'time', [ 'datetime' => $datetime ], $caption );
+		return Html::rawElement( 'time', [ 'datetime' => ltrim( $this->getPartialISO8601Date(), '+' ) ], $caption );
 	}
 
 	/**
 	 * @private
 	 *
-	 * Compute a string representation that largely follows the ISO8601 standard
-	 * of representing dates. Large year numbers may have more than 4 digits,
-	 * which is not strictly conforming to the standard. The date includes year,
-	 * month, and day regardless of the input precision, but will only include
-	 * time when specified.
+	 * Compute an ISO 8601 date. The date includes year, month, and day
+	 * regardless of the input precision, but will only include time when
+	 * specified.
 	 *
-	 * Conforming to the 2000 version of ISO8601, year 1 BC(E) is represented
-	 * as "0000", year 2 BC(E) as "-0001" and so on.
+	 * Year 1 BC(E) is represented as "0000", year 2 BC(E) as "-0001", and years
+	 * after 9999 with a plus sign, as in "+10000".
 	 *
 	 * @since 2.4
 	 *
@@ -119,32 +114,14 @@ class TimeValueFormatter extends DataValueFormatter {
 		return $this->getISO8601DateInternal( 'cut' );
 	}
 
-	/**
-	 * @private
-	 *
-	 * Compute a string representation that largely follows the ISO8601 standard
-	 * of representing dates. Large year numbers may have more than 4 digits,
-	 * which is not strictly conforming to the standard. The date includes year,
-	 * month, and day regardless of the input precision, but will only include
-	 * time when specified.
-	 *
-	 * Conforming to the 2000 version of ISO8601, year 1 BC(E) is represented
-	 * as "0000", year 2 BC(E) as "-0001" and so on.
-	 *
-	 * @since 2.4
-	 */
 	private function getISO8601DateInternal( string $belowPrecisionHandling ): string {
 		$cut = $belowPrecisionHandling === 'cut';
 		$minimize = $belowPrecisionHandling === 'minimize';
 
-		/**
-		 * @var Time $dataItem
-		 */
-		$dataItem = $this->dataValue->getDataItemForCalendarModel( Time::CM_GREGORIAN );
+		$dataItem = $this->getGregorianDataItem();
 		$precision = $dataItem->getPrecision();
 
-		$result = $dataItem->getYear() > 0 ? '' : '-';
-		$result .= str_pad( $dataItem->getYear(), 4, "0", STR_PAD_LEFT );
+		$result = self::formatISO8601Year( $dataItem->getYear() );
 
 		$monthnum = $dataItem->getMonth();
 		if ( $precision < Time::PREC_YM ) {
@@ -172,21 +149,54 @@ class TimeValueFormatter extends DataValueFormatter {
 	}
 
 	/**
+	 * ISO 8601 dates are Gregorian. A Julian date without a day keeps its year
+	 * and month, which converting their first day would change before AD 200,
+	 * as the year 100 begins on 30 December 99 in the Gregorian calendar.
+	 */
+	private function getGregorianDataItem(): Time {
+		$dataItem = $this->dataValue->getDataItem();
+
+		if ( $dataItem instanceof Time && $dataItem->getPrecision() < Time::PREC_YMD ) {
+			return $dataItem;
+		}
+
+		return $this->dataValue->getDataItemForCalendarModel( Time::CM_GREGORIAN );
+	}
+
+	/**
+	 * ISO 8601 counts 1 BC as year 0 and writes years before 0 and after 9999
+	 * with a sign, as in "-0001" for 2 BC and "+10000"
+	 */
+	private static function formatISO8601Year( int $year ): string {
+		$isoYear = $year < 0 ? $year + 1 : $year;
+		$digits = str_pad( (string)abs( $isoYear ), 4, '0', STR_PAD_LEFT );
+
+		if ( $isoYear < 0 ) {
+			return '-' . $digits;
+		}
+
+		return $isoYear > 9999 ? '+' . $digits : $digits;
+	}
+
+	/**
 	 * @private
 	 *
-	 * Use MediaWiki's date and time formatting. It can't handle all inputs
-	 * properly, but has superior i18n support.
+	 * Use MediaWiki's date and time formatting. It has superior i18n support,
+	 * but only for the years 1 to 9999, so other years are given as
+	 * getPartialISO8601Date() gives them.
 	 *
 	 * @since 2.4
 	 *
 	 * @return string
 	 */
 	public function getMediaWikiDate() {
-		/**
-		 * @var Time $dataItem
-		 */
-		$dataItem = $this->dataValue->getDataItemForCalendarModel( Time::CM_GREGORIAN );
+		$dataItem = $this->getGregorianDataItem();
 		$precision = $dataItem->getPrecision();
+		$year = $dataItem->getYear();
+
+		if ( $year < 1 || $year > 9999 ) {
+			return $this->getPartialISO8601Date();
+		}
 
 		$language = Localizer::getInstance()->getLanguage(
 			$this->dataValue->getOption( DataValue::OPT_USER_LANGUAGE )
@@ -196,20 +206,14 @@ class TimeValueFormatter extends DataValueFormatter {
 		// language, so the output is not cache-stable across languages.
 		$this->dataValue->recordUserLanguageOutput();
 
-		$year = $dataItem->getYear();
-
-		if ( $year < 0 || $year > 9999 ) {
-			$year = '0000';
-		}
-
-		$year = str_pad( $year, 4, "0", STR_PAD_LEFT );
+		$year = str_pad( (string)$year, 4, "0", STR_PAD_LEFT );
 
 		if ( $precision <= Time::PREC_Y ) {
 			return $language->formatNumNoSeparators( $year );
 		}
 
-		$month = str_pad( $dataItem->getMonth(), 2, "0", STR_PAD_LEFT );
-		$day = str_pad( $dataItem->getDay(), 2, "0", STR_PAD_LEFT );
+		$month = str_pad( (string)$dataItem->getMonth(), 2, "0", STR_PAD_LEFT );
+		$day = str_pad( (string)$dataItem->getDay(), 2, "0", STR_PAD_LEFT );
 
 		// date/timeanddate options:
 		// 1. Whether to adjust the time output according to the user

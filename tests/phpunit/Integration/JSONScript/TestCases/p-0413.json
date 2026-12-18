@@ -565,7 +565,7 @@
 						"_MDAT"
 					],
 					"propertyValues": [
-						"--301-12-28"
+						"-0300-12-28"
 					]
 				}
 			},
@@ -586,9 +586,9 @@
 				"to-contain": [
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"16118485000000\">1 January 300 BC <sup>JL</sup></td>",
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"16118485000000\">28 December 301 BC</td>",
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"16118485000000\">--301-12-28</td>",
-					"<td class=\"ISO-Date smwtype&#95;dat\" data-sort-value=\"16118485000000\">--301-12-28</td>",
-					"<td class=\"MW-Date smwtype&#95;dat\" data-sort-value=\"16118485000000\">28 December 0000</td>",
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"16118485000000\">-0300-12-28</td>",
+					"<td class=\"ISO-Date smwtype&#95;dat\" data-sort-value=\"16118485000000\">-0300-12-28</td>",
+					"<td class=\"MW-Date smwtype&#95;dat\" data-sort-value=\"16118485000000\">-0300-12-28</td>",
 					"<td class=\"JD smwtype&#95;dat\" data-sort-value=\"16118485000000\">1611848.5</td>"
 				]
 			}
@@ -764,7 +764,7 @@
 						"_MDAT"
 					],
 					"propertyValues": [
-						"--11000-01-01"
+						"-10999-01-01"
 					]
 				}
 			},
@@ -784,9 +784,9 @@
 			"assert-output": {
 				"to-contain": [
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-110010000000\">11000 BC</td>",
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-110010000000\">--11000-01-01</td>",
-					"<td class=\"ISO-Date smwtype&#95;dat\" data-sort-value=\"-110010000000\">--11000-01-01</td>",
-					"<td class=\"MW-Date smwtype&#95;dat\" data-sort-value=\"-110010000000\">0000</td>"
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-110010000000\">-10999-01-01</td>",
+					"<td class=\"ISO-Date smwtype&#95;dat\" data-sort-value=\"-110010000000\">-10999-01-01</td>",
+					"<td class=\"MW-Date smwtype&#95;dat\" data-sort-value=\"-110010000000\">-10999</td>"
 				]
 			}
 		},

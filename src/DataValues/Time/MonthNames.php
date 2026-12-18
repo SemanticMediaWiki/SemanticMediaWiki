@@ -2,6 +2,7 @@
 
 namespace SMW\DataValues\Time;
 
+use IntlDateFormatter;
 use MediaWiki\Language\Language;
 use SMW\DataValues\ValueParsers\TimeValueParser;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
@@ -31,16 +32,19 @@ class MonthNames {
 	private const DAY_MARKERS = '日號号일';
 
 	/**
-	 * @var array<string,int>|null by normalized word or phrase
+	 * ICU's month names: wide and abbreviated, in a date and standing alone
 	 */
-	private ?array $mediaWikiMonthNumbers = null;
+	private const ICU_PATTERNS = [ 'MMMM', 'MMM', 'LLLL', 'LLL' ];
 
 	/**
-	 * @var string[] normalized
+	 * @var array{numbers: array<string,int>, phrases: string[], pattern: string}|null
 	 */
-	private array $mediaWikiPhrases = [];
+	private ?array $mediaWikiNames = null;
 
-	private ?string $phrasePattern = null;
+	/**
+	 * @var array{numbers: array<string,int>, phrases: string[], pattern: string}|null
+	 */
+	private ?array $icuNames = null;
 
 	/**
 	 * @var array<string,string[]|null> by Language method
@@ -79,43 +83,109 @@ class MonthNames {
 			return $index + 1;
 		}
 
-		return $this->getMediaWikiMonthNumbers()[self::normalize( $label )] ?? false;
+		return $this->getMediaWikiNames()['numbers'][self::normalize( $label )] ?? false;
 	}
 
-	private function getMediaWikiMonthNumbers(): array {
-		if ( $this->mediaWikiMonthNumbers !== null ) {
-			return $this->mediaWikiMonthNumbers;
+	/**
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string}
+	 */
+	private function getMediaWikiNames(): array {
+		if ( $this->mediaWikiNames === null ) {
+			$forms = [];
+
+			for ( $number = 1; $number <= 12; $number++ ) {
+				$forms[$number] = $this->getMediaWikiForms( $number );
+			}
+
+			$this->mediaWikiNames = self::indexNames( [ $forms ] );
 		}
 
-		$monthNumbers = [];
-		$phrases = [];
-		$ambiguous = [];
+		return $this->mediaWikiNames;
+	}
 
-		for ( $number = 1; $number <= 12; $number++ ) {
-			foreach ( $this->getMediaWikiForms( $number ) as $form ) {
-				$word = TimeValueParser::findMonthWord( $form );
+	/**
+	 * ICU's names of the months in the language and the languages it falls back
+	 * to, which the date parser reads after the names findMonthNumber() reads
+	 *
+	 * @since 7.5.0
+	 */
+	public function findIcuMonthNumber( string $label ): int|false {
+		return $this->getIcuNames()['numbers'][self::normalize( $label )] ?? false;
+	}
 
-				if ( $word !== null ) {
-					$key = self::normalize( $word );
-				} elseif ( self::isPhrase( $form ) ) {
-					$key = self::normalize( $form );
-					$phrases[$key] = true;
-				} else {
-					continue;
-				}
+	/**
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string}
+	 */
+	private function getIcuNames(): array {
+		$this->icuNames ??= self::indexNames( array_map( self::findIcuForms( ... ), IcuLocales::ofLanguage( $this->language ) ) );
 
-				if ( isset( $monthNumbers[$key] ) && $monthNumbers[$key] !== $number ) {
-					$ambiguous[$key] = true;
-				}
+		return $this->icuNames;
+	}
 
-				$monthNumbers[$key] = $number;
+	/**
+	 * @return array<int,string[]> by month number
+	 */
+	private static function findIcuForms( string $locale ): array {
+		$forms = [];
+
+		foreach ( self::ICU_PATTERNS as $pattern ) {
+			$formatter = IcuLocales::newFormatter( $locale, IntlDateFormatter::GREGORIAN, $pattern );
+
+			for ( $number = 1; $number <= 12 && $formatter !== null; $number++ ) {
+				$forms[$number][] = self::clean( (string)$formatter->format( gmmktime( 12, 0, 0, $number, 15, 2020 ) ) );
 			}
 		}
 
-		$this->mediaWikiMonthNumbers = array_diff_key( $monthNumbers, $ambiguous );
-		$this->mediaWikiPhrases = array_keys( $phrases );
+		return $forms;
+	}
 
-		return $this->mediaWikiMonthNumbers;
+	/**
+	 * A form that names two months in one source is no month name. A form of an
+	 * earlier source takes precedence over the same form of a later one.
+	 *
+	 * @param array<int,array<int,string[]>> $sources forms by month number
+	 *
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string} by normalized word or phrase
+	 */
+	private static function indexNames( array $sources ): array {
+		$numbers = [];
+		$phrases = [];
+		$leftOut = [];
+
+		foreach ( $sources as $formsByNumber ) {
+			$sourceNumbers = [];
+			$ambiguous = [];
+
+			foreach ( $formsByNumber as $number => $forms ) {
+				foreach ( $forms as $form ) {
+					$word = TimeValueParser::findMonthWord( $form );
+
+					if ( $word !== null ) {
+						$key = self::normalize( $word );
+					} elseif ( self::isPhrase( $form ) ) {
+						$key = self::normalize( $form );
+						$phrases[$key] = true;
+					} else {
+						continue;
+					}
+
+					if ( isset( $sourceNumbers[$key] ) && $sourceNumbers[$key] !== $number ) {
+						$ambiguous[$key] = true;
+					}
+
+					$sourceNumbers[$key] = $number;
+				}
+			}
+
+			$numbers += array_diff_key( $sourceNumbers, $ambiguous, $leftOut );
+			$leftOut += $ambiguous;
+		}
+
+		return [
+			'numbers' => $numbers,
+			'phrases' => array_keys( $phrases ),
+			'pattern' => self::newPhrasePattern( array_keys( $phrases ) ),
+		];
 	}
 
 	/**
@@ -159,16 +229,36 @@ class MonthNames {
 	 * @param callable(int): string $replacement
 	 */
 	public function replacePhrases( string $text, callable $replacement ): string {
-		$pattern = $this->getPhrasePattern();
+		return self::replace( $this->getMediaWikiNames()['pattern'], $text, $this->findMonthNumber( ... ), $replacement );
+	}
 
+	/**
+	 * As replacePhrases(), for ICU's month names, such as "de novembre"
+	 *
+	 * @since 7.5.0
+	 *
+	 * @param string $text
+	 * @param callable(int): string $replacement
+	 */
+	public function replaceIcuPhrases( string $text, callable $replacement ): string {
+		return self::replace( $this->getIcuNames()['pattern'], $text, $this->findIcuMonthNumber( ... ), $replacement );
+	}
+
+	/**
+	 * @param string $pattern
+	 * @param string $text
+	 * @param callable(string): (int|false) $find
+	 * @param callable(int): string $replacement
+	 */
+	private static function replace( string $pattern, string $text, callable $find, callable $replacement ): string {
 		if ( $pattern === '' ) {
 			return $text;
 		}
 
 		return preg_replace_callback(
 			$pattern,
-			function ( array $match ) use ( $replacement ): string {
-				$number = $this->findMonthNumber( $match[0] );
+			static function ( array $match ) use ( $find, $replacement ): string {
+				$number = $find( $match[0] );
 
 				return $number === false ? $match[0] : $replacement( $number );
 			},
@@ -177,19 +267,13 @@ class MonthNames {
 	}
 
 	/**
-	 * @return string empty when the language has no phrases
+	 * @param string[] $phrases
+	 *
+	 * @return string empty when there are no phrases
 	 */
-	private function getPhrasePattern(): string {
-		if ( $this->phrasePattern !== null ) {
-			return $this->phrasePattern;
-		}
-
-		$this->getMediaWikiMonthNumbers();
-		$phrases = $this->mediaWikiPhrases;
-
+	private static function newPhrasePattern( array $phrases ): string {
 		if ( $phrases === [] ) {
-			$this->phrasePattern = '';
-			return $this->phrasePattern;
+			return '';
 		}
 
 		usort( $phrases, static fn ( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
@@ -200,9 +284,7 @@ class MonthNames {
 			$alternatives[] = str_replace( ' ', '[\s\x{00A0}]+', preg_quote( $phrase, '/' ) );
 		}
 
-		$this->phrasePattern = '/(?<![\p{L}\p{M}\p{Nd}])(?:' . implode( '|', $alternatives ) . ')(?![\p{L}\p{M}\p{Nd}])/iu';
-
-		return $this->phrasePattern;
+		return '/(?<![\p{L}\p{M}\p{Nd}])(?:' . implode( '|', $alternatives ) . ')(?![\p{L}\p{M}\p{Nd}])/iu';
 	}
 
 	/**
@@ -305,9 +387,7 @@ class MonthNames {
 			return $this->findMonthNumber( $word );
 		}
 
-		$this->getMediaWikiMonthNumbers();
-
-		if ( in_array( self::normalize( $name ), $this->mediaWikiPhrases, true ) ) {
+		if ( in_array( self::normalize( $name ), $this->getMediaWikiNames()['phrases'], true ) ) {
 			return $this->findMonthNumber( $name );
 		}
 
