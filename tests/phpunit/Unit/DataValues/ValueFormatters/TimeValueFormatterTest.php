@@ -269,7 +269,7 @@ class TimeValueFormatterTest extends TestCase {
 		$instance = new TimeValueFormatter( $timeValue );
 
 		$this->assertEquals(
-			'AD 2000',
+			'2000 AD',
 			$instance->getCaptionFromDataItem( $timeValue->getDataItem() )
 		);
 	}

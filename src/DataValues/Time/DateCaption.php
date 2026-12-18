@@ -14,6 +14,7 @@ class DateCaption {
 
 	public function __construct(
 		private readonly MonthNames $monthNames,
+		private readonly EraCaption $eraCaption,
 	) {
 	}
 
@@ -28,17 +29,7 @@ class DateCaption {
 	}
 
 	private function formatDayFirst( Time $dataItem ): string {
-		// https://en.wikipedia.org/wiki/Anno_Domini
-		// "...placing the "AD" abbreviation before the year number ... BC is
-		// placed after the year number (for example: AD 2016, but 68 BC)..."
-		// Chicago Manual of Style 2010, pp. 476–7; Goldstein 2007, p. 6.
-
-		if ( $dataItem->getYear() > 0 ) {
-			$cestring = $dataItem->getEra() > 0 ? 'AD' : '';
-			$result = ( $cestring ? ( $cestring . ' ' ) : '' ) . number_format( $dataItem->getYear(), 0, '.', '' );
-		} else {
-			$result = number_format( -( $dataItem->getYear() ), 0, '.', '' ) . ' BC';
-		}
+		$result = $this->eraCaption->addTo( $this->formatYear( $dataItem ), $dataItem );
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {
 			$result = $dataItem->getDay() . " " . $this->monthNames->getMonthNameAfterDay( $dataItem->getMonth() ) . " " . $result;
@@ -50,11 +41,10 @@ class DateCaption {
 	}
 
 	/**
-	 * Such as 2020年11月5日. BC and AD go before the year, where these languages
-	 * put their own words for them.
+	 * Such as 2020年11月5日, with the era before the year, as in 紀元前68年
 	 */
 	private function formatYearFirst( Time $dataItem, array $markers ): string {
-		$parts = [ $this->getEra( $dataItem ) . number_format( abs( $dataItem->getYear() ), 0, '.', '' ) . $markers['year'] ];
+		$parts = [ $this->eraCaption->addBefore( $this->formatYear( $dataItem ) . $markers['year'], $dataItem ) ];
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YM ) {
 			$parts[] = $this->monthNames->getMonthName( $dataItem->getMonth() );
@@ -67,12 +57,8 @@ class DateCaption {
 		return implode( $markers['space'], $parts );
 	}
 
-	private function getEra( Time $dataItem ): string {
-		if ( $dataItem->getYear() < 0 ) {
-			return 'BC ';
-		}
-
-		return $dataItem->getEra() > 0 ? 'AD ' : '';
+	private function formatYear( Time $dataItem ): string {
+		return number_format( abs( $dataItem->getYear() ), 0, '.', '' );
 	}
 
 }

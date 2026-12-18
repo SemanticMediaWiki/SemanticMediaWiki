@@ -7,8 +7,7 @@ use SMW\DataItems\Time;
 
 /**
  * An era of a calendar that ICU knows, such as 平成 (Heisei) of the Japanese
- * calendar, 民國 of the Republic of China calendar or 西暦 (AD) of the Gregorian
- * calendar
+ * calendar or 民國 of the Republic of China calendar
  *
  * @license GPL-2.0-or-later
  * @since 7.4.2
@@ -29,17 +28,6 @@ class Era {
 		private readonly string $calendar,
 		private readonly int $index,
 	) {
-	}
-
-	/**
-	 * Whether this is AD or BC
-	 */
-	public function isGregorian(): bool {
-		return $this->calendar === 'gregorian';
-	}
-
-	public function isBeforeChrist(): bool {
-		return $this->isGregorian() && $this->index === 0;
 	}
 
 	/**
@@ -72,7 +60,7 @@ class Era {
 		$first = [ $date->getYear(), $month ?? 1, $day ?? 1 ];
 		$last = [ $date->getYear(), $month ?? 12, $day ?? Time::getDayNumberForMonth( $month ?? 12, $date->getYear(), Time::CM_GREGORIAN ) ];
 
-		if ( $first[0] * 10000 + $first[1] * 100 + $first[2] < ( self::GREGORIAN_SINCE[$this->calendar] ?? PHP_INT_MIN ) ) {
+		if ( $first[0] * 10000 + $first[1] * 100 + $first[2] < self::GREGORIAN_SINCE[$this->calendar] ) {
 			return false;
 		}
 
