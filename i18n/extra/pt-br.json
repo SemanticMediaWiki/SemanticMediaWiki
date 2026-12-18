@@ -3,15 +3,6 @@
         "authors": ["Jaider Andrade Ferreira"]
     },
     "fallback_language": "pt",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Propriedade",
-            "SMW_NS_PROPERTY_TALK": "Propriedade_Discussão",
-            "SMW_NS_CONCEPT": "Conceito",
-            "SMW_NS_CONCEPT_TALK": "Conceito_Discussão"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Página",

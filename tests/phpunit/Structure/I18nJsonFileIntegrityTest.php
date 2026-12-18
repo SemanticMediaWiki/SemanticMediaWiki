@@ -85,7 +85,6 @@ class I18nJsonFileIntegrityTest extends TestCase {
 			'fallback_language',
 			'datatype'  => [ 'labels', 'aliases' ],
 			'property'  => [ 'labels', 'aliases' ],
-			'namespace' => [ 'labels', 'aliases' ],
 			'date'      => [ 'precision', 'format', 'months' ]
 		];
 

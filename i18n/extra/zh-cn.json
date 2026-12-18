@@ -3,17 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "属性",
-            "SMW_NS_PROPERTY_TALK": "属性讨论",
-            "SMW_NS_CONCEPT": "概念",
-            "SMW_NS_CONCEPT_TALK": "概念讨论",
-            "SMW_NS_SCHEMA": "SMW/模式",
-            "SMW_NS_SCHEMA_TALK": "SMW/模式讨论"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "页面",

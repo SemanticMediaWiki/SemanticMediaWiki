@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Eigenschap",
-            "SMW_NS_PROPERTY_TALK": "Overleg_eigenschap",
-            "SMW_NS_CONCEPT": "Concept",
-            "SMW_NS_CONCEPT_TALK": "Overleg_concept"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Pagina",

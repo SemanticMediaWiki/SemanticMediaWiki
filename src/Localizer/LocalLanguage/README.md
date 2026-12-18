@@ -13,9 +13,6 @@ The location of the content files is determined by the [`$smwgExtraneousLanguage
 - `property`
   - `labels` predefined property labels
   - `aliases` predefined property aliases
-- `namespace`
-  - `labels` namespace names
-  - `aliases` namespace aliases
 - `date`
   - `format` to define a rule set of how to resolve preferred date formats for dates with 1, 2, and 3 components. It is defined as an array where the constants define the order of the interpretation.
     - `SMW_MDY` Month-Day-Year
@@ -61,14 +58,6 @@ When a datatype or property label changes, the old label moves to that language'
 		},
 		"aliases": {
 			"Has type": "_TYPE"
-		}
-	},
-	"namespaces": {
-		"labels":{
-			"SMW_NS_PROPERTY": "Property"
-		},
-		"aliases": {
-			"Property": "SMW_NS_PROPERTY"
 		}
 	},
 	"date":{

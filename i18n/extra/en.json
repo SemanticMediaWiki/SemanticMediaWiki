@@ -3,24 +3,6 @@
         "authors": []
     },
     "fallback_language": false,
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Property",
-            "SMW_NS_PROPERTY_TALK": "Property_talk",
-            "SMW_NS_CONCEPT": "Concept",
-            "SMW_NS_CONCEPT_TALK": "Concept_talk",
-            "SMW_NS_SCHEMA": "smw/schema",
-            "SMW_NS_SCHEMA_TALK": "smw/schema_talk"
-        },
-        "aliases": {
-            "Property": "SMW_NS_PROPERTY",
-            "Property_talk": "SMW_NS_PROPERTY_TALK",
-            "Concept": "SMW_NS_CONCEPT",
-            "Concept_talk": "SMW_NS_CONCEPT_TALK",
-            "smw/schema": "SMW_NS_SCHEMA",
-            "smw/schema_talk": "SMW_NS_SCHEMA_TALK"
-        }
-    },
     "datatype": {
         "labels": {
             "_wpg": "Page",

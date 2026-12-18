@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Egenskap",
-            "SMW_NS_PROPERTY_TALK": "Egenskap-diskusjon",
-            "SMW_NS_CONCEPT": "Konsept",
-            "SMW_NS_CONCEPT_TALK": "Konsept-diskusjon"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Side",

@@ -6,17 +6,6 @@
         ]
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Attribut",
-            "SMW_NS_PROPERTY_TALK": "Attribut_Diskussion",
-            "SMW_NS_CONCEPT": "Konzept",
-            "SMW_NS_CONCEPT_TALK": "Konzept_Diskussion",
-            "SMW_NS_SCHEMA": "SMW/Schema",
-            "SMW_NS_SCHEMA_TALK": "SMW/Schema_Diskussion"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Seite",
