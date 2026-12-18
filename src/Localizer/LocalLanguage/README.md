@@ -38,6 +38,10 @@ The location of the content files is determined by the [`$smwgExtraneousLanguage
   - `months` twelve strings naming the months and short strings briefly naming the month
 - `@...` fields leading with `@` are identified as comment fields
 
+### Changing labels
+
+When a datatype or property label changes, the old label moves to that language's `aliases` in the same change. Aliases are never removed.
+
 ### Example
 
 <pre>
