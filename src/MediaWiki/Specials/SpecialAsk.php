@@ -17,6 +17,7 @@ use SMW\MediaWiki\Specials\Ask\NavigationLinksWidget;
 use SMW\MediaWiki\Specials\Ask\ParametersProcessor;
 use SMW\MediaWiki\Specials\Ask\ParametersWidget;
 use SMW\MediaWiki\Specials\Ask\SortWidget;
+use SMW\Parser\RecursiveTextProcessor;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
 use SMW\Query\QueryProcessor;
@@ -429,6 +430,12 @@ class SpecialAsk extends SpecialPage {
 		$printer = QueryProcessor::getResultPrinter(
 			$this->parameters['format'],
 			QueryProcessor::SPECIAL_PAGE
+		);
+
+		// This page runs no parse of its own: the shared parser, or the one an
+		// earlier #ask left there, holds the title and options of another parse
+		$printer->setRecursiveTextProcessor(
+			new RecursiveTextProcessor( MediaWikiServices::getInstance()->getParserFactory()->create() )
 		);
 
 		if ( $printer instanceof ResultPrinterDependency && $printer->hasMissingDependency() ) {
