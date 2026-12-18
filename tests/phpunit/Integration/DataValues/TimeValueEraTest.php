@@ -64,6 +64,20 @@ class TimeValueEraTest extends SMWIntegrationTestCase {
 		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'en' ) );
 	}
 
+	public function testLongerEraNameOfTheWikiLanguageWinsOverAShorterOneOfThePageLanguageInsideIt(): void {
+		$this->setWikiLanguage( 'be' );
+
+		$dataItem = new Time( Time::CM_JULIAN, -68 );
+
+		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'ru' ) );
+	}
+
+	public function testEraNameOfTheWikiLanguageIsReadWhereThePageLanguageWritesItWithoutASpace(): void {
+		$this->setWikiLanguage( 'hi' );
+
+		$this->assertSame( 1, $this->newTimeValue( '2020 ईसवी सन', 'mr' )->getDataItem()->getEra() );
+	}
+
 	public function testCaptionTakesTheEraNamesOfTheWikiLanguage(): void {
 		$this->setWikiLanguage( 'de' );
 
@@ -120,11 +134,15 @@ class TimeValueEraTest extends SMWIntegrationTestCase {
 	}
 
 	private function readCaption( Time $dataItem, string $pageLanguageCode ): string {
+		return $this->newTimeValue( $this->newCaption( $dataItem ), $pageLanguageCode )->getDataItem()->getSerialization();
+	}
+
+	private function newTimeValue( string $value, string $pageLanguageCode ): DataValue {
 		$timeValue = DataValueFactory::getInstance()->newDataValueByType( '_dat' );
 		$timeValue->setOption( DataValue::OPT_CONTENT_LANGUAGE, $pageLanguageCode );
-		$timeValue->setUserValue( $this->newCaption( $dataItem ) );
+		$timeValue->setUserValue( $value );
 
-		return $timeValue->getDataItem()->getSerialization();
+		return $timeValue;
 	}
 
 }

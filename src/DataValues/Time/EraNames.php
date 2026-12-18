@@ -12,8 +12,9 @@ use SMW\Utils\CharArmor;
 /**
  * The names ICU gives the eras of the Gregorian, Japanese and Republic of China
  * calendars in a language and the languages it falls back to, such as v. Chr.
- * and 紀元前, 平成 and 民國. ICU's narrow names, such as H for Heisei, are left
- * out: the date parser reads single letters as military time zones.
+ * and 紀元前, 平成 and 民國. ICU's narrow names, such as H for Heisei, count only
+ * where they are joined to the year, as in H31年: elsewhere the date parser reads
+ * single letters as military time zones.
  *
  * @license GPL-2.0-or-later
  * @since 7.4.2
@@ -27,6 +28,8 @@ class EraNames {
 	 */
 	private const PATTERNS = [ 'G', 'GGGG' ];
 
+	private const NARROW_PATTERN = 'GGGGG';
+
 	private const SPACE = '[\s\x{00A0}\x{202F}]';
 
 	/**
@@ -35,11 +38,21 @@ class EraNames {
 	private ?array $eras = null;
 
 	/**
+	 * @var array<string,Era>|null by lowercase narrow name
+	 */
+	private ?array $narrowEras = null;
+
+	/**
 	 * @var array<string,array{name: string, beforeChrist: bool}>|null names of BC and AD, by normalized name
 	 */
 	private ?array $gregorianNames = null;
 
-	private ?string $gregorianPattern = null;
+	/**
+	 * @var array<string,array{string, array<string,bool>}> the pattern of the names
+	 *  of BC and AD in this language and others, and whether each is BC, by the
+	 *  others' language codes
+	 */
+	private array $gregorianReplacements = [];
 
 	private ?EraCaption $eraCaption = null;
 
@@ -52,20 +65,34 @@ class EraNames {
 	 * The era of the Japanese or Republic of China calendar that $name names
 	 */
 	public function findEra( string $name ): ?Era {
-		$this->eras ??= $this->findEras();
+		$this->eras ??= $this->findEras( self::PATTERNS );
 
 		return $this->eras[mb_strtolower( $name )] ?? null;
 	}
 
 	/**
+	 * The era that $name names where it is joined to the year, as in H31年: there
+	 * ICU's narrow names, such as H for Heisei, count as well
+	 *
+	 * @since 7.5.0
+	 */
+	public function findEraJoinedToYear( string $name ): ?Era {
+		$this->narrowEras ??= $this->findEras( [ self::NARROW_PATTERN ] );
+
+		return $this->findEra( $name ) ?? $this->narrowEras[mb_strtolower( $name )] ?? null;
+	}
+
+	/**
+	 * @param string[] $patterns
+	 *
 	 * @return array<string,Era> the language's names first
 	 */
-	private function findEras(): array {
+	private function findEras( array $patterns ): array {
 		$eras = [];
 
 		foreach ( $this->getLocales() as $locale ) {
 			foreach ( self::CALENDARS as $calendarName ) {
-				foreach ( self::PATTERNS as $pattern ) {
+				foreach ( $patterns as $pattern ) {
 					foreach ( self::formatEras( $locale, $calendarName, $pattern ) as $index => $name ) {
 						$eras[mb_strtolower( $name )] ??= new Era( $calendarName, $index );
 					}
@@ -77,17 +104,21 @@ class EraNames {
 	}
 
 	/**
-	 * Replaces each name of BC and AD that the parser does not read by itself, such
-	 * as "v. Chr." or 紀元前, with what $replacement returns for it. Where names
-	 * overlap, the longest wins.
+	 * Replaces each name of BC and AD in this language and the languages of
+	 * $others that the parser does not read by itself, such as "v. Chr." or 紀元前,
+	 * with what $replacement returns for it. Where names overlap, the longest wins,
+	 * also across languages: Belarusian "да н.э." (BC) holds Russian "н.э." (AD).
+	 * Where a name is BC in one language and AD in another, the first language's
+	 * applies.
 	 *
 	 * @since 7.5.0
 	 *
 	 * @param string $text
 	 * @param callable(bool): string $replacement given whether the name is BC
+	 * @param EraNames ...$others
 	 */
-	public function replaceGregorianNames( string $text, callable $replacement ): string {
-		$pattern = $this->getGregorianPattern();
+	public function replaceGregorianNames( string $text, callable $replacement, EraNames ...$others ): string {
+		[ $pattern, $beforeChrist ] = $this->getGregorianReplacement( $others );
 
 		if ( $pattern === '' ) {
 			return $text;
@@ -95,29 +126,50 @@ class EraNames {
 
 		return preg_replace_callback(
 			$pattern,
-			function ( array $match ) use ( $replacement ): string {
-				$name = $this->getGregorianNames()[self::normalize( $match[0] )] ?? null;
+			static function ( array $match ) use ( $beforeChrist, $replacement ): string {
+				$key = self::normalize( $match[0] );
 
-				return $name === null ? $match[0] : $replacement( $name['beforeChrist'] );
+				return isset( $beforeChrist[$key] ) ? $replacement( $beforeChrist[$key] ) : $match[0];
 			},
 			$text
 		);
 	}
 
 	/**
-	 * @return string empty when the language has no names to replace
+	 * @param EraNames[] $others
+	 *
+	 * @return array{string, array<string,bool>}
 	 */
-	private function getGregorianPattern(): string {
-		if ( $this->gregorianPattern !== null ) {
-			return $this->gregorianPattern;
+	private function getGregorianReplacement( array $others ): array {
+		$key = implode( '|', array_map( static fn ( EraNames $eraNames ): string => $eraNames->language->getCode(), $others ) );
+		$this->gregorianReplacements[$key] ??= self::newGregorianReplacement( [ $this, ...$others ] );
+
+		return $this->gregorianReplacements[$key];
+	}
+
+	/**
+	 * @param EraNames[] $allEraNames
+	 *
+	 * @return array{string, array<string,bool>} the pattern of the names, empty
+	 *  where there are none, and whether each is BC, by normalized name
+	 */
+	private static function newGregorianReplacement( array $allEraNames ): array {
+		$names = [];
+		$beforeChrist = [];
+
+		foreach ( $allEraNames as $eraNames ) {
+			foreach ( $eraNames->getGregorianNames() as $key => $name ) {
+				$names[] = $name['name'];
+				$beforeChrist[$key] ??= $name['beforeChrist'];
+			}
 		}
 
-		$names = array_column( $this->getGregorianNames(), 'name' );
+		$names = array_unique( $names );
 		usort( $names, static fn ( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
 
-		$this->gregorianPattern = $names === [] ? '' : '/(?<![\p{L}\p{M}])(?:' . implode( '|', array_map( self::toPattern( ... ), $names ) ) . ')(?![\p{L}\p{M}])/iu';
+		$pattern = $names === [] ? '' : '/(?<![\p{L}\p{M}])(?:' . implode( '|', array_map( self::toPattern( ... ), $names ) ) . ')(?![\p{L}\p{M}])/iu';
 
-		return $this->gregorianPattern;
+		return [ $pattern, $beforeChrist ];
 	}
 
 	/**

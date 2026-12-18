@@ -56,7 +56,7 @@ class TimeValueTest extends TestCase {
 	}
 
 	public function testNumberBeforeYearMarkerAfterATimeZoneLetterIsAPlainNumber(): void {
-		$this->assertSame( '5-11-07', $this->readDate( 'H7年11月5日' ) );
+		$this->assertSame( '5-11-07', $this->readDate( 'Z7年11月5日' ) );
 	}
 
 	public function testMonthMarkerAfterANumberAboveTwelveIsAnError(): void {
@@ -121,6 +121,48 @@ class TimeValueTest extends TestCase {
 		$this->contentLanguage = 'ja';
 
 		$this->assertSame( '1873-01-01', $this->readDate( '明治6年1月1日' ) );
+	}
+
+	public function testEraLetterJoinedToTheYearIsTheEra(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertSame( '2019-04-30', $this->readDate( 'H31年4月30日' ) );
+	}
+
+	public function testEraLetterJoinedToGannenIsTheFirstYearOfTheEra(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertSame( '2019-05-01', $this->readDate( 'R元年5月1日' ) );
+	}
+
+	public function testLowercaseEraLetterIsTheEra(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertSame( '2019-04-30', $this->readDate( 'h31年4月30日' ) );
+	}
+
+	public function testEraLetterSpacedFromTheYearIsNoEra(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertSame( '31-04-30', $this->readDate( 'H 31年4月30日' ) );
+	}
+
+	public function testEraLetterJoinedToTheYearIsTheEraWhereItIsAlsoADateWord(): void {
+		$this->contentLanguage = 'hu';
+
+		$this->assertSame( '2019-04-30', $this->readDate( 'H31年4月30日' ) );
+	}
+
+	public function testEraLetterOfADateAfterTheEraEndsIsAnError(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertFalse( $this->newTimeValue( 'H31年5月1日' )->isValid() );
+	}
+
+	public function testEraLetterOfADateBeforeJapanAdoptedTheGregorianCalendarIsAnError(): void {
+		$this->contentLanguage = 'ja';
+
+		$this->assertFalse( $this->newTimeValue( 'M5年12月31日' )->isValid() );
 	}
 
 	public function testRepublicOfChinaYearIsTheGregorianYear(): void {
