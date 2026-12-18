@@ -45,6 +45,16 @@ class ContentAlterParserOutputIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertContains( 'ext.smw.styles', $this->parsoidParse( 'Text' )->getModules() );
 	}
 
+	public function testInfoInsideAnAnnotationKeepsTheModulesOfTheQueriesBeforeIt() {
+		$this->editPage( 'ContentAlterParserOutputIntegrationTest/data', '[[Category:ContentAlterParserOutputIntegrationTest]]' );
+
+		$parserOutput = $this->parsoidParse(
+			'{{#ask: [[Category:ContentAlterParserOutputIntegrationTest]] |format=table |class=datatable }} [[Has text::Some text {{#info:Details}}]]'
+		);
+
+		$this->assertContains( 'smw.tableprinter.datatable', $parserOutput->getModules() );
+	}
+
 	public function testParsoidRenderLeavesAPurgeToTheParserThatUpdatesLinks() {
 		$this->assertTrue( $this->purgeMarkerAfterParsoidRender( false ) );
 	}

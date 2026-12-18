@@ -271,6 +271,7 @@
 				"SMW.RevisionGuard",
 				"SMW.SiteReadiness",
 				"SMW.ParsoidUse",
+				"SMW.ParsoidAnnotationLinks",
 				"SMW.Logger"
 			]
 		},
@@ -453,6 +454,14 @@
 			]
 		}
 	},
+	"ParsoidModules": [
+		{
+			"name": "SemanticMediaWiki",
+			"domProcessors": [
+				"SMW\\MediaWiki\\Parsoid\\InTextAnnotationProcessor"
+			]
+		}
+	],
 	"APIModules": {
 		"smwinfo": {
 			"class": "SMW\\MediaWiki\\Api\\Info",

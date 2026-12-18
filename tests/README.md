@@ -39,6 +39,7 @@ Test suites are defined in `phpunit.xml.dist`:
 * `semantic-mediawiki-integration`
 * `semantic-mediawiki-import`
 * `semantic-mediawiki-structure`
+* `semantic-mediawiki-parser` (MediaWiki 1.47 and later)
 * `semantic-mediawiki-benchmark`
 
 To run a single testsuite:
@@ -61,6 +62,7 @@ For a short introduction on "How to write a test for Semantic MediaWiki", have a
 
 ```
 /tests
+├─ /parser                # MediaWiki parser tests
 ├─ /phpunit
 │	├─ Benchmark         # Performance benchmarks
 │	├─ Fixtures          # Fixed data, schemata, and test helpers
@@ -68,6 +70,7 @@ For a short introduction on "How to write a test for Semantic MediaWiki", have a
 │	│	├─ JSONScript    # JSON-based declarative integration tests
 │	│	├─ MediaWiki     # MW hook and API integration tests
 │	│	└─ ...
+│	├─ ParserTests       # Runs /parser under PHPUnit
 │	├─ Structure         # Structural/sanity checks
 │	├─ Unit              # Unit tests (no MW or DB dependency)
 │	│	├─ DataValues    # Mirrors src/DataValues/
@@ -116,6 +119,14 @@ One best practice in Semantic MediaWiki is to write integration tests as pseudo 
 
 The `JSON` format was introduced as abstraction layer to lower the barrier of understanding of what is being tested by using the wikitext markup to help design test cases quicker without the need to learn how `PHPUnit` or internal `MediaWiki` objects work.
 
+#### Parser tests
+
+[Parser tests][mw-parser-tests] in `tests/parser/` give the wikitext of a case and the HTML each parser renders from it:
+`html/php` for the legacy parser and `html/parsoid` for Parsoid. Parsoid modes such as `wt2wt` also serialize Parsoid's
+output back to the wikitext, as VisualEditor does. Use them to compare how the two parsers render something, and
+JSONScript for what is stored. `composer phpunit:parser` runs them; the Parsoid expectations need MediaWiki 1.47 or
+later.
+
 ## Benchmark tests
 
 For details, please have a look at the [benchmark guide](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Benchmark/README.md) document.
@@ -142,3 +153,4 @@ Coverage (nyc, clover format) is produced by `npm run test-coverage`.
 [mw-phpunit-testing]: https://www.mediawiki.org/wiki/Manual:PHP_unit_testing
 [aaa]: http://c2.com/cgi/wiki?ArrangeActAssert
 [JSONScript]: https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/README.md
+[mw-parser-tests]: https://www.mediawiki.org/wiki/Parser_tests

@@ -1,0 +1,326 @@
+{
+	"description": "Test that in-text annotations whose wikitext Parsoid splits, reorders or leaves as text are stored as with the legacy parser (tests/parser/annotations.txt covers how they render)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has text",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has number",
+			"contents": "[[Has type::Number]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has page",
+			"contents": "[[Has type::Page]]"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 notes",
+			"contents": "<includeonly>[[Has text::{{{1|}}}]]</includeonly>"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 off",
+			"contents": "<includeonly>[[SMW::off]][[Has text::off}inside]][[SMW::on]]</includeonly>"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 stray",
+			"contents": "<includeonly>[[Has text::a{b}]] [[</includeonly>"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 second",
+			"contents": "<includeonly>{{{2|}}}</includeonly>"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 caption",
+			"contents": "<includeonly>[[Has text::v|''it'' &#91;&#91;Category:P1300 injected&#93;&#93;]]</includeonly>"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1300 text",
+			"contents": "<includeonly>[[Has text::FromTemplate]]</includeonly>"
+		},
+		{
+			"page": "Example/P1300/1",
+			"contents": "Größe: [[Has text::a{b}]]."
+		},
+		{
+			"page": "Example/P1300/2",
+			"contents": "First<ref name=\"a\">Source</ref>. Again<ref name=\"a\" />. [[Has number::5]]\n<references />\n[[Has text::After]]"
+		},
+		{
+			"page": "Example/P1300/4",
+			"contents": "If x<y, then [[Has page::Less]] holds -> see below."
+		},
+		{
+			"page": "Example/P1300/6",
+			"contents": "{{P1300 notes|First line<br>second line}} {{P1300 notes|a &lt; b}} {{P1300 notes|x &#124; y}} {{P1300 notes|''b'' &lt; c}}"
+		},
+		{
+			"page": "Example/P1300/7",
+			"contents": "{{P1300 off}}[[Category:P1300]]"
+		},
+		{
+			"page": "Example/P1300/8",
+			"contents": "{{P1300 stray}} see [[Foo]] and [[Has page::Bar]]"
+		},
+		{
+			"page": "Example/P1300/12",
+			"contents": "[[SMW::off]]{{P1300 text}}[[SMW::on]][[Category:P1300]]"
+		},
+		{
+			"page": "Example/P1300/13",
+			"contents": "{{DEFAULTSORT:Zed}}<smwsection>[[Has text::x]]</smwsection> [[Has number::1]]"
+		},
+		{
+			"page": "Example/P1300/14",
+			"contents": "<smwsection>Example: <nowiki>[[Has number::42]]</nowiki></smwsection>[[Category:P1300]]"
+		},
+		{
+			"page": "Example/P1300/15",
+			"contents": "Second: [[Has text::{{P1300 second|[[Foo]]|bar}}]]"
+		},
+		{
+			"page": "Example/P1300/16",
+			"contents": "{{P1300 caption}}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 text before an annotation that stays text holds characters of several bytes",
+			"subject": "Example/P1300/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						"a{b}"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 annotations after a self-closing extension tag",
+			"subject": "Example/P1300/2",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 4,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_number",
+						"Has_text"
+					],
+					"propertyValues": [
+						"5",
+						"After"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 \"<\" in text before an annotation",
+			"subject": "Example/P1300/4",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_page"
+					],
+					"propertyValues": [
+						"Less"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 template values with HTML tags, entities and italics",
+			"subject": "Example/P1300/6",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						"First line<br>second line",
+						"a &lt; b",
+						{
+							"serialization": "x | y"
+						},
+						{
+							"serialization": "''b'' &lt; c"
+						}
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#4 [[SMW::off]] inside a template covers a value that is not a title",
+			"subject": "Example/P1300/7",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#5 a stray \"[[\" after an annotation in template output",
+			"subject": "Example/P1300/8",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 4,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text",
+						"Has_page"
+					],
+					"propertyValues": [
+						"a{b}",
+						"Bar"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#6 [[SMW::off]] around a template",
+			"subject": "Example/P1300/12",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#7 DEFAULTSORT with an extension tag that carries data",
+			"subject": "Example/P1300/13",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 4,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text",
+						"Has_number"
+					],
+					"propertyValues": [
+						"Zed",
+						"x",
+						"1"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#8 escaped annotation syntax inside an extension tag",
+			"subject": "Example/P1300/14",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#9 a value from a template call with a link among its arguments",
+			"subject": "Example/P1300/15",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						"bar"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#10 escaped brackets in the caption of an annotation from a template",
+			"subject": "Example/P1300/16",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						"v"
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		],
+		"smwgNamespacesWithSemanticLinks": {
+			"NS_MAIN": true,
+			"SMW_NS_PROPERTY": true
+		}
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

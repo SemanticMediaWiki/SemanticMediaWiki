@@ -8,6 +8,7 @@ use MediaWiki\Title\Title;
 use Psr\Log\LoggerInterface;
 use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
+use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\ParsoidUse;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
@@ -37,6 +38,7 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		private readonly RevisionGuard $revisionGuard,
 		private readonly SiteReadiness $siteReadiness,
 		private readonly ParsoidUse $parsoidUse,
+		private readonly ParsoidAnnotationLinks $parsoidAnnotationLinks,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -52,6 +54,8 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 	 * @since 7.0.0
 	 */
 	public function onLinksUpdateComplete( $linksUpdate, $ticket ) {
+		$this->parsoidAnnotationLinks->removeFrom( $linksUpdate );
+
 		if ( !$this->siteReadiness->isReady() ) {
 			return $this->doAbort();
 		}

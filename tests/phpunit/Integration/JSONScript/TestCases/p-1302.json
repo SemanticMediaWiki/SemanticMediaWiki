@@ -1,0 +1,110 @@
+{
+	"description": "Test that in-text annotations with links in their values are stored as with the legacy parser when links-in-values is on",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has text",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1302 description",
+			"contents": "<includeonly>[[Has text::{{{1}}}]]</includeonly>"
+		},
+		{
+			"page": "Example/P1302/1",
+			"contents": "{{P1302 description|See [[Berlin]] for details}}"
+		},
+		{
+			"page": "Example/P1302/2",
+			"contents": "[[Has text::See [[Paris]] for details]]"
+		},
+		{
+			"page": "Example/P1302/3",
+			"contents": "{{P1302 description|See [[Berlin|''the city'']] for details}}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 a value with a link from a template",
+			"subject": "Example/P1302/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						{
+							"serialization": "See [[Berlin]] for details"
+						}
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 a value with a link in the page's wikitext",
+			"subject": "Example/P1302/2",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						{
+							"serialization": "See [[Paris]] for details"
+						}
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 a value with a link with an italic caption from a template",
+			"subject": "Example/P1302/3",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						{
+							"serialization": "See [[Berlin|''the city'']] for details"
+						}
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		],
+		"smwgParserFeatures": [
+			"strict",
+			"inline-errors",
+			"hidden-categories",
+			"links-in-values"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

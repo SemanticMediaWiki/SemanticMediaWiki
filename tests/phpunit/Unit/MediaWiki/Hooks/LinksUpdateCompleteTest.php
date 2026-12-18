@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use SMW\MediaWiki\Hooks\LinksUpdateComplete;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
+use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\ParsoidUse;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
@@ -68,6 +69,7 @@ class LinksUpdateCompleteTest extends TestCase {
 			$this->revisionGuard,
 			$this->siteReadiness,
 			$this->parsoidUse,
+			$this->createStub( ParsoidAnnotationLinks::class ),
 			$this->spyLogger
 		);
 	}
@@ -83,6 +85,7 @@ class LinksUpdateCompleteTest extends TestCase {
 				$this->revisionGuard,
 				$this->siteReadiness,
 				$this->parsoidUse,
+				$this->createStub( ParsoidAnnotationLinks::class ),
 				$logger
 			)
 		);

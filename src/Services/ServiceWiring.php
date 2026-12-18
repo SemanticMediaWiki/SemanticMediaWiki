@@ -41,6 +41,7 @@ use SMW\MediaWiki\MediaWikiNsContentReader;
 use SMW\MediaWiki\MwCollaboratorFactory;
 use SMW\MediaWiki\PageCompleter;
 use SMW\MediaWiki\PageCreator;
+use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\ParsoidUse;
 use SMW\MediaWiki\Permission\TitlePermissions;
 use SMW\MediaWiki\PermissionManager;
@@ -574,6 +575,10 @@ return [
 			$services->getService( 'SMW.Settings' ),
 			$services->getRestrictionStore()
 		);
+	},
+
+	'SMW.ParsoidAnnotationLinks' => static function ( MediaWikiServices $services ): ParsoidAnnotationLinks {
+		return new ParsoidAnnotationLinks( $services->getConnectionProvider(), $services->getLinkTargetLookup() );
 	},
 
 	'SMW.ContentParserFactory' => static function ( MediaWikiServices $services ): ContentParserFactory {

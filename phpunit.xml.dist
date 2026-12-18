@@ -49,6 +49,9 @@
       <directory>tests/phpunit/Structure</directory>
       <exclude>tests/phpunit/Structure/PHPUnitCheckRunnerTest.php</exclude>
     </testsuite>
+    <testsuite name="semantic-mediawiki-parser">
+      <directory>tests/phpunit/ParserTests</directory>
+    </testsuite>
     <testsuite name="semantic-mediawiki-benchmark">
       <directory>tests/phpunit/Benchmark</directory>
     </testsuite>

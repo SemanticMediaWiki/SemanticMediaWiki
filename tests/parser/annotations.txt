@@ -1,0 +1,283 @@
+!! options
+version=2
+parsoid-compatible=wt2html,wt2wt
+!! end
+
+# Renders in-text annotations with the legacy parser (html/php) and with
+# Parsoid (html/parsoid), and serializes Parsoid's output back to the wikitext
+# (wt2wt). The Parsoid expectations need Parsoid 0.24 (MediaWiki 1.47).
+
+!! article
+Property:Has text
+!! text
+[[Has type::Text]]
+!! endarticle
+
+!! article
+Property:Has number
+!! text
+[[Has type::Number]]
+!! endarticle
+
+!! article
+Template:Notes
+!! text
+[[Has text::{{{1|}}}]]
+!! endarticle
+
+!! article
+Template:Off
+!! text
+[[SMW::off]][[Has text::off}inside]][[Has number::99]][[SMW::on]]
+!! endarticle
+
+!! article
+Template:Stray
+!! text
+[[Has text::a{b}]] [[
+!! endarticle
+
+!! article
+Template:Size
+!! text
+Größe: [[Has text::a{b}]].
+!! endarticle
+
+!! article
+Template:Page
+!! text
+[[Has page::{{{value}}}]]
+!! endarticle
+
+!! article
+Template:Escaped
+!! text
+[[Has text::v|''it'' &#91;&#91;Category:Injected&#93;&#93; <nowiki>{{Size}}</nowiki>]]
+!! endarticle
+
+!! article
+Template:Second
+!! text
+{{{2|}}}
+!! endarticle
+
+!! test
+Annotation with a page value
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+[[Has page::Foo]]
+!! html/php
+<p><a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)">Foo</a>
+</p>
+!! html/parsoid
+<p><a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs">Foo</a></p>
+!! end
+
+!! test
+Annotation that stays text, after text of several bytes
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+Größe: [[Has text::a{b}]].
+!! html/php
+<p>Größe: a{b}.
+</p>
+!! html/parsoid
+<p>Größe: a{b}.</p>
+!! end
+
+!! test
+Annotations that stay text, with text around them
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+Number, [[Has text::a{1}]] [[Has text::b{2}]] end
+!! html/php
+<p>Number, a{1} b{2} end
+</p>
+!! html/parsoid
+<p>Number, a{1} b{2} end</p>
+!! end
+
+!! test
+Annotation that stays text, after a comment
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+Allowed: <!-- see the talk page --> [[Has text::c{d}]]
+!! html/php
+<p>Allowed:  c{d}
+</p>
+!! html/parsoid
+<p>Allowed: <!-- see the talk page --> c{d}</p>
+!! end
+
+!! test
+Annotation with a link trail and a piped caption
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+[[Has page::Foo]]s and [[Has page::Bar|Baz]]es
+!! html/php
+<p><a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)">Foos</a> and <a href="/index.php?title=Bar&amp;action=edit&amp;redlink=1" class="new" title="Bar (page does not exist)">Bazes</a>
+</p>
+!! html/parsoid
+<p><a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs">Foos</a> and <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Bar"]}}' href="./Bar?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Bar" typeof="mw:LocalizedAttrs">Bazes</a></p>
+!! end
+
+!! test
+Annotation in a template, with markup in its value
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Notes|First line<br>second line}}
+!! html/php
+<p>First line<br />second line
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Notes","href":"./Template:Notes"},"params":{"1":{"wt":"First line&lt;br>second line"}},"i":0}}]}' typeof="mw:Transclusion">First line<br/>
+second line</span><span></span></p>
+!! end
+
+!! test
+Annotations inside SMW::off in a template
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Off}}
+!! html/php
+<p>off}inside99
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Off","href":"./Template:Off"},"params":{},"i":0}}]}' typeof="mw:Transclusion"></span><span>off}inside</span><span>99</span><span></span></p>
+!! end
+
+!! test
+Stray brackets after an annotation in a template
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Stray}} see [[Foo]] and [[Has page::Bar]]
+!! html/php
+<p>a{b} [[ see <a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)">Foo</a> and <a href="/index.php?title=Bar&amp;action=edit&amp;redlink=1" class="new" title="Bar (page does not exist)">Bar</a>
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Stray","href":"./Template:Stray"},"params":{},"i":0}}]}' typeof="mw:Transclusion">a{b} [[</span> see <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs">Foo</a> and <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Bar"]}}' href="./Bar?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Bar" typeof="mw:LocalizedAttrs">Bar</a></p>
+!! end
+
+!! test
+Template text of several bytes before an annotation
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Size}}
+!! html/php
+<p>Größe: a{b}.
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Size","href":"./Template:Size"},"params":{},"i":0}}]}' typeof="mw:Transclusion">Größe: a{b}.</span></p>
+!! end
+
+!! test
+Template with a spaced parameter whose output is an annotation
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Page | value = Foo }}
+!! html/php
+<p><a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)">Foo</a>
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Page ","href":"./Template:Page"},"params":{"value":{"wt":"Foo"}},"i":0}}]}' typeof="mw:Transclusion"><a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs">Foo</a></span></p>
+!! end
+
+!! test
+Annotation from a template with escaped markup in its caption
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+{{Escaped}}
+!! html/php
+<p><i>it</i> &#91;&#91;Category:Injected&#93;&#93; {{Size}}
+</p>
+!! html/parsoid
+<p><span data-mw='{"parts":[{"template":{"target":{"wt":"Escaped","href":"./Template:Escaped"},"params":{},"i":0}}]}' typeof="mw:Transclusion"><i>it</i> <span typeof="mw:Entity">[</span><span typeof="mw:Entity">[</span>Category:Injected<span typeof="mw:Entity">]</span><span typeof="mw:Entity">]</span> <span typeof="mw:Entity">{</span><span typeof="mw:Entity">{</span>Size<span typeof="mw:Entity">}</span><span typeof="mw:Entity">}</span></span></p>
+!! end
+
+!! test
+Caption with a span of the highlighter class
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+Before [[Has page::Foo|<span class="smw-highlighter" style="background-image:u-{R&#124;}-rl(https://example.org/x.png)">x</span>]] after.
+!! html/php
+<p>Before <a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)"><span class="smw-highlighter" style="background-image:u-&#123;R|&#125;-rl(https&#58;//example.org/x.png)">x</span></a> after.
+</p>
+!! html/parsoid
+<p>Before <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs"><span class="smw-highlighter" style="/* insecure input */">x</span></a> after.</p>
+!! end
+
+!! test
+Caption with a span of the highlighter class and attributes Parsoid uses
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+Before [[Has page::Foo|<span class="smw-highlighter" data-object-id="999998" property="mw:PageProp/notoc">x</span>]] after.
+!! html/php
+<p>Before <a href="/index.php?title=Foo&amp;action=edit&amp;redlink=1" class="new" title="Foo (page does not exist)"><span class="smw-highlighter" data-object-id="999998" property="mw:PageProp/notoc">x</span></a> after.
+</p>
+!! html/parsoid
+<p>Before <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Foo"]}}' href="./Foo?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Foo" typeof="mw:LocalizedAttrs"><span class="smw-highlighter" data-x-data-object-id="999998" data-x-property="mw:PageProp/notoc">x</span></a> after.</p>
+!! end
+
+!! test
+Caption with an attribute the rendering uses internally
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+One [[Has text::first{1}]] two [[Has page::Bar|<span data-smw-annotation="1">Kept</span>]] end
+!! html/php
+<p>One first{1} two <a href="/index.php?title=Bar&amp;action=edit&amp;redlink=1" class="new" title="Bar (page does not exist)"><span data-smw-annotation="1">Kept</span></a> end
+</p>
+!! html/parsoid
+<p>One first{1} two <a class="new" data-mw-i18n='{"title":{"lang":"x-page","key":"red-link-title","params":["Bar"]}}' href="./Bar?action=edit&amp;redlink=1" rel="mw:WikiLink" title="Bar" typeof="mw:LocalizedAttrs"><span data-smw-annotation="1">Kept</span></a> end</p>
+!! end
+
+!! test
+Annotation with an invalid number
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+[[Has number::abc]]
+!! html/php
+<p>abc<span class="smw-highlighter" data-type="4" data-state="inline" data-title="Warning" title="&quot;abc&quot; is not a number."><span class="smwtticon warning"></span><span class="smwttcontent">"abc" is not a number.</span></span>
+</p>
+!! html/parsoid
+<p>abc<span class="smw-highlighter" data-state="inline" data-title="Warning" data-type="4" title='"abc" is not a number.'><span class="smwtticon warning"></span><span class="smwttcontent">"abc" is not a number.</span></span></p>
+!! end
+
+!! test
+Thumbnail with "::" in its caption
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+[[File:Foobar.jpg|thumb|The std::map layout]]
+!! html/php
+<figure class="mw-default-size" typeof="mw:File/Thumb"><a href="/wiki/File:Foobar.jpg" class="mw-file-description"><img src="http://example.com/images/thumb/3/3a/Foobar.jpg/180px-Foobar.jpg" decoding="async" loading="lazy" width="180" height="20" class="mw-file-element" srcset="http://example.com/images/thumb/3/3a/Foobar.jpg/360px-Foobar.jpg 2x" /></a><figcaption>The std::map layout</figcaption></figure>
+!! html/parsoid
+<figure class="mw-default-size" typeof="mw:File/Thumb"><a class="mw-file-description" href="./File:Foobar.jpg"><img class="mw-file-element" data-file-height="220" data-file-type="bitmap" data-file-width="1941" decoding="async" height="20" loading="lazy" resource="./File:Foobar.jpg" src="http://example.com/images/thumb/3/3a/Foobar.jpg/180px-Foobar.jpg" srcset="http://example.com/images/thumb/3/3a/Foobar.jpg/360px-Foobar.jpg 2x" width="180"/></a><figcaption>The std::map layout</figcaption></figure>
+!! end
+
+!! test
+Annotation whose value is a template call with a link argument
+!! options
+parsoid=wt2html,wt2wt
+!! wikitext
+[[Has text::{{Second|[[Foo]]|bar}}]]
+!! html/php
+<p>bar
+</p>
+!! html/parsoid
+<p>bar</p>
+!! end
