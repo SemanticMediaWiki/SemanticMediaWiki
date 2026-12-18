@@ -10,7 +10,7 @@ use SMW\DataItems\Time;
  * calendar or 民國 of the Republic of China calendar
  *
  * @license GPL-2.0-or-later
- * @since 7.4.2
+ * @since 7.5.0
  */
 class Era {
 

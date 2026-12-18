@@ -278,7 +278,7 @@ class Localizer {
 	}
 
 	/**
-	 * @since 7.4.2
+	 * @since 7.5.0
 	 */
 	public function getMonthNames( string $languageCode ): MonthNames {
 		$language = $this->getLanguage( $languageCode );

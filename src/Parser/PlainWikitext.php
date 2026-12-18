@@ -9,7 +9,7 @@ namespace SMW\Parser;
  * text to a language variant.
  *
  * @license GPL-2.0-or-later
- * @since 7.4.2
+ * @since 7.5.0
  */
 class PlainWikitext {
 

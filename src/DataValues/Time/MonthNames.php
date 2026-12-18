@@ -10,7 +10,7 @@ use MediaWiki\Language\Language;
  * captions write
  *
  * @license GPL-2.0-or-later
- * @since 7.4.2
+ * @since 7.5.0
  */
 class MonthNames {
 

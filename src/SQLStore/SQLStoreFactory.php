@@ -333,7 +333,7 @@ class SQLStoreFactory {
 	}
 
 	/**
-	 * @since 7.4.2
+	 * @since 7.5.0
 	 */
 	public function deleteListLookupCaches(): void {
 		$this->newPropertyUsageCachedListLookup()->deleteCache();

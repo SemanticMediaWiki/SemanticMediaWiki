@@ -8,7 +8,7 @@ use SMW\DataItems\Time;
  * The date of a caption in the wiki language, without its time
  *
  * @license GPL-2.0-or-later
- * @since 7.4.2
+ * @since 7.5.0
  */
 class DateCaption {
 

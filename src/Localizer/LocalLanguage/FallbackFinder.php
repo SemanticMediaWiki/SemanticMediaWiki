@@ -15,7 +15,7 @@ class FallbackFinder {
 	private string $canonicalFallbackLanguageCode = 'en';
 
 	/**
-	 * @since 7.4.2
+	 * @since 7.5.0
 	 */
 	public function __construct( private readonly LanguageFallback $languageFallback ) {
 	}
@@ -28,7 +28,7 @@ class FallbackFinder {
 	}
 
 	/**
-	 * @since 7.4.2
+	 * @since 7.5.0
 	 *
 	 * @return string[] The language itself, then MediaWiki's fallbacks for it, ending with the canonical
 	 *  fallback language

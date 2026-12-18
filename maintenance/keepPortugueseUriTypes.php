@@ -31,7 +31,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
 
 /**
  * @license GPL-2.0-or-later
- * @since 7.4.2
+ * @since 7.5.0
  */
 class keepPortugueseUriTypes extends Maintenance {
 
