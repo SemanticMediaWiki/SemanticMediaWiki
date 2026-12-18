@@ -10,7 +10,8 @@ use MediaWiki\Language\Language;
 use MediaWiki\Language\LanguageCode;
 
 /**
- * The ICU locales of a language and of the languages it falls back to
+ * The ICU locales of a language and of the languages it falls back to, and the
+ * formatters, patterns and era names ICU has for them
  *
  * @license GPL-2.0-or-later
  * @since 7.5.0
@@ -68,6 +69,50 @@ class IcuLocales {
 		}
 
 		return is_string( $pattern ) ? $pattern : null;
+	}
+
+	/**
+	 * ICU's names of the eras of a calendar in $locale, such as 平成 for the
+	 * Japanese calendar in ja
+	 *
+	 * @return array<int,string> by the index of the era in its calendar
+	 */
+	public static function formatEras( string $locale, string $calendarName, string $pattern ): array {
+		$calendar = IntlCalendar::createInstance( 'UTC', "$locale@calendar=$calendarName" );
+		$formatter = $calendar === null ? null : self::newFormatter( "$locale@calendar=$calendarName", $calendar, $pattern );
+
+		if ( $formatter === null ) {
+			return [];
+		}
+
+		$names = [];
+
+		for ( $index = 0; $index <= $calendar->getMaximum( IntlCalendar::FIELD_ERA ); $index++ ) {
+			if ( self::setToDayOfEra( $calendar, $index ) ) {
+				$names[$index] = $formatter->format( $calendar );
+			}
+		}
+
+		return $names;
+	}
+
+	/**
+	 * Sets $calendar to a day in the first year of the era, which may begin late in
+	 * that year or end in it
+	 */
+	private static function setToDayOfEra( IntlCalendar $calendar, int $index ): bool {
+		for ( $dayOfYear = 365; $dayOfYear >= 1; $dayOfYear -= 7 ) {
+			$calendar->clear();
+			$calendar->set( IntlCalendar::FIELD_ERA, $index );
+			$calendar->set( IntlCalendar::FIELD_YEAR, 1 );
+			$calendar->set( IntlCalendar::FIELD_DAY_OF_YEAR, $dayOfYear );
+
+			if ( $calendar->get( IntlCalendar::FIELD_ERA ) === $index ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }

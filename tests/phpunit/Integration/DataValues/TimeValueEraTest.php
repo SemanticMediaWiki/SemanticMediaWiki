@@ -9,7 +9,7 @@ use SMW\Localizer\Localizer;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
- * @covers \SMW\DataValues\Time\EraNames
+ * @covers \SMW\DataValues\Time\GregorianEraNames
  * @covers \SMW\DataValues\Time\DateCaption
  * @covers \SMW\DataValues\ValueParsers\TimeValueParser
  * @group semantic-mediawiki

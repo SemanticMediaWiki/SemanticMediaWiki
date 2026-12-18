@@ -4,9 +4,8 @@ namespace SMW\DataValues\ValueParsers;
 
 use SMW\DataValues\Time\Components;
 use SMW\DataValues\Time\DateTokenizer;
-use SMW\DataValues\Time\DateWords;
+use SMW\DataValues\Time\DateVocabulary;
 use SMW\DataValues\Time\Era;
-use SMW\DataValues\Time\MonthNames;
 use SMW\DataValues\Time\TimeStringParser;
 use SMW\DataValues\Time\Timezone;
 use SMW\Localizer\Localizer;
@@ -46,6 +45,8 @@ class TimeValueParser implements ValueParser {
 	 */
 	private bool $readsAllMonthNames = false;
 
+	private DateVocabulary $vocabulary;
+
 	/**
 	 * @since 3.0
 	 */
@@ -73,6 +74,7 @@ class TimeValueParser implements ValueParser {
 	public function parse( $userValue ): Components|false {
 		$this->errors = [];
 		$this->userValue = $userValue;
+		$this->vocabulary = Localizer::getInstance()->getDateVocabulary( $this->languageCode );
 
 		return $this->parseDateString( $userValue );
 	}
@@ -153,60 +155,21 @@ class TimeValueParser implements ValueParser {
 	 * of their words is taken for another kind of token
 	 */
 	private function replaceEraNames( string $string ): string {
-		$allEraNames = array_map( Localizer::getInstance()->getEraNames( ... ), $this->getLanguageCodes() );
-
-		return $allEraNames[0]->replaceGregorianNames(
+		return $this->vocabulary->replaceEraNames(
 			$string,
-			static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? DateTokenizer::ERA_NEGATIVE[0] : DateTokenizer::ERA_POSITIVE[0] ) . ' ',
-			...array_slice( $allEraNames, 1 )
+			static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? DateTokenizer::ERA_NEGATIVE[0] : DateTokenizer::ERA_POSITIVE[0] ) . ' '
 		);
 	}
 
 	/**
 	 * Reads month names of several tokens, such as "de gener", before any of
-	 * their words is taken for another kind of token. These are read in every
-	 * date: a weekday or another word is no name of several words.
+	 * their words is taken for another kind of token
 	 */
 	private function replaceMonthPhrases( string $string ): string {
-		$replacement = static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' ';
-		$allMonthNames = array_map( Localizer::getInstance()->getMonthNames( ... ), $this->getLanguageCodes() );
-
-		foreach ( $allMonthNames as $monthNames ) {
-			$string = $monthNames->replacePhrases( $string, $replacement );
-		}
-
-		foreach ( $allMonthNames as $monthNames ) {
-			$string = $monthNames->replaceIcuPhrases( $string, $replacement );
-		}
-
-		return $string;
-	}
-
-	/**
-	 * @return MonthNames[] those whose single-word names the parser reads: the
-	 *  page language's, and the content language's where it reads all month names
-	 */
-	private function getMonthNames(): array {
-		$languageCodes = $this->readsAllMonthNames ? $this->getLanguageCodes() : [ $this->languageCode ];
-
-		return array_map( Localizer::getInstance()->getMonthNames( ... ), $languageCodes );
-	}
-
-	/**
-	 * @return MonthNames[] those whose single-word ICU names the parser reads
-	 */
-	private function getIcuMonthNames(): array {
-		return $this->readsAllMonthNames ? $this->getMonthNames() : [];
-	}
-
-	/**
-	 * The page language, whose names take precedence, and the wiki's content
-	 * language, in which captions write months and eras
-	 *
-	 * @return string[]
-	 */
-	private function getLanguageCodes(): array {
-		return array_unique( [ $this->languageCode, Localizer::getInstance()->getContentLanguage()->getCode() ] );
+		return $this->vocabulary->replaceMonthPhrases(
+			$string,
+			static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' '
+		);
 	}
 
 	/**
@@ -260,22 +223,15 @@ class TimeValueParser implements ValueParser {
 	 * so that a word between the parts of a date does not end it.
 	 */
 	private function findDateWordType( string $token ): ?string {
-		$allDateWords = array_map( Localizer::getInstance()->getDateWords( ... ), $this->getLanguageCodes() );
-		$kinds = [
-			DateTokenizer::TYPE_SPACE => static fn ( DateWords $dateWords ): bool => $dateWords->isFiller( $token ),
-			DateTokenizer::TYPE_ORDINAL_SUFFIX => static fn ( DateWords $dateWords ): bool => $dateWords->isOrdinalEnding( $token ),
-			DateTokenizer::TYPE_TIME_WORD => static fn ( DateWords $dateWords ): bool => $dateWords->isTimeWord( $token ),
-		];
-
-		foreach ( $kinds as $type => $isOfKind ) {
-			foreach ( $allDateWords as $dateWords ) {
-				if ( $isOfKind( $dateWords ) ) {
-					return $type;
-				}
-			}
+		if ( $this->vocabulary->isFiller( $token ) ) {
+			return DateTokenizer::TYPE_SPACE;
 		}
 
-		return null;
+		if ( $this->vocabulary->isOrdinalEnding( $token ) ) {
+			return DateTokenizer::TYPE_ORDINAL_SUFFIX;
+		}
+
+		return $this->vocabulary->isTimeWord( $token ) ? DateTokenizer::TYPE_TIME_WORD : null;
 	}
 
 	/**
@@ -360,13 +316,11 @@ class TimeValueParser implements ValueParser {
 	 * @param array{type: string, value: string} $word
 	 */
 	private function findEraOfWord( array $word, bool $joined ): ?Era {
-		$eraNames = Localizer::getInstance()->getEraNames( $this->languageCode );
-
 		if ( $joined ) {
-			return $eraNames->findEraJoinedToYear( $word['value'] );
+			return $this->vocabulary->findEra( $word['value'], joinedToYear: true );
 		}
 
-		return $word['type'] === DateTokenizer::TYPE_OTHER ? $eraNames->findEra( $word['value'] ) : null;
+		return $word['type'] === DateTokenizer::TYPE_OTHER ? $this->vocabulary->findEra( $word['value'], joinedToYear: false ) : null;
 	}
 
 	/**
@@ -771,27 +725,12 @@ class TimeValueParser implements ValueParser {
 		return true;
 	}
 
-	/**
-	 * The names MediaWiki and SMW give the months take precedence over ICU's
-	 */
 	private function findMonthNumber( string $word ): int|false {
-		foreach ( $this->getMonthNames() as $monthNames ) {
-			$number = $monthNames->findMonthNumber( $word );
-
-			if ( $number !== false ) {
-				return $number;
-			}
+		if ( $this->readsAllMonthNames ) {
+			return $this->vocabulary->findMonthNumber( $word );
 		}
 
-		foreach ( $this->getIcuMonthNames() as $monthNames ) {
-			$number = $monthNames->findIcuMonthNumber( $word );
-
-			if ( $number !== false ) {
-				return $number;
-			}
-		}
-
-		return false;
+		return $this->vocabulary->findPageLanguageMonthNumber( $word );
 	}
 
 }

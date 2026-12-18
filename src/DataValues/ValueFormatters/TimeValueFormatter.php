@@ -246,7 +246,7 @@ class TimeValueFormatter extends DataValueFormatter {
 
 		$dateCaption = new DateCaption(
 			Localizer::getInstance()->getMonthNames( $languageCode )->getMonthCaption(),
-			Localizer::getInstance()->getEraNames( $languageCode )->getEraCaption()
+			Localizer::getInstance()->getGregorianEraNames( $languageCode )->getEraCaption()
 		);
 
 		$result = $dateCaption->format( $dataItem );
