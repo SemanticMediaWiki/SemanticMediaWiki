@@ -65,6 +65,15 @@ class StringValidator extends Assert {
 			$actual
 		);
 
+		if ( ParsoidHtmlNormalizer::isParsoidHtml( $actual ) ) {
+			$normalizer = new ParsoidHtmlNormalizer();
+			$actual = $normalizer->normalize( $actual );
+			$expected = array_map(
+				fn ( $pattern ) => $this->isRegex( $pattern ) ? $pattern : $normalizer->normalize( $pattern ),
+				$expected
+			);
+		}
+
 		$expectedToCount = count( $expected );
 		$actualCounted = 0;
 
@@ -82,7 +91,7 @@ class StringValidator extends Assert {
 
 	private function isMatch( $pattern, $source ) {
 		// use /.../ indicator to use the preg_match search match
-		if ( strlen( $pattern ) >= 2 && substr( $pattern, 0, 1 ) === '/' && substr( $pattern, -1 ) === '/' ) {
+		if ( $this->isRegex( $pattern ) ) {
 
 			return (bool)preg_match( $pattern, $source );
 
@@ -100,6 +109,10 @@ class StringValidator extends Assert {
 
 		// use a simple strpos (as it is faster)
 		return strpos( $source, $pattern ) !== false;
+	}
+
+	private function isRegex( $pattern ) {
+		return strlen( $pattern ) >= 2 && substr( $pattern, 0, 1 ) === '/' && substr( $pattern, -1 ) === '/';
 	}
 
 	private function toString( $expected ) {

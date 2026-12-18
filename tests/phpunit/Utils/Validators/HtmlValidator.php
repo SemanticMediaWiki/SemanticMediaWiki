@@ -94,6 +94,10 @@ class HtmlValidator extends Assert {
 	 * @param string $message
 	 */
 	public function assertThatHtmlContains( $cssSelectors, $htmlFragment, $message = '', $expected = true ) {
+		if ( ParsoidHtmlNormalizer::isParsoidHtml( $htmlFragment ) ) {
+			$htmlFragment = ( new ParsoidHtmlNormalizer() )->removeParsoidMarkup( $htmlFragment );
+		}
+
 		$document = $this->getDomDocumentFromHtmlFragment( $htmlFragment );
 		$xpath = new DOMXPath( $document );
 		$converter = new CssSelectorConverter();

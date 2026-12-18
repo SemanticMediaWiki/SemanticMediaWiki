@@ -221,6 +221,11 @@ abstract class JSONScriptTestCaseRunner extends SMWIntegrationTestCase {
 	 * @since 2.2
 	 */
 	protected function changeGlobalSettingTo( string $key, $value ): void {
+		// Parsoid's SiteConfig reads it when it is built
+		if ( $key === 'wgThumbLimits' ) {
+			$this->overrideConfigValue( 'ThumbLimits', $value );
+		}
+
 		$this->testEnvironment->addConfiguration( $key, $value );
 	}
 
