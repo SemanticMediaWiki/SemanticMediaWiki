@@ -364,9 +364,21 @@ class QueryDependencyLinksStore {
 		if ( !self::$flushScheduled ) {
 			self::$flushScheduled = true;
 			DeferredUpdates::addCallableUpdate( function (): void {
+				$connection = $this->store->getConnection( 'mw.db' );
+				$transactionRound = $connection->getFlag( DBO_TRX );
+
+				// Outside the round's transaction, each query's links are read after its `smw_touched`
+				// lock is taken. A snapshot opened by an earlier read in the round would miss links
+				// another request stored meanwhile, and they would be written a second time.
+				$connection->clearFlag( DBO_TRX );
+
 				try {
 					$this->runPendingDependencyUpdates();
 				} finally {
+					if ( $transactionRound ) {
+						$connection->setFlag( DBO_TRX );
+					}
+
 					self::$flushScheduled = false;
 				}
 			} );

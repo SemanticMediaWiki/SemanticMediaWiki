@@ -160,7 +160,6 @@ class DependencyLinksTableUpdater {
 
 		$connection->newInsertQueryBuilder()
 			->insertInto( SQLStore::QUERY_LINKS_TABLE )
-			->ignore()
 			->rows( array_map( static fn ( int $oid ) => [ 's_id' => $sid, 'o_id' => $oid ], $dependencyIds ) )
 			->caller( __METHOD__ )
 			->execute();
@@ -204,10 +203,7 @@ class DependencyLinksTableUpdater {
 
 	/**
 	 * Reads without locking, since a locking read would lock the same index gap as a DELETE
-	 * that matches no rows. Two requests that store the first links of a query at once can
-	 * therefore both insert them. Where the `db-primary-keys` profile gives the table a primary
-	 * key, the second INSERT ignores them. Elsewhere the duplicated rows count as a change, so
-	 * the next update rewrites them.
+	 * that matches no rows.
 	 *
 	 * @return int[] sorted, with duplicates kept
 	 */

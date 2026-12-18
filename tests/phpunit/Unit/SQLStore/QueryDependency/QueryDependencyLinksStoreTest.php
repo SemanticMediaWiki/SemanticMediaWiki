@@ -974,6 +974,115 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			'Two updateDependencies invocations must produce exactly one effective doUpdate flush per request' );
 	}
 
+	public function testUpdatesTheLinksOutsideTheTransactionRound() {
+		$connection = $this->newConnectionWithTransactionRound( true );
+		$transactionRoundDuringUpdate = null;
+
+		$instance = $this->newStoreUpdatingLinksThrough(
+			$connection,
+			static function () use ( $connection, &$transactionRoundDuringUpdate ): void {
+				$transactionRoundDuringUpdate = (bool)$connection->getFlag( DBO_TRX );
+			}
+		);
+
+		$instance->updateDependencies( $this->newQueryResultOnPage( __METHOD__ ) );
+		$this->testEnvironment->executePendingDeferredUpdates();
+
+		$this->assertFalse( $transactionRoundDuringUpdate );
+	}
+
+	/**
+	 * @dataProvider transactionRoundProvider
+	 */
+	public function testLeavesTheTransactionRoundAsItWasAfterUpdatingTheLinks( bool $transactionRound ) {
+		$connection = $this->newConnectionWithTransactionRound( $transactionRound );
+
+		$instance = $this->newStoreUpdatingLinksThrough( $connection, static function (): void {
+		} );
+
+		$instance->updateDependencies( $this->newQueryResultOnPage( __METHOD__ . $this->dataName() ) );
+		$this->testEnvironment->executePendingDeferredUpdates();
+
+		$this->assertSame( $transactionRound, (bool)$connection->getFlag( DBO_TRX ) );
+	}
+
+	public static function transactionRoundProvider(): iterable {
+		yield 'in a transaction round' => [ true ];
+		yield 'in autocommit mode' => [ false ];
+	}
+
+	private function newConnectionWithTransactionRound( bool $transactionRound ): Database {
+		$flags = $transactionRound ? DBO_TRX : 0;
+
+		$connection = $this->createMock( Database::class );
+		$connection->method( 'newSelectQueryBuilder' )
+			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder() );
+		$connection->method( 'getFlag' )
+			->willReturnCallback( static function ( $flag ) use ( &$flags ) {
+				return $flags & $flag;
+			} );
+		$connection->method( 'clearFlag' )
+			->willReturnCallback( static function ( $flag ) use ( &$flags ): void {
+				$flags &= ~$flag;
+			} );
+		$connection->method( 'setFlag' )
+			->willReturnCallback( static function ( $flag ) use ( &$flags ): void {
+				$flags |= $flag;
+			} );
+
+		return $connection;
+	}
+
+	private function newStoreUpdatingLinksThrough( Database $connection, callable $linkUpdate ): QueryDependencyLinksStore {
+		$connectionManager = $this->createMock( ConnectionManager::class );
+		$connectionManager->method( 'getConnection' )->willReturn( $connection );
+
+		$store = $this->getMockBuilder( SQLStore::class )
+			->disableOriginalConstructor()
+			->onlyMethods( [ 'getPropertyValues' ] )
+			->getMock();
+		$store->setConnectionManager( $connectionManager );
+
+		$queryResultDependencyListResolver = $this->createMock( QueryResultDependencyListResolver::class );
+		$queryResultDependencyListResolver->method( 'getDependencyListByLateRetrievalFrom' )
+			->willReturn( [] );
+		$queryResultDependencyListResolver->method( 'getDependencyListFrom' )
+			->willReturn( [ WikiPage::newFromText( 'Bar' ) ] );
+
+		$dependencyLinksTableUpdater = $this->createMock( DependencyLinksTableUpdater::class );
+		$dependencyLinksTableUpdater->method( 'getId' )->willReturn( 42 );
+		$dependencyLinksTableUpdater->method( 'getStore' )->willReturn( $store );
+		$dependencyLinksTableUpdater->method( 'doUpdate' )->willReturnCallback( $linkUpdate );
+
+		$instance = new QueryDependencyLinksStore(
+			$queryResultDependencyListResolver,
+			$dependencyLinksTableUpdater,
+			$this->namespaceExaminer
+		);
+		$instance->setLogger( $this->spyLogger );
+
+		return $instance;
+	}
+
+	private function newQueryResultOnPage( string $pageHash ): QueryResult {
+		$title = $this->createMock( Title::class );
+		$title->method( 'exists' )->willReturn( true );
+		$title->method( 'getTouched' )->willReturn( 10 );
+
+		$page = $this->createMock( WikiPage::class );
+		$page->method( 'getTitle' )->willReturn( $title );
+		$page->method( 'getHash' )->willReturn( $pageHash );
+
+		$query = $this->createMock( Query::class );
+		$query->method( 'getContextPage' )->willReturn( $page );
+		$query->method( 'getLimit' )->willReturn( 1 );
+
+		$queryResult = $this->createMock( QueryResult::class );
+		$queryResult->method( 'getQuery' )->willReturn( $query );
+
+		return $queryResult;
+	}
+
 	public function testdoUpdateDependenciesByFromQueryResultWhereObjectIdIsYetUnknownWhichRequiresToCreateTheIdOnTheFly() {
 		$store = $this->getMockBuilder( SQLStore::class )
 			->disableOriginalConstructor()
@@ -982,6 +1091,9 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$store->expects( $this->any() )
 			->method( 'getPropertyValues' )
 			->willReturn( [] );
+
+		$store->method( 'getConnection' )
+			->willReturn( $this->createMock( Database::class ) );
 
 		$queryResultDependencyListResolver = $this->getMockBuilder( QueryResultDependencyListResolver::class )
 			->disableOriginalConstructor()
