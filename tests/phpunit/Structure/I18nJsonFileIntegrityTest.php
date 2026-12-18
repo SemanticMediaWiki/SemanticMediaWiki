@@ -16,6 +16,12 @@ use SMW\Tests\Utils\UtilityFactory;
  */
 class I18nJsonFileIntegrityTest extends TestCase {
 
+	private const LANGUAGE_FILE_KEYS = [
+		'datatype'  => [ 'labels', 'aliases' ],
+		'property'  => [ 'labels', 'aliases' ],
+		'date'      => [ 'precision', 'format', 'months' ]
+	];
+
 	public function testPrettifyCanonicalMediaWikiI18NJson() {
 		$i18nDir = !is_array( $GLOBALS['wgMessagesDirs']['SemanticMediaWiki'] )
 				 ? $GLOBALS['wgMessagesDirs']['SemanticMediaWiki']
@@ -81,27 +87,57 @@ class I18nJsonFileIntegrityTest extends TestCase {
 			$contents
 		);
 
-		$expectedKeys = [
-			'fallback_language',
-			'datatype'  => [ 'labels', 'aliases' ],
-			'property'  => [ 'labels', 'aliases' ],
-			'date'      => [ 'precision', 'format', 'months' ]
-		];
+		$this->assertSame(
+			[],
+			$this->findUnknownKeys( $contents ),
+			"Failed on $file with unknown keys"
+		);
+	}
 
-		// If the file is marked with isLanguageRedirect then only check for the fallbackLanguage
-		if ( isset( $contents['isLanguageRedirect'] ) && $contents['isLanguageRedirect'] ) {
-			return $this->assertArrayHasKey( 'fallback_language', $contents, $file );
+	public function testEnglishLanguageFileDeclaresEveryKey() {
+		$jsonFileReader = UtilityFactory::getInstance()->newJsonFileReader(
+			$this->getLanguageFileDir() . '/en.json'
+		);
+
+		$this->assertSame(
+			[],
+			$this->findMissingKeys( $jsonFileReader->read() )
+		);
+	}
+
+	private function findUnknownKeys( array $contents ): array {
+		$unknownKeys = [];
+
+		foreach ( $contents as $key => $section ) {
+			if ( str_starts_with( $key, '@' ) ) {
+				continue;
+			}
+
+			if ( !isset( self::LANGUAGE_FILE_KEYS[$key] ) ) {
+				$unknownKeys[] = $key;
+				continue;
+			}
+
+			foreach ( array_diff( array_keys( $section ), self::LANGUAGE_FILE_KEYS[$key] ) as $field ) {
+				$unknownKeys[] = "$key.$field";
+			}
 		}
 
-		foreach ( $expectedKeys as $key => $val ) {
-			if ( !is_array( $val ) ) {
-				$this->assertArrayHasKey( $val, $contents, "Failed on $file with key: $val" );
-			} else {
-				foreach ( $val as $k => $v ) {
-					$this->assertArrayHasKey( $v, $contents[$key], "Failed on $file with key: $key/$v" );
+		return $unknownKeys;
+	}
+
+	private function findMissingKeys( array $contents ): array {
+		$missingKeys = [];
+
+		foreach ( self::LANGUAGE_FILE_KEYS as $key => $fields ) {
+			foreach ( $fields as $field ) {
+				if ( !isset( $contents[$key][$field] ) ) {
+					$missingKeys[] = "$key.$field";
 				}
 			}
 		}
+
+		return $missingKeys;
 	}
 
 	public function mediawikiI18nFileProvider() {
@@ -113,11 +149,13 @@ class I18nJsonFileIntegrityTest extends TestCase {
 	}
 
 	public function semanticMediaWikiI18nFileProvider() {
-		$i18nDir = ( !is_array( $GLOBALS['smwgExtraneousLanguageFileDir'] )
-					 ? $GLOBALS['smwgExtraneousLanguageFileDir']
-					 : $GLOBALS['smwgExtraneousLanguageFileDir'][0] );
+		return $this->findFilesIn( $this->getLanguageFileDir() );
+	}
 
-		return $this->findFilesIn( $i18nDir );
+	private function getLanguageFileDir(): string {
+		return !is_array( $GLOBALS['smwgExtraneousLanguageFileDir'] )
+			? $GLOBALS['smwgExtraneousLanguageFileDir']
+			: $GLOBALS['smwgExtraneousLanguageFileDir'][0];
 	}
 
 	private function findFilesIn( $location ) {

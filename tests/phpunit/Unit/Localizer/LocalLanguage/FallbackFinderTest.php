@@ -2,10 +2,9 @@
 
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
+use MediaWiki\Languages\LanguageFallback;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use SMW\Localizer\LocalLanguage\FallbackFinder;
-use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
 
 /**
  * @covers \SMW\Localizer\LocalLanguage\FallbackFinder
@@ -18,72 +17,41 @@ use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
  */
 class FallbackFinderTest extends TestCase {
 
-	private $jsonContentsFileReader;
+	public function testFallbackChainFollowsMediaWikiFallbacks() {
+		$fallbackFinder = $this->newFallbackFinder( [ 'zh-hant' => [ 'zh-tw', 'zh-hk', 'zh', 'zh-hans', 'en' ] ] );
 
-	protected function setUp(): void {
-		$this->jsonContentsFileReader = $this->getMockBuilder( JsonContentsFileReader::class )
-			->disableOriginalConstructor()
-			->getMock();
-	}
-
-	public function testCanConstruct() {
-		$this->assertInstanceOf(
-			FallbackFinder::class,
-			new FallbackFinder( $this->jsonContentsFileReader )
+		$this->assertSame(
+			[ 'zh-hant', 'zh-tw', 'zh-hk', 'zh', 'zh-hans', 'en' ],
+			$fallbackFinder->getFallbackChain( 'zh-hant' )
 		);
 	}
 
-	public function testGetDefaultFallbackLanguage() {
-		$this->jsonContentsFileReader->expects( $this->never() )
-			->method( 'readByLanguageCode' );
+	public function testFallbackChainEndsWithEnglishWhenMediaWikiHasNoFallbacks() {
+		$fallbackFinder = $this->newFallbackFinder( [] );
 
-		$instance = new FallbackFinder(
-			$this->jsonContentsFileReader
-		);
-
-		$this->assertEquals(
-			'en',
-			$instance->getFallbackLanguageBy( '' )
-		);
-
-		$this->assertEquals(
-			$instance->getCanonicalFallbackLanguageCode(),
-			$instance->getFallbackLanguageBy()
+		$this->assertSame(
+			[ 'not a language', 'en' ],
+			$fallbackFinder->getFallbackChain( 'not a language' )
 		);
 	}
 
-	public function testgetFallbackLanguageByStatedFallback() {
-		$mockedContent = [
-			'fallback_language' => 'Foo'
-		];
+	public function testFallbackChainOfEnglishIsEnglish() {
+		$fallbackFinder = $this->newFallbackFinder( [] );
 
-		$this->jsonContentsFileReader->expects( $this->atLeastOnce() )
-			->method( 'readByLanguageCode' )
-			->willReturn( $mockedContent );
-
-		$instance = new FallbackFinder(
-			$this->jsonContentsFileReader
-		);
-
-		$this->assertEquals(
-			'Foo',
-			$instance->getFallbackLanguageBy( 'unknownLanguageCode' )
+		$this->assertSame(
+			[ 'en' ],
+			$fallbackFinder->getFallbackChain( 'en' )
 		);
 	}
 
-	public function testgetFallbackLanguageByUnknownLanguageCode() {
-		$this->jsonContentsFileReader->expects( $this->atLeastOnce() )
-			->method( 'readByLanguageCode' )
-			->willThrowException( new RuntimeException );
+	private function newFallbackFinder( array $fallbacksByLanguage ): FallbackFinder {
+		$languageFallback = $this->createStub( LanguageFallback::class );
 
-		$instance = new FallbackFinder(
-			$this->jsonContentsFileReader
+		$languageFallback->method( 'getAll' )->willReturnCallback(
+			static fn ( string $languageCode ) => $fallbacksByLanguage[$languageCode] ?? []
 		);
 
-		$this->assertEquals(
-			'en',
-			$instance->getFallbackLanguageBy( 'unknownLanguageCode' )
-		);
+		return new FallbackFinder( $languageFallback );
 	}
 
 }

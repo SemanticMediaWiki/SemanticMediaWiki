@@ -2,7 +2,6 @@
     "@metadata": {
         "authors": []
     },
-    "fallback_language": false,
     "datatype":{
         "labels": {
             "dataTypeLabels-fallback": "bar"

@@ -363,6 +363,34 @@ class LocalLanguageTest extends TestCase {
 		$this->assertSame( 1, $instance->findMonthNumberByLabel( 'Января' ) );
 	}
 
+	public function testFindMonthNumberByLabelFallsBackToEnglishInAnyCase() {
+		$instance = $this->newLocalLanguageWithMonths( [
+			'de' => [ [ 'Januar', 'Jan' ], [ 'Februar', 'Feb' ], [ 'März', 'Mär' ] ],
+			'en' => [ [ 'January', 'Jan' ], [ 'February', 'Feb' ], [ 'March', 'Mar' ] ]
+		] )->fetch( 'de' );
+
+		$this->assertSame( 2, $instance->findMonthNumberByLabel( 'february' ) );
+	}
+
+	public function testFindMonthNumberByLabelPrefersTheMonthNamesOfTheLanguageOverEnglish() {
+		$instance = $this->newLocalLanguageWithMonths( [
+			'foo' => [ [ 'Foo' ], [ 'May' ], [ 'Bar' ] ],
+			'en' => [ [ 'March', 'Mar' ], [ 'April', 'Apr' ], [ 'May', 'May' ] ]
+		] )->fetch( 'foo' );
+
+		$this->assertSame( 2, $instance->findMonthNumberByLabel( 'may' ) );
+	}
+
+	private function newLocalLanguageWithMonths( array $monthsByLanguage ): LocalLanguage {
+		$languageContents = $this->createStub( LanguageContents::class );
+		$languageContents->method( 'getCanonicalFallbackLanguageCode' )->willReturn( 'en' );
+		$languageContents->method( 'get' )->willReturnCallback(
+			static fn ( string $id, string $languageCode ) => $monthsByLanguage[$languageCode]
+		);
+
+		return new LocalLanguage( $languageContents );
+	}
+
 	public function testGetMonthLabelByNumber() {
 		$contents = [
 			[ 'January', 'Jan' ],

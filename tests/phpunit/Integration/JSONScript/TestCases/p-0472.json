@@ -1,0 +1,85 @@
+{
+	"description": "Test annotations with Traditional Chinese labels, Simplified Chinese aliases, and Simplified Chinese names that name both a property and a datatype (`wgContLang=zh-hant`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "P0472 Traditional",
+			"contents": "[[具有類型::日期型]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "P0472 Simplified",
+			"contents": "[[有类型::日期]]"
+		},
+		{
+			"page": "Example/P0472/1",
+			"contents": "[[文本::P0472]] [[文字::P0472]] [[外部标识符::P0472]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 Traditional Chinese labels",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "P0472 Traditional",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_TYPE",
+						"_SKEY",
+						"_MDAT"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 Simplified Chinese aliases",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "P0472 Simplified",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_TYPE",
+						"_SKEY",
+						"_MDAT"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 Simplified Chinese names that name both a property and a datatype",
+			"subject": "Example/P0472/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 5,
+					"propertyKeys": [
+						"_TEXT",
+						"_txt",
+						"_PEID",
+						"_SKEY",
+						"_MDAT"
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "zh-hant",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}
