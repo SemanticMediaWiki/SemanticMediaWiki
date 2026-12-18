@@ -319,6 +319,28 @@ class LocalLanguage {
 		return false;
 	}
 
+	/**
+	 * The labels of each month from January, as SMW's language file lists them
+	 *
+	 * @since 7.5.0
+	 *
+	 * @return string[][]
+	 */
+	public function getMonthLabels(): array {
+		return $this->getMonths( $this->languageCode );
+	}
+
+	/**
+	 * As getMonthLabels(), in the canonical fallback language, English
+	 *
+	 * @since 7.5.0
+	 *
+	 * @return string[][]
+	 */
+	public function getCanonicalMonthLabels(): array {
+		return $this->getMonths( $this->canonicalFallbackLanguageCode );
+	}
+
 	private function getMonths( string $languageCode ): array {
 		if ( !isset( $this->months[$languageCode] ) || $this->months[$languageCode] === [] ) {
 			$this->months[$languageCode] = $this->languageContents->get( 'date.months', $languageCode );

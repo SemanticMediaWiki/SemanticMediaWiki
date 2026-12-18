@@ -5,8 +5,6 @@ namespace SMW\Tests\Unit\DataValues\Time;
 use MediaWiki\Language\Language;
 use PHPUnit\Framework\TestCase;
 use SMW\DataValues\Time\MonthNames;
-use SMW\Localizer\LocalLanguage\LanguageContents;
-use SMW\Localizer\LocalLanguage\LocalLanguage;
 
 /**
  * @covers \SMW\DataValues\Time\MonthNames
@@ -36,6 +34,8 @@ class MonthNamesTest extends TestCase {
 
 	private string $dayMonthYearFormat = 'j. F Y';
 
+	private string $defaultDateFormat = 'j. F Y';
+
 	private string $languageCode = 'sk';
 
 	private array $fallbackLanguages = [];
@@ -57,6 +57,11 @@ class MonthNamesTest extends TestCase {
 		[ 'November' ],
 		[ 'December' ],
 	];
+
+	/**
+	 * The `date.months` of SMW's English language file
+	 */
+	private array $canonicalMonths = [];
 
 	public function testFindsMonthByMediaWikiName(): void {
 		$this->assertSame( 3, $this->newMonthNames()->findMonthNumber( 'marec' ) );
@@ -84,6 +89,25 @@ class MonthNamesTest extends TestCase {
 
 	public function testFindsMonthByEnglishAbbreviation(): void {
 		$this->assertSame( 10, $this->newMonthNames()->findMonthNumber( 'Oct' ) );
+	}
+
+	public function testFindsMonthByLocalLanguageFormInAnyLetterCase(): void {
+		$this->localMonths[10][] = 'lis';
+
+		$this->assertSame( 11, $this->newMonthNames()->findMonthNumber( 'LIS' ) );
+	}
+
+	public function testFindsMonthByCanonicalForm(): void {
+		$this->canonicalMonths = [ 8 => [ 'Sept' ] ];
+
+		$this->assertSame( 9, $this->newMonthNames()->findMonthNumber( 'sept' ) );
+	}
+
+	public function testLocalLanguageFormKeepsItsMonthWhenTheCanonicalFormIsAnother(): void {
+		$this->localMonths[0][] = 'Sept';
+		$this->canonicalMonths = [ 8 => [ 'Sept' ] ];
+
+		$this->assertSame( 1, $this->newMonthNames()->findMonthNumber( 'Sept' ) );
 	}
 
 	public function testLocalLanguageFormKeepsItsMonthWhenMediaWikiUsesItForAnother(): void {
@@ -156,54 +180,93 @@ class MonthNamesTest extends TestCase {
 	}
 
 	public function testMonthNameIsMediaWikiName(): void {
-		$this->assertSame( 'marec', $this->newMonthNames()->getMonthName( 3 ) );
+		$this->assertSame( 'marec', $this->newMonthNames()->getMonthCaption()->getMonthName( 3 ) );
 	}
 
 	public function testMonthNameIsMediaWikiPhrase(): void {
 		$this->mediaWikiMonths[1][0] = 'de január';
 
-		$this->assertSame( 'de január', $this->newMonthNames()->getMonthName( 1 ) );
+		$this->assertSame( 'de január', $this->newMonthNames()->getMonthCaption()->getMonthName( 1 ) );
 	}
 
 	public function testMonthNameIsMediaWikiNameOfMonthNumberAndMonthMarker(): void {
 		$this->mediaWikiMonths = $this->newNumberedMonths( '月' );
 
-		$this->assertSame( '11月', $this->newMonthNames()->getMonthName( 11 ) );
+		$this->assertSame( '11月', $this->newMonthNames()->getMonthCaption()->getMonthName( 11 ) );
 	}
 
 	public function testMonthNameIsLocalLabelWhenMediaWikiNameHasDigits(): void {
 		$this->mediaWikiMonths[1][0] = '1. január';
 
-		$this->assertSame( 'January', $this->newMonthNames()->getMonthName( 1 ) );
+		$this->assertSame( 'January', $this->newMonthNames()->getMonthCaption()->getMonthName( 1 ) );
 	}
 
 	public function testMonthNameIsLocalLabelWhenMediaWikiNameReadsAsAnotherMonth(): void {
 		$this->mediaWikiMonths[10][0] = 'May';
 
-		$this->assertSame( 'October', $this->newMonthNames()->getMonthName( 10 ) );
+		$this->assertSame( 'October', $this->newMonthNames()->getMonthCaption()->getMonthName( 10 ) );
 	}
 
 	public function testAllMonthNamesAreLocalLabelsWhenOneMediaWikiNameCannotBeRead(): void {
 		$this->mediaWikiMonths[1][0] = '1. január';
 
-		$this->assertSame( 'March', $this->newMonthNames()->getMonthName( 3 ) );
+		$this->assertSame( 'March', $this->newMonthNames()->getMonthCaption()->getMonthName( 3 ) );
 	}
 
 	public function testMonthNameAfterDayIsGenitiveWhereMediaWikiDayMonthYearFormatUsesIt(): void {
 		$this->dayMonthYearFormat = 'j xg Y';
 
-		$this->assertSame( 'marca', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+		$this->assertSame( 'marca', $this->newMonthNames()->getMonthCaption()->getMonthNameAfterDay( 3 ) );
 	}
 
 	public function testMonthNameAfterDayIsMonthNameWhereMediaWikiDayMonthYearFormatHasNoGenitive(): void {
-		$this->assertSame( 'marec', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+		$this->assertSame( 'marec', $this->newMonthNames()->getMonthCaption()->getMonthNameAfterDay( 3 ) );
 	}
 
 	public function testMonthNameAfterDayIsLocalLabelWhenOneMediaWikiGenitiveCannotBeRead(): void {
 		$this->dayMonthYearFormat = 'j xg Y';
 		$this->mediaWikiMonths[1][1] = '1. januára';
 
-		$this->assertSame( 'March', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+		$this->assertSame( 'March', $this->newMonthNames()->getMonthCaption()->getMonthNameAfterDay( 3 ) );
+	}
+
+	public function testHasNoDateMarkersWhenMonthNamesAreWords(): void {
+		$this->assertNull( $this->newMonthNames()->getMonthCaption()->getDateMarkers() );
+	}
+
+	public function testHasTheDateMarkersOfTheMonthMarkerWhenMonthNamesAreNumbers(): void {
+		$this->mediaWikiMonths = $this->newNumberedMonths( '月' );
+
+		$this->assertEquals(
+			[ 'year' => '年', 'day' => '日', 'space' => '' ],
+			$this->newMonthNames()->getMonthCaption()->getDateMarkers()
+		);
+	}
+
+	public function testHasDateMarkersWhenOnlySomeMonthNamesAreNumbers(): void {
+		$this->mediaWikiMonths = $this->newNumberedMonths( '月' );
+		$this->mediaWikiMonths[11] = [ '霜月', '霜月', '霜月' ];
+
+		$this->assertEquals(
+			[ 'year' => '年', 'day' => '日', 'space' => '' ],
+			$this->newMonthNames()->getMonthCaption()->getDateMarkers()
+		);
+	}
+
+	public function testSpacesThePartsOfAKoreanDate(): void {
+		$this->mediaWikiMonths = $this->newNumberedMonths( '월' );
+
+		$this->assertEquals(
+			[ 'year' => '년', 'day' => '일', 'space' => ' ' ],
+			$this->newMonthNames()->getMonthCaption()->getDateMarkers()
+		);
+	}
+
+	public function testTakesTheDayMarkerOfMediaWikiDateFormat(): void {
+		$this->mediaWikiMonths = $this->newNumberedMonths( '月' );
+		$this->defaultDateFormat = 'Y年n月j號 (l)';
+
+		$this->assertSame( '號', $this->newMonthNames()->getMonthCaption()->getDateMarkers()['day'] );
 	}
 
 	/**
@@ -254,7 +317,7 @@ class MonthNamesTest extends TestCase {
 	}
 
 	private function newMonthNames(): MonthNames {
-		return new MonthNames( $this->newLanguage(), $this->newLocalLanguage() );
+		return new MonthNames( $this->newLanguage(), $this->localMonths, $this->canonicalMonths );
 	}
 
 	private function newLanguage(): Language {
@@ -266,20 +329,10 @@ class MonthNamesTest extends TestCase {
 		$language->method( 'getMonthAbbreviation' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][2] );
 		$language->method( 'getDateFormatString' )->willReturnMap( [
 			[ 'date', 'dmy', $this->dayMonthYearFormat ],
+			[ 'date', 'default', $this->defaultDateFormat ],
 		] );
 
 		return $language;
-	}
-
-	private function newLocalLanguage(): LocalLanguage {
-		$languageContents = $this->createStub( LanguageContents::class );
-		$languageContents->method( 'getCanonicalFallbackLanguageCode' )->willReturn( 'en' );
-		$languageContents->method( 'get' )->willReturnMap( [
-			[ 'date.months', 'sk', $this->localMonths ],
-			[ 'date.months', 'en', [] ],
-		] );
-
-		return new LocalLanguage( $languageContents );
 	}
 
 }

@@ -84,7 +84,7 @@ class TimeValueMonthTest extends SMWIntegrationTestCase {
 	public function testMonthNameOfTheWikiLanguageIsNoMonthInADateWithAMonthNameOfThePageLanguage(): void {
 		$this->setWikiLanguage( 'de' );
 
-		$name = Localizer::getInstance()->getMonthNames( 'de' )->getMonthName( 5 );
+		$name = Localizer::getInstance()->getMonthNames( 'de' )->getMonthCaption()->getMonthName( 5 );
 
 		$this->assertSame(
 			( new Time( Time::CM_GREGORIAN, 2020, 1, 5 ) )->getSerialization(),
