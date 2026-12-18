@@ -42,20 +42,32 @@ class LinkBatchTest extends TestCase {
 		$instance->execute();
 	}
 
-	public function testAdd_PageButRefuseFirstUnderscore() {
-		$linkBatch = $this->getMockBuilder( MwLinkBatch::class )
-			->disableOriginalConstructor()
-			->getMock();
+	public function testLooksUpOnlyNamesThatCanBePageNames() {
+		$mwLinkBatch = new class extends MwLinkBatch {
+			public array $lookedUp = [];
 
-		$linkBatch->expects( $this->never() )
-			->method( 'add' );
+			public function __construct() {
+			}
 
-		$linkBatch->expects( $this->never() )
-			->method( 'execute' );
+			public function execute() {
+				$this->lookedUp = $this->data;
+				return [];
+			}
+		};
 
-		$instance = new LinkBatch( $linkBatch );
-		$instance->add( WikiPage::newFromText( '_ASK' ) );
+		$instance = new LinkBatch( $mwLinkBatch );
+		$instance->addFromList( [
+			new WikiPage( 'Foo', SMW_NS_PROPERTY ),
+			new WikiPage( '_ASK', SMW_NS_PROPERTY ),
+			new WikiPage( 'Bar_', SMW_NS_PROPERTY ),
+			new WikiPage( 'Baz', SMW_NS_PROPERTY ),
+		] );
 		$instance->execute();
+
+		$this->assertSame(
+			[ 'Foo', 'Baz' ],
+			array_keys( $mwLinkBatch->lookedUp[SMW_NS_PROPERTY] )
+		);
 	}
 
 	public function testExecute() {

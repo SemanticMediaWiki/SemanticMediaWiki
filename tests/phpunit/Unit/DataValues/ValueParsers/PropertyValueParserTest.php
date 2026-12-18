@@ -63,6 +63,25 @@ class PropertyValueParserTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider nameWithExtraUnderscoresOrSpacesProvider
+	 */
+	public function testExtraUnderscoresAndSpacesAreRemovedFromName( string $value ) {
+		[ $propertyName ] = ( new PropertyValueParser() )->parse( $value );
+
+		$this->assertSame(
+			'Foo bar',
+			$propertyName
+		);
+	}
+
+	public static function nameWithExtraUnderscoresOrSpacesProvider(): iterable {
+		yield 'trailing underscore' => [ 'Foo bar_' ];
+		yield 'run of underscores' => [ 'Foo_____bar' ];
+		yield 'run of spaces' => [ 'Foo   bar' ];
+		yield 'underscore between spaces' => [ 'Foo _ bar' ];
+	}
+
 	public function nameProvider() {
 		$provider[] = [
 			'Foo',

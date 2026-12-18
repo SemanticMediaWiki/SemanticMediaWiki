@@ -382,6 +382,36 @@ class LocalizerTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider textWithExtraUnderscoresOrSpacesProvider
+	 */
+	public function testNormalizeTitleTextRemovesExtraUnderscoresAndSpaces( string $text ) {
+		$this->language->method( 'ucfirst' )
+			->willReturnArgument( 0 );
+
+		$this->assertSame(
+			'Foo bar',
+			$this->newLocalizer()->normalizeTitleText( $text )
+		);
+	}
+
+	public static function textWithExtraUnderscoresOrSpacesProvider(): iterable {
+		yield 'trailing underscore' => [ 'Foo bar_' ];
+		yield 'run of underscores' => [ 'Foo_____bar' ];
+		yield 'run of spaces' => [ 'Foo   bar' ];
+		yield 'underscore between spaces' => [ 'Foo _ bar' ];
+	}
+
+	public function testNormalizeTitleTextKeepsALeadingUnderscoreAsASpace() {
+		$this->language->method( 'ucfirst' )
+			->willReturnArgument( 0 );
+
+		$this->assertSame(
+			' MDAT',
+			$this->newLocalizer()->normalizeTitleText( '_MDAT' )
+		);
+	}
+
 	public function testGetCanonicalizedUrlByNamespace() {
 		$this->language->expects( $this->exactly( 3 ) )
 			->method( 'getNsText' )

@@ -477,8 +477,9 @@ class Localizer {
 
 		// https://www.mediawiki.org/wiki/Manual:Page_title
 		// Titles beginning or ending with a space (underscore), or containing two
-		// or more consecutive spaces (underscores).
-		return str_replace( [ '__', '_', '  ' ], ' ', $text );
+		// or more consecutive spaces (underscores). A leading underscore is kept
+		// as a space, since it marks the key of a predefined property.
+		return rtrim( preg_replace( '/[ _]+/', ' ', $text ) );
 	}
 
 	/**
