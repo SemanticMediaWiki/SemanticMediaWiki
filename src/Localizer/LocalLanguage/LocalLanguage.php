@@ -5,9 +5,8 @@ namespace SMW\Localizer\LocalLanguage;
 use MediaWiki\MediaWikiServices;
 
 /**
- * This class provides "local" language functions independent from MediaWiki
- * to handle certain language options in a way required by Semantic MediaWiki
- * and its registration system.
+ * The language data Semantic MediaWiki keeps in its own JSON files, such as the
+ * names of built-in datatypes and properties
  *
  * @license GPL-2.0-or-later
  * @since 2.4
@@ -87,17 +86,10 @@ class LocalLanguage {
 	 * @since 2.4
 	 */
 	public function getDatatypeLabels(): array {
-		$datatypeLabels = $this->languageContents->get(
+		return $this->languageContents->get(
 			'datatype.labels',
 			$this->languageCode
 		);
-
-		$datatypeLabels += $this->languageContents->get(
-			'datatype.labels',
-			$this->canonicalFallbackLanguageCode
-		);
-
-		return $datatypeLabels;
 	}
 
 	/**
@@ -140,17 +132,10 @@ class LocalLanguage {
 	 * @since 2.4
 	 */
 	public function getDatatypeAliases(): array {
-		$datatypeAliases = $this->languageContents->get(
+		return $this->languageContents->get(
 			'datatype.aliases',
 			$this->languageCode
 		);
-
-		$datatypeAliases += $this->languageContents->get(
-			'datatype.aliases',
-			$this->canonicalFallbackLanguageCode
-		);
-
-		return $datatypeAliases;
 	}
 
 	/**
@@ -183,17 +168,10 @@ class LocalLanguage {
 	 * @since 2.4
 	 */
 	public function getPropertyLabels(): array {
-		$propertyLabels = $this->languageContents->get(
+		return $this->languageContents->get(
 			'property.labels',
 			$this->languageCode
 		);
-
-		$propertyLabels += $this->languageContents->get(
-			'property.labels',
-			$this->canonicalFallbackLanguageCode
-		);
-
-		return $propertyLabels;
 	}
 
 	/**
@@ -264,6 +242,7 @@ class LocalLanguage {
 	}
 
 	/**
+	 * @deprecated since 7.5.0
 	 * @since 3.0
 	 */
 	public function getPropertyLabelList(): array {
@@ -404,11 +383,6 @@ class LocalLanguage {
 		$propertyAliases = $this->languageContents->get(
 			'property.aliases',
 			$languageCode
-		);
-
-		$propertyAliases += $this->languageContents->get(
-			'property.aliases',
-			$this->canonicalFallbackLanguageCode
 		);
 
 		foreach ( $propertyAliases as $label => $id ) {

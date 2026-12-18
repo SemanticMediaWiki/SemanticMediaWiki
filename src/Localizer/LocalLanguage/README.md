@@ -1,4 +1,4 @@
-It provides "local" language functions independent of MediaWiki that are required by Semantic MediaWiki and its registration system.
+It provides the language data Semantic MediaWiki keeps in its own JSON files, such as the names of built-in datatypes and properties.
 
 ## JSON format
 
