@@ -1,0 +1,18 @@
+{
+	"@metadata": {
+		"authors": [
+			"Elefentiste",
+			"Robin van der Vliet"
+		]
+	},
+	"smw-validator-describe-header-parameter": "Parametre",
+	"smw-validator-describe-header-description": "Descrive",
+	"smw-validator-describe-empty": "vacua",
+	"smw-validator-type-string": "testo",
+	"smw-validator-type-float": "numero",
+	"smw-validator-type-boolean": "si/no",
+	"smw-validator-type-string-list": "lista de testos",
+	"smw-validator-type-integer-list": "lista de interos",
+	"smw-validator-type-float-list": "lista de numeros",
+	"smw-validator-type-boolean-list": "lista de si/no"
+}

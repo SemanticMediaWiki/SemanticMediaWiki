@@ -6,6 +6,8 @@
 			"Ай-Куо"
 		]
 	},
+	"smw-validator-type-boolean": "сөп/суох",
+	"smw-validator-type-string-list": "тиэкис тиһилигэ",
 	"smw-categories": "Категориялар",
 	"smw_purge": "Саҥарт",
 	"smw-ask-search": "Бул",

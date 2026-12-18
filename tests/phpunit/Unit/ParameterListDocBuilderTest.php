@@ -33,7 +33,7 @@ class ParameterListDocBuilderTest extends TestCase {
 		$this->stringValidator = UtilityFactory::getInstance()->newValidatorFactory()->newStringValidator();
 
 		$this->builder = new ParameterListDocBuilder( static function ( $key ) {
-			return $key;
+			return "($key)";
 		} );
 	}
 
@@ -53,14 +53,14 @@ class ParameterListDocBuilderTest extends TestCase {
 
 		$expected = [
 			'{| class="smwtable-clean doctable sortable"',
-			'!validator-describe-header-parameter',
-			'!validator-describe-header-type',
-			'!validator-describe-header-default',
-			'!validator-describe-header-description',
+			'!(smw-validator-describe-header-parameter)',
+			'!(smw-validator-describe-header-type)',
+			'!(smw-validator-describe-header-default)',
+			'!(smw-validator-describe-header-description)',
 			'|-',
 			'|length',
-			'|validator-type-number',
-			"|''validator-describe-required''",
+			'|(smw-validator-type-number)',
+			"|''(smw-validator-describe-required)''",
 			'|',
 			'|}'
 		];
@@ -78,13 +78,13 @@ class ParameterListDocBuilderTest extends TestCase {
 
 		$expected = [
 			'{| class="smwtable-clean doctable sortable"',
-			'!validator-describe-header-parameter',
-			'!validator-describe-header-type',
-			'!validator-describe-header-default',
-			'!validator-describe-header-description',
+			'!(smw-validator-describe-header-parameter)',
+			'!(smw-validator-describe-header-type)',
+			'!(smw-validator-describe-header-default)',
+			'!(smw-validator-describe-header-description)',
 			'|-',
 			'|length',
-			'|validator-type-number',
+			'|(smw-validator-type-number)',
 			"|42",
 			'|',
 			'|}'
@@ -106,21 +106,22 @@ class ParameterListDocBuilderTest extends TestCase {
 
 		$expected = [
 			'{| class="smwtable-clean doctable sortable"',
-			'!validator-describe-header-parameter',
-			'!validator-describe-header-type',
-			'!validator-describe-header-default',
-			'!validator-describe-header-description',
+			'!(smw-validator-describe-header-parameter)',
+			'!(smw-validator-describe-header-aliases)',
+			'!(smw-validator-describe-header-type)',
+			'!(smw-validator-describe-header-default)',
+			'!(smw-validator-describe-header-description)',
 			'|-',
 			'|param-with-alias',
 			'|first-alias, second-alias',
-			'|validator-type-number',
-			"|''validator-describe-required''",
+			'|(smw-validator-type-number)',
+			"|''(smw-validator-describe-required)''",
 			'|',
 			'|-',
 			'|no-aliases',
 			'| -',
-			'|validator-type-string',
-			"|''validator-describe-required''",
+			'|(smw-validator-type-string)',
+			"|''(smw-validator-describe-required)''",
 			'|',
 			'|}'
 		];
@@ -138,13 +139,13 @@ class ParameterListDocBuilderTest extends TestCase {
 
 		$expected = [
 			'{| class="smwtable-clean doctable sortable"',
-			'!validator-describe-header-parameter',
-			'!validator-describe-header-type',
-			'!validator-describe-header-default',
-			'!validator-describe-header-description',
+			'!(smw-validator-describe-header-parameter)',
+			'!(smw-validator-describe-header-type)',
+			'!(smw-validator-describe-header-default)',
+			'!(smw-validator-describe-header-description)',
 			'|-',
 			'|awesome',
-			'|validator-type-boolean',
+			'|(smw-validator-type-boolean)',
 			"|yes",
 			'|',
 			'|}'
@@ -154,6 +155,22 @@ class ParameterListDocBuilderTest extends TestCase {
 			$expected,
 			$wikiText
 		);
+	}
+
+	public function testGivenParameterWithoutDescription_noDescriptionMessageIsListed() {
+		$wikiText = $this->builder->getParameterTable( [
+			new ParamDefinition( 'string', 'undescribed' )
+		] );
+
+		$this->assertStringContainsString( '(smw-validator-message-nodesc)', $wikiText );
+	}
+
+	public function testGivenParameterWithDescription_itsMessageIsListed() {
+		$wikiText = $this->builder->getParameterTable( [
+			new ParamDefinition( 'string', 'described', null, 'smw-paramdesc-described' )
+		] );
+
+		$this->assertStringContainsString( '(smw-paramdesc-described)', $wikiText );
 	}
 
 }

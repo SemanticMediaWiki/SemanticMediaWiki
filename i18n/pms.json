@@ -2,7 +2,8 @@
 	"@metadata": {
 		"authors": [
 			"Borichèt",
-			"Dragonòt"
+			"Dragonòt",
+			"McDutchie"
 		]
 	},
 	"smw-desc": "Rende soa wiki pì acessìbil - për le màchine ''e'' j'uman ([https://www.semantic-mediawiki.org/wiki/Help:User_manual documentassion an linia])",
@@ -59,6 +60,22 @@
 	"smw-smwdoc-description": "A mostra na tàula ëd tùit ij paràmetr che a peulo esse dovrà për ël formà d'arzultà specificà ansema con dij valor e dle descrission predefinì.",
 	"smw-smwdoc-par-format": "Ël formà dl'arzultà për mostré la documentassion d'un paràmetr.",
 	"smw-smwdoc-par-parameters": "Che paràmetr mostré. «specific» për coj giontà dal formà, «base» për coj disponìbij an tùit ij formà, e «all» për tùit doi.",
+	"smw-validator-describe-header-parameter": "Paràmetr",
+	"smw-validator-describe-header-aliases": "Alias",
+	"smw-validator-describe-header-type": "Sòrt",
+	"smw-validator-describe-header-default": "Për sòlit",
+	"smw-validator-describe-header-description": "Descrission",
+	"smw-validator-describe-required": "ciamà",
+	"smw-validator-describe-empty": "veuid",
+	"smw-validator-message-nodesc": "Gnun-a descrission fornìa",
+	"smw-validator-type-string": "test",
+	"smw-validator-type-integer": "nùmer antregh",
+	"smw-validator-type-float": "nùmer",
+	"smw-validator-type-boolean": "bò/nò",
+	"smw-validator-type-string-list": "lista ëd test",
+	"smw-validator-type-integer-list": "lista d'antregh",
+	"smw-validator-type-float-list": "lista ëd nùmer",
+	"smw-validator-type-boolean-list": "lista ëd sì/nò",
 	"smw-paramdesc-sort": "Propietà conforma a la qual ordiné l'arcesta",
 	"smw-paramdesc-order": "Órdin ëd la selession dl'arcesta",
 	"smw-paramdesc-searchlabel": "Ël test për continué l'arserca",

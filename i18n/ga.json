@@ -10,6 +10,8 @@
 	},
 	"smw_printername_category": "Catagóir",
 	"smw-paramdesc-link": "Taispeáin luachanna mar naisc",
+	"smw-validator-describe-header-type": "Cineál",
+	"smw-validator-describe-header-default": "réamhshocrú",
 	"smw_typearticlecount": "Ag taispeáint $1 leathanach ag baint úsáide as an tréith seo.",
 	"smw_attributearticlecount": "Ag taispeáint $1 leathanach ag baint úsáide as an tréith seo.",
 	"smw-propertylist-count": "Ag taispeáint $1 aonán atá gaolta.",
