@@ -32,7 +32,7 @@ The location of the content files is determined by the [`$smwgExtraneousLanguage
     - `SMW_PREC_YMD` Year, Month, and Day
     - `SMW_PREC_YMDT` Year, Month, Day, and Time
     - `SMW_PREC_YMDTZ` Year, Month, Day, Time and Timezone
-  - `months` twelve strings naming the months and short strings briefly naming the month
+  - `months` twelve lists naming each month, accepted in dates besides MediaWiki's month names and taking precedence over them; date captions use the first name of each list when MediaWiki's names cannot be read back
 - `@...` fields leading with `@` are identified as comment fields
 
 ### Changing labels

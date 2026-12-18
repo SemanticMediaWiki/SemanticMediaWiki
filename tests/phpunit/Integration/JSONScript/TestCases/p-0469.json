@@ -1,0 +1,60 @@
+{
+	"description": "Test `_dat` input and output with the content language's month names from MediaWiki, which contain punctuation in `qqx` (`wgContLang=qqx`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has date",
+			"contents": "[[Has type::Date]]"
+		},
+		{
+			"page": "Example/P0469/1",
+			"contents": "[[Has date::15 (march-gen) 2020]] [[Has date::(march) 2021]]"
+		},
+		{
+			"page": "Example/P0469/Q/1",
+			"contents": "{{#show: Example/P0469/1 |?Has date }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 month names with and without a day",
+			"subject": "Example/P0469/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_date"
+					],
+					"propertyValues": [
+						"2020-03-15",
+						"2021-03-01"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 stored dates show the content language's month names",
+			"subject": "Example/P0469/Q/1",
+			"assert-output": {
+				"to-contain": [
+					"15 (march) 2020",
+					"(march) 2021"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "qqx",
+		"wgLang": "en"
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

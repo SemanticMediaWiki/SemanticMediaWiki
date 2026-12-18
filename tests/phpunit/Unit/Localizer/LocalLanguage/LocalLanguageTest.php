@@ -352,6 +352,17 @@ class LocalLanguageTest extends TestCase {
 		);
 	}
 
+	public function testFindMonthNumberByLabelIgnoresCaseOfNonAsciiLetters() {
+		$this->languageContents->method( 'get' )->willReturn( [
+			[ 'января', 'янв' ],
+			[ 'февраля', 'фев' ],
+		] );
+
+		$instance = new LocalLanguage( $this->languageContents );
+
+		$this->assertSame( 1, $instance->findMonthNumberByLabel( 'Января' ) );
+	}
+
 	public function testGetMonthLabelByNumber() {
 		$contents = [
 			[ 'January', 'Jan' ],

@@ -64,6 +64,38 @@ class TimeValueParser implements ValueParser {
 	}
 
 	/**
+	 * The word the parser looks up as a month name when it reads $text alone,
+	 * or null when it reads $text as several tokens or as another kind of token
+	 *
+	 * @since 7.4.2
+	 */
+	public static function findMonthWord( string $text ): ?string {
+		$tokens = self::tokenizeWithoutSpaces( $text );
+
+		if ( count( $tokens ) !== 1 || self::classifyTokenBeforeMonth( $tokens[0] ) !== null ) {
+			return null;
+		}
+
+		return $tokens[0];
+	}
+
+	/**
+	 * The number of tokens, other than spaces, the parser reads $text as
+	 *
+	 * @since 7.4.2
+	 */
+	public static function countTokens( string $text ): int {
+		return count( self::tokenizeWithoutSpaces( $text ) );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function tokenizeWithoutSpaces( string $text ): array {
+		return array_values( array_diff( self::tokenize( $text ), [ ' ' ] ) );
+	}
+
+	/**
 	 * @since 3.0
 	 */
 	public function parse( $userValue ): Components|false {
@@ -78,6 +110,13 @@ class TimeValueParser implements ValueParser {
 	 * a Components result.
 	 */
 	private function parseDateString( string $string ): Components|false {
+		// Month names of several tokens, such as "de gener", are read first, so
+		// that none of their words is taken for another kind of token
+		$string = Localizer::getInstance()->getMonthNames( $this->languageCode )->replacePhrases(
+			$string,
+			static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' '
+		);
+
 		$timezoneoffset = false;
 		$timezone = false;
 
@@ -98,6 +137,15 @@ class TimeValueParser implements ValueParser {
 			$string = date( 'c', strtotime( $string ) ); // ISO 8601 date
 		}
 
+		$classifiedTokens = $this->classifyTokens( self::tokenize( $string ) );
+
+		return $this->assembleComponents( $classifiedTokens, $this->userValue, $timezoneoffset, $timezone );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private static function tokenize( string $string ): array {
 		// Normalize date separation characters
 		$parsevalue = str_replace(
 			[ '/', '.', '&nbsp;', ',', '年', '月', '日', '時', '分' ],
@@ -105,12 +153,9 @@ class TimeValueParser implements ValueParser {
 			$string
 		);
 
-		$regex = "/([T]?[0-2]?[0-9]:[\:0-9]+[+\-]?[0-2]?[0-9\:]+|[\p{L}]+|[0-9]+|[ ])/u";
-		$rawTokens = preg_split( $regex, $parsevalue, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
+		$regex = "/([T]?[0-2]?[0-9]:[\:0-9]+[+\-]?[0-2]?[0-9\:]+|\p{L}[\p{L}\p{M}]*|[0-9]+|[ ])/u";
 
-		$classifiedTokens = $this->classifyTokens( $rawTokens );
-
-		return $this->assembleComponents( $classifiedTokens, $this->userValue, $timezoneoffset, $timezone );
+		return preg_split( $regex, $parsevalue, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
 	}
 
 	/**
@@ -136,6 +181,30 @@ class TimeValueParser implements ValueParser {
 	 * @return array{type: string, value: string}
 	 */
 	private function classifyToken( string $token ): array {
+		$classified = self::classifyTokenBeforeMonth( $token );
+
+		if ( $classified !== null ) {
+			return $classified;
+		}
+
+		$monthname = '';
+		if ( $this->parseMonthString( $token, $monthname ) ) {
+			return [ 'type' => self::TYPE_MONTH, 'value' => $monthname ];
+		}
+
+		if ( in_array( $token, self::ORDINAL_SUFFIXES, true ) ) {
+			return [ 'type' => self::TYPE_ORDINAL_SUFFIX, 'value' => $token ];
+		}
+
+		return [ 'type' => self::TYPE_OTHER, 'value' => $token ];
+	}
+
+	/**
+	 * Classify the kinds of token that take precedence over month names.
+	 *
+	 * @return array{type: string, value: string}|null
+	 */
+	private static function classifyTokenBeforeMonth( string $token ): ?array {
 		if ( $token === ' ' ) {
 			return [ 'type' => self::TYPE_SPACE, 'value' => $token ];
 		}
@@ -177,16 +246,7 @@ class TimeValueParser implements ValueParser {
 			return [ 'type' => self::TYPE_TIMEZONE, 'value' => $token ];
 		}
 
-		$monthname = '';
-		if ( $this->parseMonthString( $token, $monthname ) ) {
-			return [ 'type' => self::TYPE_MONTH, 'value' => $monthname ];
-		}
-
-		if ( in_array( $token, self::ORDINAL_SUFFIXES, true ) ) {
-			return [ 'type' => self::TYPE_ORDINAL_SUFFIX, 'value' => $token ];
-		}
-
-		return [ 'type' => self::TYPE_OTHER, 'value' => $token ];
+		return null;
 	}
 
 	/**
@@ -475,25 +535,16 @@ class TimeValueParser implements ValueParser {
 	 * Check if the string refers to a month name or abbreviation.
 	 */
 	private function parseMonthString( string $string, string &$monthname ): bool {
-		$monthnum = Localizer::getInstance()->getLang(
+		$monthNumber = Localizer::getInstance()->getMonthNames(
 			$this->languageCode
-		)->findMonthNumberByLabel( $string );
+		)->findMonthNumber( $string );
 
-		if ( $monthnum !== false ) {
-			$monthnum -= 1;
-		} else {
-			$monthnum = array_search( $string, Components::$months );
+		if ( $monthNumber === false ) {
+			return false;
 		}
 
-		if ( $monthnum !== false ) {
-			$monthname = Components::$monthsShort[$monthnum];
-			return true;
-		} elseif ( array_search( $string, Components::$monthsShort ) !== false ) {
-			$monthname = $string;
-			return true;
-		}
-
-		return false;
+		$monthname = Components::$monthsShort[$monthNumber - 1];
+		return true;
 	}
 
 }

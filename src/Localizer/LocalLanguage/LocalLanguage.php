@@ -336,9 +336,11 @@ class LocalLanguage {
 			$this->months[$languageCode] = $this->languageContents->get( 'date.months', $languageCode );
 		}
 
+		$label = mb_strtolower( $label );
+
 		foreach ( $this->months[$languageCode] as $key => $value ) {
 			foreach ( $value as $variant ) {
-				if ( strcasecmp( $variant, $label ) == 0 ) {
+				if ( mb_strtolower( $variant ) === $label ) {
 					return $key + 1; // array starts with 0
 				}
 			}
