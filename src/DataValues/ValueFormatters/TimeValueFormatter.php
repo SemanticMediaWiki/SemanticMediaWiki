@@ -7,6 +7,7 @@ use MediaWiki\Html\Html;
 use RuntimeException;
 use SMW\DataItems\Time;
 use SMW\DataValues\DataValue;
+use SMW\DataValues\Time\DateCaption;
 use SMW\DataValues\Time\IntlTimeFormatter;
 use SMW\DataValues\TimeValue;
 use SMW\Localizer\Localizer;
@@ -239,27 +240,11 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @since 2.4
 	 */
 	public function getCaptionFromDataItem( Time $dataItem ): string {
-		$monthNames = Localizer::getInstance()->getMonthNames(
+		$dateCaption = new DateCaption( Localizer::getInstance()->getMonthNames(
 			Localizer::getInstance()->getContentLanguage()->getCode()
-		);
+		) );
 
-		// https://en.wikipedia.org/wiki/Anno_Domini
-		// "...placing the "AD" abbreviation before the year number ... BC is
-		// placed after the year number (for example: AD 2016, but 68 BC)..."
-		// Chicago Manual of Style 2010, pp. 476â€“7; Goldstein 2007, p. 6.
-
-		if ( $dataItem->getYear() > 0 ) {
-			$cestring = $dataItem->getEra() > 0 ? 'AD' : '';
-			$result = ( $cestring ? ( $cestring . ' ' ) : '' ) . number_format( $dataItem->getYear(), 0, '.', '' );
-		} else {
-			$result = number_format( -( $dataItem->getYear() ), 0, '.', '' ) . ' BC';
-		}
-
-		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {
-			$result = $dataItem->getDay() . " " . $monthNames->getMonthNameAfterDay( $dataItem->getMonth() ) . " " . $result;
-		} elseif ( $dataItem->getPrecision() >= Time::PREC_YM ) {
-			$result = $monthNames->getMonthName( $dataItem->getMonth() ) . " " . $result;
-		}
+		$result = $dateCaption->format( $dataItem );
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YMDT ) {
 			$result .= " " . $this->getTimeString();

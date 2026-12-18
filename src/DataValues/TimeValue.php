@@ -360,6 +360,13 @@ class TimeValue extends DataValue {
 			return false;
 		}
 
+		$eraYear = $components->get( 'erayear' );
+
+		if ( $eraYear !== false && !$eraYear['era']->includes( $eraYear['year'], $this->m_dataitem ) ) {
+			$this->addErrorMsg( [ 'smw-datavalue-time-invalid-era-year', $this->m_wikivalue, $eraYear['name'], $eraYear['year'] ] );
+			return false;
+		}
+
 		// Having more than years or specifying a calendar model does
 		// not make sense for prehistoric dates, and our calendar
 		// conversion would not be reliable if JD numbers get too huge:
@@ -387,8 +394,8 @@ class TimeValue extends DataValue {
 	 * set the call-by-ref parameter to the proper numerical
 	 * representation. The component string has already been normalized to
 	 * be either a plain number, a month name, or a plain number with "d"
-	 * pre-pended. The result is a bit vector to indicate the possible
-	 * interpretations.
+	 * (day) or "y" (year) pre-pended. The result is a bit vector to
+	 * indicate the possible interpretations.
 	 *
 	 * @param $component string
 	 * @param &$numvalue integer representing the components value
@@ -415,6 +422,9 @@ class TimeValue extends DataValue {
 			} else {
 				return 0;
 			}
+		} elseif ( $component[0] == 'y' ) { // marked as year
+			$numvalue = intval( substr( $component, 1 ) );
+			return SMW_YEAR;
 		}
 
 		$monthnum = array_search( $component, Components::$monthsShort );

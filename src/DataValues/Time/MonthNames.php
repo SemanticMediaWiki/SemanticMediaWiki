@@ -16,6 +16,21 @@ use SMW\Utils\CharArmor;
 class MonthNames {
 
 	/**
+	 * The year and day markers that go with a month marker, and the space
+	 * between the parts of a date, as in 2020年11月5日 and 2020년 11월 5일
+	 */
+	private const DATE_MARKERS = [
+		'月' => [ 'year' => '年', 'day' => '日', 'space' => '' ],
+		'월' => [ 'year' => '년', 'day' => '일', 'space' => ' ' ],
+	];
+
+	/**
+	 * The day markers that the date parser reads and MediaWiki's date formats may
+	 * use instead, as 號 in Y年n月j號
+	 */
+	private const DAY_MARKERS = '日號号일';
+
+	/**
 	 * @var array<string,int>|null by normalized word or phrase
 	 */
 	private ?array $mediaWikiMonthNumbers = null;
@@ -31,6 +46,11 @@ class MonthNames {
 	 * @var array<string,string[]|null> by Language method
 	 */
 	private array $readableNames = [];
+
+	/**
+	 * @var array{year: string, day: string, space: string}|false|null false until found
+	 */
+	private array|false|null $dateMarkers = false;
 
 	public function __construct(
 		private readonly Language $language,
@@ -100,8 +120,8 @@ class MonthNames {
 
 	/**
 	 * A phrase is a month name that the parser would read as several tokens, such
-	 * as "de gener" or "kül’mku". Names with digits are left to the parser, which
-	 * reads "1月" as a number.
+	 * as "de gener" or "kül’mku". Names with digits, such as "tháng 1", are left
+	 * to the parser, which reads their number as a number.
 	 */
 	private static function isPhrase( string $form ): bool {
 		return TimeValueParser::countTokens( $form ) > 1 && preg_match( '/\p{Nd}/u', $form ) !== 1;
@@ -174,13 +194,11 @@ class MonthNames {
 
 		usort( $phrases, static fn ( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
 
-		$alternatives = array_map(
-			static fn ( string $phrase ): string => implode(
-				'[\s\x{00A0}]+',
-				array_map( static fn ( string $part ): string => preg_quote( $part, '/' ), explode( ' ', $phrase ) )
-			),
-			$phrases
-		);
+		$alternatives = [];
+
+		foreach ( $phrases as $phrase ) {
+			$alternatives[] = str_replace( ' ', '[\s\x{00A0}]+', preg_quote( $phrase, '/' ) );
+		}
 
 		$this->phrasePattern = '/(?<![\p{L}\p{M}\p{Nd}])(?:' . implode( '|', $alternatives ) . ')(?![\p{L}\p{M}\p{Nd}])/iu';
 
@@ -204,6 +222,44 @@ class MonthNames {
 		}
 
 		return $this->getMonthName( $number );
+	}
+
+	/**
+	 * For month names that are numbers followed by a month marker, such as 11月,
+	 * the markers of year and day and the space between the parts of a date. The
+	 * day marker is the one MediaWiki's date format uses, where the parser reads it.
+	 *
+	 * @return array{year: string, day: string, space: string}|null null for month names that are words
+	 */
+	public function getDateMarkers(): ?array {
+		if ( $this->dateMarkers === false ) {
+			$this->dateMarkers = $this->findDateMarkers();
+		}
+
+		return $this->dateMarkers;
+	}
+
+	/**
+	 * @return array{year: string, day: string, space: string}|null
+	 */
+	private function findDateMarkers(): ?array {
+		for ( $number = 1; $number <= 12; $number++ ) {
+			$name = self::clean( $this->getMonthName( $number ) );
+
+			if ( TimeValueParser::findNumberedMonth( $name ) === $number ) {
+				$markers = self::DATE_MARKERS[mb_substr( $name, -1 )] ?? null;
+
+				return $markers === null ? null : [ 'day' => $this->findMediaWikiDayMarker() ?? $markers['day'] ] + $markers;
+			}
+		}
+
+		return null;
+	}
+
+	private function findMediaWikiDayMarker(): ?string {
+		$format = $this->language->getDateFormatString( 'date', 'default' );
+
+		return preg_match( '/j([' . self::DAY_MARKERS . '])/u', $format, $match ) === 1 ? $match[1] : null;
 	}
 
 	/**
@@ -237,6 +293,12 @@ class MonthNames {
 
 	private function readsAs( string $name ): int|false {
 		$name = self::clean( $name );
+		$number = TimeValueParser::findNumberedMonth( $name );
+
+		if ( $number !== null ) {
+			return $number;
+		}
+
 		$word = TimeValueParser::findMonthWord( $name );
 
 		if ( $word !== null ) {
