@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Localizer\LocalLanguage\FallbackFinder;
 use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
 use SMW\Localizer\LocalLanguage\LanguageContents;
@@ -18,174 +19,111 @@ use SMW\Localizer\LocalLanguage\LanguageContents;
  */
 class LanguageContentsTest extends TestCase {
 
-	private $jsonContentsFileReader;
-	private $fallbackFinder;
+	public function testLabelsMissingFromALanguageComeFromTheNextLanguageInTheFallbackChain() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'pt' => [ 'property' => [ 'labels' => [ '_TYPE' => 'pt type' ] ] ],
+				'pt-br' => [ 'property' => [ 'labels' => [ '_TYPE' => 'pt-br type', '_SUBP' => 'pt-br subproperty' ] ] ],
+				'en' => [ 'property' => [ 'labels' => [ '_TYPE' => 'en type', '_SUBP' => 'en subproperty', '_URI' => 'en URI' ] ] ],
+			],
+			[ 'pt', 'pt-br', 'en' ]
+		);
 
-	protected function setUp(): void {
-		$this->jsonContentsFileReader = $this->getMockBuilder( JsonContentsFileReader::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->fallbackFinder = $this->getMockBuilder( FallbackFinder::class )
-			->disableOriginalConstructor()
-			->getMock();
-	}
-
-	public function testCanConstruct() {
-		$this->assertInstanceOf(
-			LanguageContents::class,
-			new LanguageContents( $this->jsonContentsFileReader, $this->fallbackFinder )
+		$this->assertSame(
+			[ '_TYPE' => 'pt type', '_SUBP' => 'pt-br subproperty', '_URI' => 'en URI' ],
+			$languageContents->get( 'property.labels', 'pt' )
 		);
 	}
 
-	public function testGetCanonicalFallbackLanguageCode() {
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getCanonicalFallbackLanguageCode' );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
+	public function testLanguagesWithoutFileAreSkipped() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'de' => [ 'datatype' => [ 'aliases' => [ 'de date' => '_dat' ] ] ],
+				'en' => [ 'datatype' => [ 'aliases' => [ 'en date' => '_dat' ] ] ],
+			],
+			[ 'gsw', 'de', 'en' ]
 		);
 
-		$instance->getCanonicalFallbackLanguageCode();
-	}
-
-	public function testPrepareWithLanguageWithoutFallback() {
-		$languageCode = 'Foo';
-
-		$this->jsonContentsFileReader->expects( $this->atLeastOnce() )
-			->method( 'canReadByLanguageCode' )
-			->willReturn( true );
-
-		$this->jsonContentsFileReader->expects( $this->atLeastOnce() )
-			->method( 'readByLanguageCode' )
-			->with( $languageCode );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
-		);
-
-		$this->assertFalse(
-			$instance->isLoaded( $languageCode )
-		);
-
-		$instance->load( $languageCode );
-
-		$this->assertTrue(
-			$instance->isLoaded( $languageCode )
+		$this->assertSame(
+			[ 'de date' => '_dat', 'en date' => '_dat' ],
+			$languageContents->get( 'datatype.aliases', 'gsw' )
 		);
 	}
 
-	public function testGetContentsByLanguage_ID_Depth_2() {
-		$languageCode = 'Foo';
-
-		$this->jsonContentsFileReader->expects( $this->once() )
-			->method( 'readByLanguageCode' )
-			->with( $languageCode )
-			->willReturn( [ 'Foo' => [ 'Bar' => 123 ] ] );
-
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getCanonicalFallbackLanguageCode' )
-			->willReturn( 'en' );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
+	public function testDateSectionComesWholeFromTheFirstLanguageThatHasIt() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'gsw' => [ 'property' => [ 'labels' => [ '_TYPE' => 'gsw type' ] ] ],
+				'de' => [ 'date' => [ 'precision' => [ 'SMW_PREC_Y' => 'de year' ] ] ],
+				'en' => [ 'date' => [ 'precision' => [ 'SMW_PREC_Y' => 'en year', 'SMW_PREC_YMDTZ' => 'en timezone' ] ] ],
+			],
+			[ 'gsw', 'de', 'en' ]
 		);
 
-		$this->assertEquals(
-			123,
-			$instance->get( 'Foo.Bar', $languageCode )
+		$this->assertSame(
+			[ 'SMW_PREC_Y' => 'de year' ],
+			$languageContents->get( 'date.precision', 'gsw' )
 		);
 	}
 
-	public function testGetContentsByLanguage_ID_Depth_3() {
-		$languageCode = 'Foo';
-
-		$this->jsonContentsFileReader->expects( $this->once() )
-			->method( 'readByLanguageCode' )
-			->with( $languageCode )
-			->willReturn( [ 'Foo' => [ 'Bar' => [ 'Foobar' => 456 ] ] ] );
-
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getCanonicalFallbackLanguageCode' )
-			->willReturn( 'en' );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
+	public function testEmptySectionCountsAsMissing() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'ko' => [ 'date' => [ 'format' => [] ] ],
+				'en' => [ 'date' => [ 'format' => [ [ 'SMW_Y' ] ] ] ],
+			],
+			[ 'ko', 'en' ]
 		);
 
-		$this->assertEquals(
-			456,
-			$instance->get( 'Foo.Bar.Foobar', $languageCode )
+		$this->assertSame(
+			[ [ 'SMW_Y' ] ],
+			$languageContents->get( 'date.format', 'ko' )
 		);
 	}
 
-	public function testGetContentsByLanguageWithIndexWithFallback() {
-		$languageCode = 'Foo';
-		$fallback = 'Foobar';
-
-		$readCallCount = 0;
-		$this->jsonContentsFileReader->expects( $this->exactly( 2 ) )
-			->method( 'readByLanguageCode' )
-			->willReturnCallback( function ( $code ) use ( &$readCallCount, $languageCode, $fallback ) {
-				$readCallCount++;
-				if ( $readCallCount === 1 ) {
-					$this->assertEquals( $languageCode, $code );
-					return [];
-				}
-				$this->assertEquals( $fallback, $code );
-				return [ 'Bar' => 123 ];
-			} );
-
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getCanonicalFallbackLanguageCode' )
-			->willReturn( 'en' );
-
-		$this->fallbackFinder->expects( $this->once() )
-			->method( 'getFallbackLanguageBy' )
-			->willReturn( $fallback );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
+	public function testSectionThatIsEmptyInEveryLanguageIsEmpty() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'de' => [ 'namespace' => [ 'aliases' => [] ] ],
+				'en' => [ 'namespace' => [ 'aliases' => [] ] ],
+			],
+			[ 'de', 'en' ]
 		);
 
-		$this->assertEquals(
-			123,
-			$instance->get( 'Bar', $languageCode )
+		$this->assertSame(
+			[],
+			$languageContents->get( 'namespace.aliases', 'de' )
 		);
 	}
 
-	public function testGetContentsByLanguageWithIndexWithFallbackButMissingIndexThrowsException() {
-		$languageCode = 'Foo';
-		$fallback = 'Foobar';
-
-		$this->jsonContentsFileReader->expects( $this->atLeastOnce() )
-			->method( 'readByLanguageCode' )
-			->willReturn( [] );
-
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getCanonicalFallbackLanguageCode' )
-			->willReturn( 'en' );
-
-		$fallbackCallCount = 0;
-		$this->fallbackFinder->expects( $this->atLeastOnce() )
-			->method( 'getFallbackLanguageBy' )
-			->willReturnCallback( static function () use ( &$fallbackCallCount, $fallback ) {
-				$fallbackCallCount++;
-				return $fallbackCallCount === 1 ? $fallback : 'en';
-			} );
-
-		$instance = new LanguageContents(
-			$this->jsonContentsFileReader,
-			$this->fallbackFinder
+	public function testSectionNoLanguageHasThrowsException() {
+		$languageContents = $this->newLanguageContents(
+			[
+				'de' => [ 'date' => [ 'format' => [ [ 'SMW_Y' ] ] ] ],
+				'en' => [ 'date' => [ 'format' => [ [ 'SMW_Y' ] ] ] ],
+			],
+			[ 'de', 'en' ]
 		);
 
-		$this->expectException( 'RuntimeException' );
-		$instance->get( 'Bar', $languageCode );
+		$this->expectException( RuntimeException::class );
+		$languageContents->get( 'date.months', 'de' );
+	}
+
+	private function newLanguageContents( array $filesByLanguage, array $fallbackChain ): LanguageContents {
+		$jsonContentsFileReader = $this->createStub( JsonContentsFileReader::class );
+
+		$jsonContentsFileReader->method( 'canReadByLanguageCode' )->willReturnCallback(
+			static fn ( string $languageCode ) => isset( $filesByLanguage[$languageCode] )
+		);
+
+		$jsonContentsFileReader->method( 'readByLanguageCode' )->willReturnCallback(
+			static fn ( string $languageCode ) => $filesByLanguage[$languageCode] ?? throw new RuntimeException()
+		);
+
+		$fallbackFinder = $this->createStub( FallbackFinder::class );
+		$fallbackFinder->method( 'getFallbackChain' )->willReturn( $fallbackChain );
+
+		return new LanguageContents( $jsonContentsFileReader, $fallbackFinder );
 	}
 
 }

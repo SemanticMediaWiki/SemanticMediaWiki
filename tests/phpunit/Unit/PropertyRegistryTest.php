@@ -10,6 +10,7 @@ use SMW\PropertyLabelFinder;
 use SMW\PropertyRegistry;
 use SMW\Store;
 use Wikimedia\ObjectCache\BagOStuff;
+use Wikimedia\ObjectCache\EmptyBagOStuff;
 
 /**
  * @covers \SMW\PropertyRegistry
@@ -423,6 +424,40 @@ class PropertyRegistryTest extends TestCase {
 		$this->assertEquals(
 			'_TYPE',
 			$instance->findPropertyIdFromLabelByLanguageCode( 'A le type', 'fr' )
+		);
+	}
+
+	public function testFindsPropertyIdByAliasOfTheGivenLanguage() {
+		$datatypeRegistry = $this->createStub( DataTypeRegistry::class );
+		$datatypeRegistry->method( 'getKnownTypeLabels' )->willReturn( [] );
+		$datatypeRegistry->method( 'getKnownTypeAliases' )->willReturn( [] );
+
+		$instance = new PropertyRegistry(
+			$datatypeRegistry,
+			new PropertyLabelFinder( $this->createStub( Store::class ), [] ),
+			new PropertyAliasFinder( new EmptyBagOStuff() )
+		);
+
+		$this->assertSame(
+			'_TYPE',
+			$instance->findPropertyIdFromLabelByLanguageCode( '有类型', 'zh-hant' )
+		);
+	}
+
+	public function testDatatypeAliasOfTheGivenLanguageWinsOverItsPropertyAliasWithTheSameText() {
+		$datatypeRegistry = $this->createStub( DataTypeRegistry::class );
+		$datatypeRegistry->method( 'getKnownTypeLabels' )->willReturn( [] );
+		$datatypeRegistry->method( 'getKnownTypeAliases' )->willReturn( [] );
+
+		$instance = new PropertyRegistry(
+			$datatypeRegistry,
+			new PropertyLabelFinder( $this->createStub( Store::class ), [] ),
+			new PropertyAliasFinder( new EmptyBagOStuff() )
+		);
+
+		$this->assertSame(
+			'_txt',
+			$instance->findPropertyIdFromLabelByLanguageCode( '文字', 'zh-cn' )
 		);
 	}
 

@@ -219,8 +219,10 @@ class MonthNamesTest extends TestCase {
 
 	private function newLocalLanguage(): LocalLanguage {
 		$languageContents = $this->createStub( LanguageContents::class );
+		$languageContents->method( 'getCanonicalFallbackLanguageCode' )->willReturn( 'en' );
 		$languageContents->method( 'get' )->willReturnMap( [
 			[ 'date.months', 'sk', $this->localMonths ],
+			[ 'date.months', 'en', [] ],
 		] );
 
 		return new LocalLanguage( $languageContents );

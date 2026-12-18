@@ -1,0 +1,64 @@
+{
+	"description": "Test in-text annotation on a content language without an SMW language file, which uses the labels and date order of its MediaWiki fallback language `de` (`wgContLang=gsw`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Geburtstag",
+			"contents": "[[Datentyp::Datum]]"
+		},
+		{
+			"page": "Example/P0471/1",
+			"contents": "[[Geburtstag::01/02/2020]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 German labels declare the property type",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "Geburtstag",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_TYPE",
+						"_SKEY",
+						"_MDAT"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 numeric dates are read day first",
+			"subject": "Example/P0471/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Geburtstag"
+					],
+					"propertyValues": [
+						"2020-02-01"
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "gsw",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

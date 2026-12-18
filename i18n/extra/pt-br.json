@@ -2,7 +2,6 @@
     "@metadata": {
         "authors": ["Jaider Andrade Ferreira"]
     },
-    "fallback_language": "pt",
     "datatype": {
         "labels": {
             "_wpg": "Página",

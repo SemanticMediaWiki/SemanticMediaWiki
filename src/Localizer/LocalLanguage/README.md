@@ -4,9 +4,12 @@ It provides "local" language functions independent of MediaWiki that are require
 
 The location of the content files is determined by the [`$smwgExtraneousLanguageFileDir`](https://www.semantic-mediawiki.org/wiki/Help:$smwgExtraneousLanguageFileDir) setting.
 
+A language falls back along MediaWiki's fallback chain for it, which ends with English. Datatype and property
+labels and aliases fall back one entry at a time; every other field comes whole from the first language in the chain
+that has it.
+
 ### Field definitions
 
-- `fallback_language`defines a fallback language tag
 - `datatype`
   - `labels` datatype labels
   - `aliases` datatype aliases
@@ -43,7 +46,6 @@ When a datatype or property label changes, the old label moves to that language'
 
 <pre>
 {
-	"fallback_language": false,
 	"datatype": {
 		"labels":{
 			"_wpg": "Page"
@@ -85,5 +87,5 @@ When a datatype or property label changes, the old label moves to that language'
 SMW\Localizer\LocalLanguage
 ├─ LocalLanguage 			# interface to the language functions
 ├─ JsonContentsFileReader	# access the contents of a `JSON` file
-└─ FallbackFinder		# resolving a fallback language
+└─ FallbackFinder		# resolving the fallback chain
 </pre>

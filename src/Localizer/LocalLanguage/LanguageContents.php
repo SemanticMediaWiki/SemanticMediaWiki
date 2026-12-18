@@ -12,6 +12,17 @@ use RuntimeException;
  */
 class LanguageContents {
 
+	/**
+	 * Sections whose entries fall back one by one, like MediaWiki's messages. Other
+	 * sections come whole from the first language in the fallback chain that has them.
+	 */
+	private const MERGED_SECTIONS = [
+		'property.labels',
+		'property.aliases',
+		'datatype.labels',
+		'datatype.aliases',
+	];
+
 	private array $contents = [];
 
 	/**
@@ -32,108 +43,73 @@ class LanguageContents {
 
 	/**
 	 * @since 2.5
+	 *
+	 * @throws RuntimeException when no language in the fallback chain has the section
 	 */
-	public function isLoaded( string $languageCode ): bool {
-		return isset( $this->contents[$languageCode] ) || array_key_exists( $languageCode, $this->contents );
+	public function get( string $id, string $languageCode ): array {
+		$sections = $this->findSections( explode( '.', $id ), $languageCode );
+
+		if ( $sections === null ) {
+			throw new RuntimeException( "Unknown or invalid `{$id}` id for `{$languageCode}`" );
+		}
+
+		if ( !in_array( $id, self::MERGED_SECTIONS, true ) ) {
+			return $sections[0] ?? [];
+		}
+
+		$merged = [];
+
+		foreach ( $sections as $section ) {
+			$merged += $section;
+		}
+
+		return $merged;
 	}
 
 	/**
-	 * @since 2.5
+	 * @return array[]|null The non-empty section of each language in the fallback chain, in chain
+	 *  order, or null when no language has the section
 	 */
-	public function load( string $languageCode ): void {
-		if ( !$this->isLoaded( $languageCode ) && !$this->jsonContentsFileReader->canReadByLanguageCode( $languageCode ) ) {
-			$languageCode = $this->fallbackFinder->getFallbackLanguageBy( $languageCode );
-		}
+	private function findSections( array $keys, string $languageCode ): ?array {
+		$sections = null;
 
-		if ( !$this->isLoaded( $languageCode ) ) {
-			$this->contents[$languageCode] = $this->jsonContentsFileReader->readByLanguageCode( $languageCode );
-		}
-	}
+		foreach ( $this->fallbackFinder->getFallbackChain( $languageCode ) as $code ) {
+			$section = $this->findSection( $this->readContents( $code ), $keys );
 
-	/**
-	 * @since 2.5
-	 */
-	public function get( string $id, string $languageCode ): array|string|false {
-		return $this->matchLanguage( $languageCode, $id );
-	}
+			if ( $section === null ) {
+				continue;
+			}
 
-	private function matchLanguage( string $languageCode, string $id ) {
-		$canonicalFallbackLanguageCode = $this->fallbackFinder->getCanonicalFallbackLanguageCode();
+			$sections ??= [];
 
-		if ( !isset( $this->contents[$languageCode] ) || $this->contents[$languageCode] === [] ) {
-			// In case a language has no matching file
-			try {
-				$this->contents[$languageCode] = $this->jsonContentsFileReader->readByLanguageCode( $languageCode );
-			} catch ( RuntimeException ) {
-				$this->contents[$languageCode] = [];
-				$languageCode = $canonicalFallbackLanguageCode;
+			if ( $section !== [] ) {
+				$sections[] = $section;
 			}
 		}
 
-		$depth = 1;
-
-		// There is certainly a better (meaning generic) way to do this yet with
-		// only a limited depth, doing a recursive traversal will not yield an
-		// advantage
-		if ( strpos( $id, '.' ) !== false ) {
-			$keys = explode( '.', $id );
-			$depth = count( $keys );
-		}
-
-		if ( $depth == 1 && isset( $this->contents[$languageCode][$id] ) && $this->contents[$languageCode][$id] !== [] ) {
-			return $this->contents[$languageCode][$id];
-		}
-
-		if ( $depth == 2 && isset( $this->contents[$languageCode][$keys[0]][$keys[1]] ) && $this->contents[$languageCode][$keys[0]][$keys[1]] !== [] ) {
-			return $this->contents[$languageCode][$keys[0]][$keys[1]];
-		}
-
-		if ( $depth == 3 && isset( $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]] ) && $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]] !== [] ) {
-			return $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]];
-		}
-
-		if ( $languageCode !== $canonicalFallbackLanguageCode ) {
-			return $this->matchLanguage( $this->fallbackFinder->getFallbackLanguageBy( $languageCode ), $id );
-		}
-
-		return $this->matchCanonicalLanguage( $canonicalFallbackLanguageCode, $id );
+		return $sections;
 	}
 
-	private function matchCanonicalLanguage( string $languageCode, string $id ) {
-		$depth = 1;
+	private function findSection( array $contents, array $keys ): ?array {
+		foreach ( $keys as $key ) {
+			if ( !isset( $contents[$key] ) ) {
+				return null;
+			}
 
-		if ( strpos( $id, '.' ) !== false ) {
-			$keys = explode( '.', $id );
-			$depth = count( $keys );
+			$contents = $contents[$key];
 		}
 
-		// Last resort before throwing the towel, make sure we really have
-		// something when the default FallbackLanguageCode is used
-		if ( $depth == 1 && !isset( $this->contents[$languageCode][$id] ) ) {
-			$this->contents[$languageCode] = $this->jsonContentsFileReader->readByLanguageCode( $languageCode, true );
+		return $contents;
+	}
+
+	private function readContents( string $languageCode ): array {
+		if ( !isset( $this->contents[$languageCode] ) ) {
+			$this->contents[$languageCode] = $this->jsonContentsFileReader->canReadByLanguageCode( $languageCode )
+				? $this->jsonContentsFileReader->readByLanguageCode( $languageCode )
+				: [];
 		}
 
-		if ( $depth == 1 && isset( $this->contents[$languageCode][$id] ) ) {
-			return $this->contents[$languageCode][$id];
-		}
-
-		if ( $depth == 2 && !isset( $this->contents[$languageCode][$keys[0]][$keys[1]] ) ) {
-			$this->contents[$languageCode] = $this->jsonContentsFileReader->readByLanguageCode( $languageCode, true );
-		}
-
-		if ( $depth == 2 && isset( $this->contents[$languageCode][$keys[0]][$keys[1]] ) ) {
-			return $this->contents[$languageCode][$keys[0]][$keys[1]];
-		}
-
-		if ( $depth == 3 && !isset( $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]] ) ) {
-			$this->contents[$languageCode] = $this->jsonContentsFileReader->readByLanguageCode( $languageCode, true );
-		}
-
-		if ( $depth == 3 && isset( $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]] ) ) {
-			return $this->contents[$languageCode][$keys[0]][$keys[1]][$keys[2]];
-		}
-
-		throw new RuntimeException( "Unknown or invalid `{$id}` id for `{$languageCode}`" );
+		return $this->contents[$languageCode];
 	}
 
 }

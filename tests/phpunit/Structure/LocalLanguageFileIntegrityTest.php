@@ -114,15 +114,7 @@ class LocalLanguageFileIntegrityTest extends TestCase {
 	}
 
 	public function i18nFileProvider() {
-		return array_filter( $this->findFilesIn( $GLOBALS['smwgExtraneousLanguageFileDir'] ), static function ( $args ) {
-			$file = $args[0];
-			$jsonFileReader = UtilityFactory::getInstance()->newJsonFileReader( $file );
-			$contents = $jsonFileReader->read();
-			if ( isset( $contents['isLanguageRedirect'] ) && $contents['isLanguageRedirect'] ) {
-				return false;
-			}
-			return true;
-		} );
+		return $this->findFilesIn( $GLOBALS['smwgExtraneousLanguageFileDir'] );
 	}
 
 	private function fetchLocalLanguage( string $file ): LocalLanguage {

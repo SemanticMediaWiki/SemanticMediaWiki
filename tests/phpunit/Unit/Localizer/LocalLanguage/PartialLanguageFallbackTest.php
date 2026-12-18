@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
+use MediaWiki\Languages\LanguageFallback;
 use PHPUnit\Framework\TestCase;
 use SMW\Localizer\LocalLanguage\FallbackFinder;
 use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
@@ -36,38 +37,40 @@ class PartialLanguageFallbackTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function testDeclarationsLoadedPartiallyFromFallback() {
-		$JsonContentsFileReader = new JsonContentsFileReader(
-			null,
-			\SMW_PHPUNIT_DIR . '/Fixtures/Localizer/LocalLanguage/'
-		);
+	public function testLabelsMissingFromALanguageComeFromItsFallback() {
+		$localLanguage = $this->newLocalLanguage()->fetch( 'foo-partial' );
 
-		$languageContents = new LanguageContents(
-			$JsonContentsFileReader,
-			new FallbackFinder( $JsonContentsFileReader )
-		);
-
-		$localLanguage = new LocalLanguage(
-			$languageContents
-		);
-
-		$localLanguage = $localLanguage->fetch( 'foo-partial' );
-
-		// Loaded from foo-partial.json
 		$this->assertEquals(
 			[
-				'dataTypeLabels-partial' => 'bar'
+				'dataTypeLabels-partial' => 'bar',
+				'dataTypeLabels-fallback' => 'bar'
 			],
 			$localLanguage->getDatatypeLabels()
 		);
+	}
 
-		// foo-partial.json doesn't contain a `dataTypeAliases` declaration and is
-		// only available in its fallback (foo-fallback.json)
+	public function testSectionMissingFromALanguageComesFromItsFallback() {
+		$localLanguage = $this->newLocalLanguage()->fetch( 'foo-partial' );
+
 		$this->assertEquals(
 			[
 				'dataTypeAliases-fallback' => 'bar'
 			],
 			$localLanguage->getDatatypeAliases()
+		);
+	}
+
+	private function newLocalLanguage(): LocalLanguage {
+		$languageFallback = $this->createStub( LanguageFallback::class );
+		$languageFallback->method( 'getAll' )->willReturnCallback(
+			static fn ( string $languageCode ) => $languageCode === 'foo-partial' ? [ 'foo-fallback', 'en' ] : []
+		);
+
+		return new LocalLanguage(
+			new LanguageContents(
+				new JsonContentsFileReader( null, \SMW_PHPUNIT_DIR . '/Fixtures/Localizer/LocalLanguage/' ),
+				new FallbackFinder( $languageFallback )
+			)
 		);
 	}
 
