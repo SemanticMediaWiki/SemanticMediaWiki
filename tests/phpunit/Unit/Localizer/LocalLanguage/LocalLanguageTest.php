@@ -132,17 +132,15 @@ class LocalLanguageTest extends TestCase {
 	}
 
 	public function testGetPropertyIdByLabel() {
-		$this->languageContents->expects( $this->exactly( 4 ) )
+		$this->languageContents->expects( $this->exactly( 3 ) )
 			->method( 'get' )
 			->withConsecutive(
 				[ $this->equalTo( 'property.labels' ), $this->anything() ],
 				[ $this->equalTo( 'datatype.labels' ), $this->anything() ],
-				[ $this->equalTo( 'property.aliases' ), $this->anything() ],
 				[ $this->equalTo( 'property.aliases' ), $this->anything() ]
 			)
 			->willReturnOnConsecutiveCalls(
 				[ "_FOO" => "Foo" ],
-				[],
 				[],
 				[]
 			);
@@ -159,17 +157,15 @@ class LocalLanguageTest extends TestCase {
 
 	public function testGetPropertyIdByLabel_NoMatch() {
 		// inverse testing - Mocking the data to ensure that the label does not match any property ID.
-		$this->languageContents->expects( $this->exactly( 4 ) )
+		$this->languageContents->expects( $this->exactly( 3 ) )
 			->method( 'get' )
 			->withConsecutive(
 				[ $this->equalTo( 'property.labels' ), $this->anything() ],
 				[ $this->equalTo( 'datatype.labels' ), $this->anything() ],
-				[ $this->equalTo( 'property.aliases' ), $this->anything() ],
 				[ $this->equalTo( 'property.aliases' ), $this->anything() ]
 			)
 			->willReturnOnConsecutiveCalls(
 				[ '_FOO' => 'Bar' ],
-				[],
 				[],
 				[]
 		);
@@ -182,16 +178,14 @@ class LocalLanguageTest extends TestCase {
 
 	public function testGetPropertyIdByLabel_AllSourcesEmpty() {
 		// inverse testing - Mocking the data to simulate empty arrays from all sources
-		$this->languageContents->expects( $this->exactly( 4 ) )
+		$this->languageContents->expects( $this->exactly( 3 ) )
 			->method( 'get' )
 			->withConsecutive(
 				[ $this->equalTo( 'property.labels' ), $this->anything() ],
 				[ $this->equalTo( 'datatype.labels' ), $this->anything() ],
-				[ $this->equalTo( 'property.aliases' ), $this->anything() ],
 				[ $this->equalTo( 'property.aliases' ), $this->anything() ]
 			)
 			->willReturnOnConsecutiveCalls(
-				[],
 				[],
 				[],
 				[]
@@ -212,7 +206,7 @@ class LocalLanguageTest extends TestCase {
 
 		$this->languageContents->expects( $this->any() )
 			->method( 'get' )
-			->willReturnOnConsecutiveCalls( $propertyLabels, [], [], [] );
+			->willReturnOnConsecutiveCalls( $propertyLabels, [], [] );
 
 		$instance = new LocalLanguage(
 			$this->languageContents

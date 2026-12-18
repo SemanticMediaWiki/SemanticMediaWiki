@@ -46,6 +46,7 @@ class JsonContentsFileReader {
 	}
 
 	/**
+	 * @deprecated since 7.5.0
 	 * @since 2.5
 	 */
 	public function skipCache(): void {
@@ -75,6 +76,7 @@ class JsonContentsFileReader {
 	}
 
 	/**
+	 * @deprecated since 7.5.0
 	 * @since 2.5
 	 */
 	public function writeByLanguageCode( string $languageCode, array $contents ): void {
@@ -91,10 +93,10 @@ class JsonContentsFileReader {
 	 *
 	 * @throws RuntimeException
 	 */
-	public function readByLanguageCode( string $languageCode, bool $readFromFile = false ): array {
+	public function readByLanguageCode( string $languageCode ): array {
 		$languageCode = strtolower( trim( $languageCode ) );
 
-		if ( !$readFromFile && isset( self::$contents[$languageCode] ) ) {
+		if ( isset( self::$contents[$languageCode] ) ) {
 			return self::$contents[$languageCode];
 		}
 
@@ -107,7 +109,7 @@ class JsonContentsFileReader {
 			]
 		);
 
-		if ( !$readFromFile && !$this->skipCache && !isset( self::$contents[$languageCode] ) ) {
+		if ( !$this->skipCache ) {
 			$cached = $this->cache->get( $cacheKey );
 
 			if ( $cached !== false ) {
@@ -115,7 +117,7 @@ class JsonContentsFileReader {
 			}
 		}
 
-		if ( $readFromFile || !isset( self::$contents[$languageCode] ) ) {
+		if ( !isset( self::$contents[$languageCode] ) ) {
 			self::$contents[$languageCode] = $this->readJSONFile( $languageCode, $cacheKey );
 		}
 

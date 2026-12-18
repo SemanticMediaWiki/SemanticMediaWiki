@@ -97,28 +97,11 @@ class JsonContentsFileReaderTest extends TestCase {
 		$instance->readByLanguageCode( 'foo' );
 	}
 
-	public function testReadByLanguageCodeIsForcedToRereadFromFile() {
-		$instance = $this->getMockBuilder( JsonContentsFileReader::class )
-			->setMethods( [ 'readJSONFile', 'getFileModificationTime' ] )
-			->getMock();
-
-		$instance->expects( $this->exactly( 2 ) )
-			->method( 'readJSONFile' )
-			->willReturn( [] );
-
-		$instance->expects( $this->exactly( 2 ) )
-			->method( 'getFileModificationTime' )
-			->willReturn( 42 );
-
-		$instance->readByLanguageCode( 'bar' );
-		$instance->readByLanguageCode( 'bar', true );
-	}
-
 	public function testTryToReadInaccessibleFileByLanguageThrowsException() {
 		$instance = new JsonContentsFileReader();
 
 		$this->expectException( 'RuntimeException' );
-		$instance->readByLanguageCode( 'foo', true );
+		$instance->readByLanguageCode( 'foo' );
 	}
 
 	public function testWriteByLanguageCodeRoundTripsContents() {
@@ -135,7 +118,7 @@ class JsonContentsFileReaderTest extends TestCase {
 
 		$this->assertSame(
 			$contents,
-			$instance->readByLanguageCode( 'zxx', true )
+			$instance->readByLanguageCode( 'zxx' )
 		);
 	}
 
