@@ -13,6 +13,7 @@ use SMW\SQLStore\QueryEngine\DescriptionInterpreters\ThingDescriptionInterpreter
 use SMW\SQLStore\QueryEngine\DescriptionInterpreters\ValueDescriptionInterpreter;
 use SMW\Store;
 use SMW\Utils\CircularReferenceGuard;
+use SMW\Utils\ConceptExpansionGuard;
 
 /**
  * @license GPL-2.0-or-later
@@ -75,7 +76,8 @@ class DescriptionInterpreterFactory {
 		$conceptDescriptionInterpreter = new ConceptDescriptionInterpreter(
 			$this->store,
 			$conditionBuilder,
-			$this->circularReferenceGuard
+			$this->circularReferenceGuard,
+			new ConceptExpansionGuard( ConceptExpansionGuard::DEFAULT_MAX_EXPANSIONS )
 		);
 
 		$conceptDescriptionInterpreter->setQueryParser(

@@ -15,6 +15,7 @@ use SMW\SQLStore\QueryEngine\QuerySegment;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Utils\CircularReferenceGuard;
+use SMW\Utils\ConceptExpansionGuard;
 
 /**
  * @license GPL-2.0-or-later
@@ -35,6 +36,7 @@ class ConceptDescriptionInterpreter implements DescriptionInterpreter {
 		private readonly Store $store,
 		private readonly ConditionBuilder $conditionBuilder,
 		private readonly CircularReferenceGuard $circularReferenceGuard,
+		private readonly ConceptExpansionGuard $expansionGuard,
 	) {
 	}
 
@@ -65,6 +67,27 @@ class ConceptDescriptionInterpreter implements DescriptionInterpreter {
 	 */
 	public function interpretDescription( Description $description ): QuerySegment {
 		$query = new QuerySegment();
+
+		// Bound the total concept expansion for this query build. The circular
+		// reference guard below only blocks a true cycle; an acyclic fan-out
+		// (shared sub-concepts reached by several disjuncts) is otherwise
+		// re-expanded once per path and grows without limit.
+		if ( !$this->expansionGuard->acquire() ) {
+			$this->conditionBuilder->addError(
+				[ 'smw-query-condition-circular', $description->getQueryString() ]
+			);
+
+			return $query;
+		}
+
+		try {
+			return $this->interpretConcept( $description, $query );
+		} finally {
+			$this->expansionGuard->release();
+		}
+	}
+
+	private function interpretConcept( Description $description, QuerySegment $query ): QuerySegment {
 		$concept = $description->getConcept();
 
 		$id = $this->store->getObjectIds()->getSMWPageID(

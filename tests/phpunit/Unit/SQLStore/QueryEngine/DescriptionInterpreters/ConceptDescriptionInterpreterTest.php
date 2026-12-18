@@ -13,6 +13,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Utils\CircularReferenceGuard;
+use SMW\Utils\ConceptExpansionGuard;
 use stdClass;
 
 /**
@@ -71,7 +72,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			ConceptDescriptionInterpreter::class,
-			new ConceptDescriptionInterpreter( $this->store, $this->conditionBuilder, $this->circularReferenceGuard )
+			new ConceptDescriptionInterpreter( $this->store, $this->conditionBuilder, $this->circularReferenceGuard, new ConceptExpansionGuard( ConceptExpansionGuard::DEFAULT_MAX_EXPANSIONS ) )
 		);
 	}
 
@@ -96,7 +97,8 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 		$instance = new ConceptDescriptionInterpreter(
 			$this->store,
 			$this->conditionBuilder,
-			$this->circularReferenceGuard
+			$this->circularReferenceGuard,
+			new ConceptExpansionGuard( ConceptExpansionGuard::DEFAULT_MAX_EXPANSIONS )
 		);
 
 		$description = $this->descriptionFactory->newConceptDescription(
@@ -147,7 +149,8 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 		$instance = new ConceptDescriptionInterpreter(
 			$this->store,
 			$queryEngineFactory->newConditionBuilder(),
-			$this->circularReferenceGuard
+			$this->circularReferenceGuard,
+			new ConceptExpansionGuard( ConceptExpansionGuard::DEFAULT_MAX_EXPANSIONS )
 		);
 
 		$instance->setQueryParser(
@@ -161,6 +164,112 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 		$this->querySegmentValidator->assertThatContainerHasProperties(
 			$expected,
 			$instance->interpretDescription( $description )
+		);
+	}
+
+	public function testInterpretDescriptionBoundsConceptFanOut() {
+		// A budget of 4, with a harness that would otherwise expand 10 concepts.
+		// The circular reference guard is stubbed to never fire, so only the
+		// per-build expansion budget can stop the fan-out.
+		$maxExpansions = 4;
+		$harnessDepthLimit = 10;
+		$expansions = 0;
+
+		$conditionBuilder = $this->newConditionBuilderForComputableConcept();
+
+		$instance = new ConceptDescriptionInterpreter(
+			$this->store,
+			$conditionBuilder,
+			$this->circularReferenceGuard,
+			new ConceptExpansionGuard( $maxExpansions )
+		);
+
+		$instance->setQueryParser( $this->queryParser );
+
+		// Each built concept recurses into a fresh concept up to the harness
+		// limit, so nothing but the budget bounds the expansion.
+		$conditionBuilder->method( 'buildFromDescription' )
+			->willReturnCallback( function () use ( $instance, &$expansions, $harnessDepthLimit ) {
+				$expansions++;
+
+				if ( $expansions < $harnessDepthLimit ) {
+					$instance->interpretDescription( $this->newConceptDescription( 'Nested' . $expansions ) );
+				}
+
+				return -1;
+			} );
+
+		$instance->interpretDescription( $this->newConceptDescription( 'Top' ) );
+
+		$this->assertSame( $maxExpansions, $expansions );
+	}
+
+	public function testInterpretDescriptionReleasesBudgetBetweenTopLevelConcepts() {
+		// Budget of 1 with no nested expansion: each top-level concept must still
+		// expand. If release() were not called, the first build would never
+		// return the budget and the second concept would be wrongly rejected.
+		$expansions = 0;
+
+		$conditionBuilder = $this->newConditionBuilderForComputableConcept();
+
+		$conditionBuilder->method( 'buildFromDescription' )
+			->willReturnCallback( static function () use ( &$expansions ) {
+				$expansions++;
+
+				return -1;
+			} );
+
+		$instance = new ConceptDescriptionInterpreter(
+			$this->store,
+			$conditionBuilder,
+			$this->circularReferenceGuard,
+			new ConceptExpansionGuard( 1 )
+		);
+
+		$instance->setQueryParser( $this->queryParser );
+
+		$instance->interpretDescription( $this->newConceptDescription( 'First' ) );
+		$instance->interpretDescription( $this->newConceptDescription( 'Second' ) );
+
+		$this->assertSame( 2, $expansions );
+	}
+
+	private function newConditionBuilderForComputableConcept() {
+		$this->circularReferenceGuard->method( 'isCircular' )->willReturn( false );
+
+		$objectIds = $this->getMockBuilder( stdClass::class )
+			->setMethods( [ 'getSMWPageID' ] )
+			->getMock();
+
+		$objectIds->method( 'getSMWPageID' )->willReturn( 42 );
+
+		$this->store->method( 'getObjectIds' )->willReturn( $objectIds );
+
+		$concept = new stdClass;
+		$concept->concept_txt = '[[Category:Foo]]';
+		$concept->concept_size = 1;
+		$concept->concept_features = 1;
+		$concept->concept_depth = 1;
+		$concept->cache_date = false;
+
+		$connection = $this->getMockBuilder( Database::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$connection->method( 'addQuotes' )->willReturnArgument( 0 );
+		$connection->method( 'newSelectQueryBuilder' )
+			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder( [ $concept ] ) );
+
+		$this->store->method( 'getConnection' )->willReturn( $connection );
+
+		return $this->getMockBuilder( ConditionBuilder::class )
+			->disableOriginalConstructor()
+			->getMock();
+	}
+
+	private function newConceptDescription( string $name ) {
+		return $this->descriptionFactory->newConceptDescription(
+			$this->dataItemFactory->newDIWikiPage( $name, SMW_NS_CONCEPT )
 		);
 	}
 
