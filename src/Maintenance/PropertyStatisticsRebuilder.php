@@ -7,7 +7,6 @@ use Onoi\MessageReporter\MessageReporterFactory;
 use SMW\SQLStore\PropertyStatisticsStore;
 use SMW\SQLStore\PropertyTableDefinition;
 use SMW\SQLStore\SQLStore;
-use SMW\Store;
 use SMW\Utils\CliMsgFormatter;
 use SMW\Utils\PeriodicStatsFlusher;
 use stdClass;
@@ -33,7 +32,7 @@ class PropertyStatisticsRebuilder {
 	 * @since 1.9
 	 */
 	public function __construct(
-		private readonly Store $store,
+		private readonly SQLStore $store,
 		private readonly PropertyStatisticsStore $propertyStatisticsStore,
 	) {
 		$this->messageReporter = MessageReporterFactory::getInstance()->newNullMessageReporter();

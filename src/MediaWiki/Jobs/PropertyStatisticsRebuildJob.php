@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Jobs;
 use MediaWiki\Title\Title;
 use SMW\MediaWiki\Job;
 use SMW\Services\ServicesFactory as ApplicationFactory;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
 /**
@@ -50,13 +51,15 @@ class PropertyStatisticsRebuildJob extends Job {
 	}
 
 	public function rebuild(): void {
-		$maintenanceFactory = ApplicationFactory::getInstance()->newMaintenanceFactory();
+		$applicationFactory = ApplicationFactory::getInstance();
 
-		// The property statistics table and its update are bound to the
-		// SQLStore. The injected Store is the default Store; production
-		// always wires SQLStore here, and tests inject a SQLStore mock.
-		$propertyStatisticsRebuilder = $maintenanceFactory->newPropertyStatisticsRebuilder(
-			$this->store
+		// The default store may wrap the SQLStore rather than be one, as the SPARQLStore does
+		$store = $this->store instanceof SQLStore
+			? $this->store
+			: $applicationFactory->getStore( SQLStore::class );
+
+		$propertyStatisticsRebuilder = $applicationFactory->newMaintenanceFactory()->newPropertyStatisticsRebuilder(
+			$store
 		);
 
 		$propertyStatisticsRebuilder->rebuild();

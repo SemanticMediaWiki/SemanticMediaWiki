@@ -8,6 +8,7 @@ use Onoi\MessageReporter\MessageReporterFactory;
 use SMW\Localizer\LocalMessageProvider;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\PropertyStatisticsStore;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
 /**
@@ -88,12 +89,12 @@ class MaintenanceFactory {
 	/**
 	 * @since 2.2
 	 *
-	 * @param Store $store
+	 * @param SQLStore $store
 	 * @param callable|null $reporterCallback
 	 *
 	 * @return PropertyStatisticsRebuilder
 	 */
-	public function newPropertyStatisticsRebuilder( Store $store, $reporterCallback = null ): PropertyStatisticsRebuilder {
+	public function newPropertyStatisticsRebuilder( SQLStore $store, $reporterCallback = null ): PropertyStatisticsRebuilder {
 		$propertyStatisticsStore = new PropertyStatisticsStore(
 			$store->getConnection( 'mw.db' )
 		);

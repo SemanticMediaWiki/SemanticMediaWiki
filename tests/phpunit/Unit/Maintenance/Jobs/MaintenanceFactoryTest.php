@@ -12,6 +12,8 @@ use SMW\Maintenance\MaintenanceFactory;
 use SMW\Maintenance\MaintenanceHelper;
 use SMW\Maintenance\MaintenanceLogger;
 use SMW\Maintenance\PropertyStatisticsRebuilder;
+use SMW\MediaWiki\Connection\Database;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
 /**
@@ -79,11 +81,14 @@ class MaintenanceFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyStatisticsRebuilder() {
+		$store = $this->createMock( SQLStore::class );
+		$store->method( 'getConnection' )->willReturn( $this->createMock( Database::class ) );
+
 		$instance = new MaintenanceFactory();
 
 		$this->assertInstanceOf(
 			PropertyStatisticsRebuilder::class,
-			$instance->newPropertyStatisticsRebuilder( $this->store )
+			$instance->newPropertyStatisticsRebuilder( $store )
 		);
 	}
 
