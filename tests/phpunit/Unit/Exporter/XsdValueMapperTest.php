@@ -103,6 +103,41 @@ class XsdValueMapperTest extends TestCase {
 			'dateTime'
 		];
 
+		# 7 1 BC is year 0000 in XML Schema 1.1, as in ISO 8601
+		$provider[] = [
+			new Time( 1, '-1' ),
+			'0000',
+			'gYear'
+		];
+
+		# 8
+		$provider[] = [
+			new Time( 1, '-2' ),
+			'-0001',
+			'gYear'
+		];
+
+		# 9
+		$provider[] = [
+			new Time( 1, '-300', '12', '28' ),
+			'-0299-12-28Z',
+			'date'
+		];
+
+		# 10
+		$provider[] = [
+			new Time( 1, '-20000' ),
+			'-19999',
+			'gYear'
+		];
+
+		# 11
+		$provider[] = [
+			new Time( 1, '12000' ),
+			'12000',
+			'gYear'
+		];
+
 		return $provider;
 	}
 

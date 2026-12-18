@@ -4,6 +4,7 @@ namespace SMW\DataValues\ValueParsers;
 
 use SMW\DataValues\Time\Components;
 use SMW\DataValues\Time\Era;
+use SMW\DataValues\Time\MonthNames;
 use SMW\DataValues\Time\TimeStringParser;
 use SMW\DataValues\Time\Timezone;
 use SMW\Localizer\Localizer;
@@ -48,6 +49,12 @@ class TimeValueParser implements ValueParser {
 	private array $errors = [];
 	private string $userValue = '';
 	private string $languageCode = 'en';
+
+	/**
+	 * Whether the single-word month names of the wiki's content language and
+	 * ICU's are read besides those of the page language
+	 */
+	private bool $readsAllMonthNames = false;
 
 	/**
 	 * @since 3.0
@@ -145,16 +152,33 @@ class TimeValueParser implements ValueParser {
 	/**
 	 * Pre-process the input string, tokenize, classify, and assemble into
 	 * a Components result.
+	 *
+	 * Single-word month names of the wiki's content language and ICU's are read
+	 * only where the page language's names leave the date without a month, so
+	 * that they take no other word, such as a weekday, for a month.
 	 */
 	private function parseDateString( string $string ): Components|false {
 		$string = $this->replaceEraNames( $string );
 
-		// Month names of several tokens, such as "de gener", are read first, so
-		// that none of their words is taken for another kind of token
-		$string = Localizer::getInstance()->getMonthNames( $this->languageCode )->replacePhrases(
-			$string,
-			static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' '
-		);
+		$this->readsAllMonthNames = false;
+		$date = $this->readDate( $string );
+
+		if ( !$this->hasMonth( $date[0] ) ) {
+			$this->readsAllMonthNames = true;
+			$date = $this->readDate( $string );
+		}
+
+		[ $tokens, $timezoneoffset, $timezone, $eraYear ] = $date;
+
+		return $this->assembleComponents( $tokens, $this->userValue, $timezoneoffset, $timezone, $eraYear );
+	}
+
+	/**
+	 * @return array{array<array{type: string, value: string}>, int|float|false, string|false, array{era: Era, name: string, year: int}|null}
+	 *  the classified tokens, the time zone offset and time zone, and the year of an era
+	 */
+	private function readDate( string $string ): array {
+		$string = $this->replaceMonthPhrases( $string );
 
 		$timezoneoffset = false;
 		$timezone = false;
@@ -178,25 +202,84 @@ class TimeValueParser implements ValueParser {
 
 		[ $classifiedTokens, $eraYear ] = $this->readWordsBeforeYears( $this->classifyTokens( self::tokenize( $string ) ) );
 
-		return $this->assembleComponents( $classifiedTokens, $this->userValue, $timezoneoffset, $timezone, $eraYear );
+		return [ $classifiedTokens, $timezoneoffset, $timezone, $eraYear ];
+	}
+
+	/**
+	 * Whether the date has a month name, or its day, month and year in numbers
+	 *
+	 * @param array<array{type: string, value: string}> $tokens
+	 */
+	private function hasMonth( array $tokens ): bool {
+		if ( in_array( self::TYPE_MONTH, array_column( $tokens, 'type' ), true ) ) {
+			return true;
+		}
+
+		[ $datecomponents ] = $this->buildDateComponents( $tokens );
+
+		return count( array_filter( $datecomponents, 'is_numeric' ) ) >= 3;
 	}
 
 	/**
 	 * Reads names of BC and AD, such as "v. Chr." or 紀元前, as a whole, before any
-	 * of their words is taken for another kind of token. Captions write them in
-	 * the wiki's content language, which is read on pages in other languages too.
+	 * of their words is taken for another kind of token
 	 */
 	private function replaceEraNames( string $string ): string {
-		$localizer = Localizer::getInstance();
-
-		foreach ( [ $this->languageCode, $localizer->getContentLanguage()->getCode() ] as $languageCode ) {
-			$string = $localizer->getEraNames( $languageCode )->replaceGregorianNames(
+		foreach ( $this->getLanguageCodes() as $languageCode ) {
+			$string = Localizer::getInstance()->getEraNames( $languageCode )->replaceGregorianNames(
 				$string,
 				static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? self::ERA_NEGATIVE[0] : self::ERA_POSITIVE[0] ) . ' '
 			);
 		}
 
 		return $string;
+	}
+
+	/**
+	 * Reads month names of several tokens, such as "de gener", before any of
+	 * their words is taken for another kind of token. These are read in every
+	 * date: a weekday or another word is no name of several words.
+	 */
+	private function replaceMonthPhrases( string $string ): string {
+		$replacement = static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' ';
+		$allMonthNames = array_map( Localizer::getInstance()->getMonthNames( ... ), $this->getLanguageCodes() );
+
+		foreach ( $allMonthNames as $monthNames ) {
+			$string = $monthNames->replacePhrases( $string, $replacement );
+		}
+
+		foreach ( $allMonthNames as $monthNames ) {
+			$string = $monthNames->replaceIcuPhrases( $string, $replacement );
+		}
+
+		return $string;
+	}
+
+	/**
+	 * @return MonthNames[] those whose single-word names the parser reads: the
+	 *  page language's, and the content language's where it reads all month names
+	 */
+	private function getMonthNames(): array {
+		$languageCodes = $this->readsAllMonthNames ? $this->getLanguageCodes() : [ $this->languageCode ];
+
+		return array_map( Localizer::getInstance()->getMonthNames( ... ), $languageCodes );
+	}
+
+	/**
+	 * @return MonthNames[] those whose single-word ICU names the parser reads
+	 */
+	private function getIcuMonthNames(): array {
+		return $this->readsAllMonthNames ? $this->getMonthNames() : [];
+	}
+
+	/**
+	 * The page language, whose names take precedence, and the wiki's content
+	 * language, in which captions write months and eras
+	 *
+	 * @return string[]
+	 */
+	private function getLanguageCodes(): array {
+		return array_unique( [ $this->languageCode, Localizer::getInstance()->getContentLanguage()->getCode() ] );
 	}
 
 	/**
@@ -706,9 +789,7 @@ class TimeValueParser implements ValueParser {
 	 * Check if the string refers to a month name or abbreviation.
 	 */
 	private function parseMonthString( string $string, string &$monthname ): bool {
-		$monthNumber = Localizer::getInstance()->getMonthNames(
-			$this->languageCode
-		)->findMonthNumber( $string );
+		$monthNumber = $this->findMonthNumber( $string );
 
 		if ( $monthNumber === false ) {
 			return false;
@@ -716,6 +797,29 @@ class TimeValueParser implements ValueParser {
 
 		$monthname = Components::$monthsShort[$monthNumber - 1];
 		return true;
+	}
+
+	/**
+	 * The names MediaWiki and SMW give the months take precedence over ICU's
+	 */
+	private function findMonthNumber( string $word ): int|false {
+		foreach ( $this->getMonthNames() as $monthNames ) {
+			$number = $monthNames->findMonthNumber( $word );
+
+			if ( $number !== false ) {
+				return $number;
+			}
+		}
+
+		foreach ( $this->getIcuMonthNames() as $monthNames ) {
+			$number = $monthNames->findIcuMonthNumber( $word );
+
+			if ( $number !== false ) {
+				return $number;
+			}
+		}
+
+		return false;
 	}
 
 }

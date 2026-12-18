@@ -127,7 +127,7 @@
 						"_MDAT"
 					],
 					"propertyValues": [
-						"--100000-01-01"
+						"-99999-01-01"
 					]
 				}
 			},
@@ -143,7 +143,7 @@
 			"subject": "Example/P0414/2a",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-1000010000000\">--100000-01-01</td>",
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-1000010000000\">-99999-01-01</td>",
 					"<td class=\"JD smwtype&#95;dat\" data-sort-value=\"-1000010000000\">-34802824.5</td>"
 				]
 			}
@@ -234,7 +234,7 @@
 						"_MDAT"
 					],
 					"propertyValues": [
-						"--100000-01-01"
+						"-99999-01-01"
 					]
 				}
 			},
@@ -250,7 +250,7 @@
 			"subject": "Example/P0414/5a",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-1000010000000\">--100000-01-01</td>",
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"-1000010000000\">-99999-01-01</td>",
 					"<td class=\"JD smwtype&#95;dat\" data-sort-value=\"-1000010000000\">-34802824.5</td>"
 				]
 			}

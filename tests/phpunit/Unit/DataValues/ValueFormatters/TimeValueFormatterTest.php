@@ -196,10 +196,14 @@ class TimeValueFormatterTest extends TestCase {
 		$this->assertStringContainsString( '2000-02-23', $output );
 	}
 
-	public function testTimeElementIsOmittedForBceDates() {
+	/**
+	 * @testWith ["300 BC"]
+	 *           ["1 BC"]
+	 */
+	public function testTimeElementIsOmittedForBceDates( string $userValue ) {
 		$timeValue = new TimeValue( '_dat' );
 		$timeValue->setDataValueServiceFactory( $this->dataValueServiceFactory );
-		$timeValue->setUserValue( '300 BC' );
+		$timeValue->setUserValue( $userValue );
 
 		$instance = new TimeValueFormatter( $timeValue );
 
@@ -215,6 +219,19 @@ class TimeValueFormatterTest extends TestCase {
 		);
 	}
 
+	public function testTimeElementOfAYearAfter9999HasNoSign() {
+		$timeValue = new TimeValue( '_dat' );
+		$timeValue->setDataValueServiceFactory( $this->dataValueServiceFactory );
+		$timeValue->setUserValue( '12000' );
+
+		$instance = new TimeValueFormatter( $timeValue );
+
+		$this->assertStringContainsString(
+			'<time datetime="12000">',
+			$instance->format( TimeValueFormatter::HTML_SHORT )
+		);
+	}
+
 	/**
 	 * @testdox getISO8601Date($mindefault): $userValue -> $expected
 	 * @testWith [true, "2000", "2000-01-01"]
@@ -224,6 +241,13 @@ class TimeValueFormatterTest extends TestCase {
 	 *           [false, "2000-02-23 12:02", "2000-02-23T12:02:00"]
 	 *           [false, "2000-02", "2000-02-29"]
 	 *           [false, "1900-02", "1900-02-28"]
+	 *           [true, "1 BC", "0000-01-01"]
+	 *           [true, "2 BC", "-0001-01-01"]
+	 *           [true, "5 November 7 BC", "-0006-11-03"]
+	 *           [false, "20000 BC", "-19999-12-31"]
+	 *           [true, "12000", "+12000-01-01"]
+	 *           [true, "100", "0100-01-01"]
+	 *           [true, "March 100", "0100-03-01"]
 	 */
 	public function testGetISO8601Date( $mindefault, $userValue, $expected ) {
 		$timeValue = new TimeValue( '_dat' );
@@ -244,6 +268,9 @@ class TimeValueFormatterTest extends TestCase {
 	 *           ["2000-02-23", "2000-02-23"]
 	 *           ["2000-02", "2000-02"]
 	 *           ["2000", "2000"]
+	 *           ["300 BC", "-0299"]
+	 *           ["12000", "+12000"]
+	 *           ["100", "0100"]
 	 */
 	public function testPartialGetISO8601Date( $userValue, $expected ) {
 		$timeValue = new TimeValue( '_dat' );
@@ -361,6 +388,22 @@ class TimeValueFormatterTest extends TestCase {
 			'28 (february) 2015',
 			$instance->getMediaWikiDate()
 		);
+	}
+
+	/**
+	 * @testWith ["300 BC", "-0299"]
+	 *           ["28 December 301 BC Gr", "-0300-12-28"]
+	 *           ["12000", "+12000"]
+	 */
+	public function testMediaWikiDateOfAYearMediaWikiCannotShowIsPartialISO8601Date( string $userValue, string $expected ) {
+		$timeValue = new TimeValue( '_dat' );
+		$timeValue->setDataValueServiceFactory( $this->dataValueServiceFactory );
+		$timeValue->setUserValue( $userValue );
+		$timeValue->setOption( 'user.language', 'en' );
+
+		$instance = new TimeValueFormatter( $timeValue );
+
+		$this->assertSame( $expected, $instance->getMediaWikiDate() );
 	}
 
 	public function testLOCLOutputFormat() {

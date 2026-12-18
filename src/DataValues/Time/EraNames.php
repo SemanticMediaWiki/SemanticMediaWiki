@@ -2,13 +2,9 @@
 
 namespace SMW\DataValues\Time;
 
-use Error;
 use IntlCalendar;
-use IntlDateFormatter;
 use IntlDatePatternGenerator;
-use Locale;
 use MediaWiki\Language\Language;
-use MediaWiki\Language\LanguageCode;
 use ResourceBundle;
 use SMW\DataValues\ValueParsers\TimeValueParser;
 use SMW\Utils\CharArmor;
@@ -248,16 +244,6 @@ class EraNames {
 	}
 
 	/**
-	 * ICU takes the names of its default locale for a language it has no data for
-	 */
-	private static function hasNamesFor( string $locale ): bool {
-		$calendar = IntlCalendar::createInstance( 'UTC', $locale );
-
-		return $calendar !== null
-			&& Locale::getPrimaryLanguage( $calendar->getLocale( Locale::ACTUAL_LOCALE ) ) === Locale::getPrimaryLanguage( $locale );
-	}
-
-	/**
 	 * Where ICU puts the era in a year of $locale, as in "y G" or "Gy年"
 	 *
 	 * @return array{beforeYear: bool, space: string}
@@ -277,15 +263,10 @@ class EraNames {
 	}
 
 	/**
-	 * @return string[] the language and those it falls back to that ICU has names for
+	 * @return string[]
 	 */
 	private function getLocales(): array {
-		$locales = array_map(
-			LanguageCode::bcp47( ... ),
-			array_merge( [ $this->language->getCode() ], $this->language->getFallbackLanguages() )
-		);
-
-		return array_values( array_filter( $locales, self::hasNamesFor( ... ) ) );
+		return IcuLocales::ofLanguage( $this->language );
 	}
 
 	/**
@@ -293,7 +274,7 @@ class EraNames {
 	 */
 	private static function formatEras( string $locale, string $calendarName, string $pattern ): array {
 		$calendar = IntlCalendar::createInstance( 'UTC', "$locale@calendar=$calendarName" );
-		$formatter = $calendar === null ? null : self::newFormatter( "$locale@calendar=$calendarName", $calendar, $pattern );
+		$formatter = $calendar === null ? null : IcuLocales::newFormatter( "$locale@calendar=$calendarName", $calendar, $pattern );
 
 		if ( $formatter === null ) {
 			return [];
@@ -308,22 +289,6 @@ class EraNames {
 		}
 
 		return $names;
-	}
-
-	/**
-	 * ICU constructs no formatter for some locales, such as cdo, without reporting
-	 * an error: using it then throws.
-	 */
-	private static function newFormatter( string $locale, IntlCalendar $calendar, string $pattern ): ?IntlDateFormatter {
-		$formatter = IntlDateFormatter::create( $locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', $calendar, $pattern );
-
-		try {
-			$formatter?->format( 0 );
-		} catch ( Error ) {
-			return null;
-		}
-
-		return $formatter;
 	}
 
 	/**

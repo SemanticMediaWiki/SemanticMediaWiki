@@ -139,9 +139,9 @@ class TimeDataTypeTest extends SMWIntegrationTestCase {
 			'valueFormatter' => $this->setISO8601DateValueFormatter(),
 			'property'       => Property::newFromUserLabel( 'Has calendar date' ),
 			'propertyValues' => [
-				'--301-12-28', // 1 January 300 BC
-				'--2147483647-01-01', // 2147483647 BC
-				'--14000000000-01-01',
+				'-0300-12-28', // 1 January 300 BC
+				'-2147483646-01-01', // 2147483647 BC
+				'-13999999999-01-01',
 				'2000-02-24',
 				'1492-02-11'
 			]

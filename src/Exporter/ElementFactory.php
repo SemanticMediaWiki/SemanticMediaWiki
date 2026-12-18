@@ -132,18 +132,35 @@ class ElementFactory {
 	/**
 	 * @since 3.1
 	 *
-	 * @param DataItem $dataItem
+	 * @param Time $dataItem
 	 *
 	 * @return ExpLiteral
 	 */
 	public function newFromTime( DataItem $dataItem ): ExpLiteral {
-		$dataItem = $dataItem->getForCalendarModel( Time::CM_GREGORIAN );
+		$dataItem = $this->getGregorianTime( $dataItem );
 
 		[ $type, $value ] = XsdValueMapper::map(
 			$dataItem
 		);
 
 		return new ExpLiteral( $value, $type, '', $dataItem );
+	}
+
+	/**
+	 * A Julian date without a day keeps its year and month, which converting
+	 * their first day would change before AD 200, as the year 100 begins on
+	 * 30 December 99 in the Gregorian calendar.
+	 */
+	private function getGregorianTime( Time $dataItem ): Time {
+		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {
+			return $dataItem->getForCalendarModel( Time::CM_GREGORIAN );
+		}
+
+		return new Time(
+			Time::CM_GREGORIAN,
+			$dataItem->getYear(),
+			$dataItem->getPrecision() >= Time::PREC_YM ? $dataItem->getMonth() : false
+		);
 	}
 
 	/**

@@ -67,11 +67,9 @@ class XsdValueMapper {
 	}
 
 	private static function mapGregorianCalendarModelTime( Time $dataItem ): array {
-		if ( $dataItem->getYear() > 0 ) {
-			$xsdvalue = str_pad( (string)$dataItem->getYear(), 4, "0", STR_PAD_LEFT );
-		} else {
-			$xsdvalue = '-' . str_pad( (string)( 1 - $dataItem->getYear() ), 4, "0", STR_PAD_LEFT );
-		}
+		// XML Schema 1.1, which RDF 1.1 uses, counts 1 BC as year 0000, as ISO 8601 does
+		$year = $dataItem->getYear() < 0 ? $dataItem->getYear() + 1 : $dataItem->getYear();
+		$xsdvalue = ( $year < 0 ? '-' : '' ) . str_pad( (string)abs( $year ), 4, "0", STR_PAD_LEFT );
 
 		$xsdtype = 'http://www.w3.org/2001/XMLSchema#gYear';
 

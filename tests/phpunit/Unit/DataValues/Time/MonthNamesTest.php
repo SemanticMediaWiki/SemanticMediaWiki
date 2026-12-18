@@ -36,6 +36,10 @@ class MonthNamesTest extends TestCase {
 
 	private string $dayMonthYearFormat = 'j. F Y';
 
+	private string $languageCode = 'sk';
+
+	private array $fallbackLanguages = [];
+
 	/**
 	 * The `date.months` of SMW's language file
 	 */
@@ -202,6 +206,39 @@ class MonthNamesTest extends TestCase {
 		$this->assertSame( 'March', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
 	}
 
+	/**
+	 * @testWith ["ноября"]
+	 *           ["ноябрь"]
+	 *           ["нояб"]
+	 */
+	public function testFindsMonthByIcuName( string $name ): void {
+		$this->languageCode = 'ru';
+
+		$this->assertSame( 11, $this->newMonthNames()->findIcuMonthNumber( $name ) );
+	}
+
+	public function testFindsMonthByIcuNameOfALanguageTheLanguageFallsBackTo(): void {
+		$this->languageCode = 'qqx';
+		$this->fallbackLanguages = [ 'ru' ];
+
+		$this->assertSame( 11, $this->newMonthNames()->findIcuMonthNumber( 'ноября' ) );
+	}
+
+	public function testMediaWikiNameIsNoIcuName(): void {
+		$this->languageCode = 'ru';
+
+		$this->assertFalse( $this->newMonthNames()->findIcuMonthNumber( 'marec' ) );
+	}
+
+	public function testReplacesIcuPhrase(): void {
+		$this->languageCode = 'ca';
+
+		$this->assertSame(
+			'5 <11> 2020',
+			$this->newMonthNames()->replaceIcuPhrases( '5 de novembre 2020', static fn ( int $number ): string => "<$number>" )
+		);
+	}
+
 	private function newNumberedMonths( string $marker ): array {
 		$months = [];
 
@@ -222,7 +259,8 @@ class MonthNamesTest extends TestCase {
 
 	private function newLanguage(): Language {
 		$language = $this->createStub( Language::class );
-		$language->method( 'getCode' )->willReturn( 'sk' );
+		$language->method( 'getCode' )->willReturnCallback( fn () => $this->languageCode );
+		$language->method( 'getFallbackLanguages' )->willReturnCallback( fn () => $this->fallbackLanguages );
 		$language->method( 'getMonthName' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][0] );
 		$language->method( 'getMonthNameGen' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][1] );
 		$language->method( 'getMonthAbbreviation' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][2] );

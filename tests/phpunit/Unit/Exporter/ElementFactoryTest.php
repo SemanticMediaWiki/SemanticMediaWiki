@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\GeoCoord;
+use SMW\DataItems\Time;
 use SMW\DataModel\ContainerSemanticData;
 use SMW\Exporter\Element;
 use SMW\Exporter\ElementFactory;
@@ -55,6 +56,28 @@ class ElementFactoryTest extends TestCase {
 
 		$this->expectException( 'RuntimeException' );
 		$instance->newFromDataItem( $dataItemFactory->newDIBlob( 'foo' ) );
+	}
+
+	public function testJulianDateIsGregorianDate(): void {
+		$instance = new ElementFactory();
+
+		$this->assertSame(
+			'-0006-11-03Z',
+			$instance->newFromDataItem( new Time( Time::CM_JULIAN, -7, 11, 5 ) )->getLexicalForm()
+		);
+	}
+
+	/**
+	 * @testWith [100, false, "0100"]
+	 *           [100, 3, "0100-03"]
+	 */
+	public function testJulianYearOrMonthKeepsItsNumber( int $year, int|false $month, string $expected ): void {
+		$instance = new ElementFactory();
+
+		$this->assertSame(
+			$expected,
+			$instance->newFromDataItem( new Time( Time::CM_JULIAN, $year, $month ) )->getLexicalForm()
+		);
 	}
 
 	public function supportedDataItemProvider() {
