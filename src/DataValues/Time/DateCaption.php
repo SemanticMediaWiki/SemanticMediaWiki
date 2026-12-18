@@ -5,7 +5,7 @@ namespace SMW\DataValues\Time;
 use SMW\DataItems\Time;
 
 /**
- * The date of a caption in the content language, without its time
+ * The date of a caption in the wiki language, without its time
  *
  * @license GPL-2.0-or-later
  * @since 7.4.2
@@ -13,13 +13,13 @@ use SMW\DataItems\Time;
 class DateCaption {
 
 	public function __construct(
-		private readonly MonthNames $monthNames,
+		private readonly MonthCaption $monthCaption,
 		private readonly EraCaption $eraCaption,
 	) {
 	}
 
 	public function format( Time $dataItem ): string {
-		$markers = $this->monthNames->getDateMarkers();
+		$markers = $this->monthCaption->getDateMarkers();
 
 		if ( $markers === null ) {
 			return $this->formatDayFirst( $dataItem );
@@ -32,9 +32,9 @@ class DateCaption {
 		$result = $this->eraCaption->addTo( $this->formatYear( $dataItem ), $dataItem );
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {
-			$result = $dataItem->getDay() . " " . $this->monthNames->getMonthNameAfterDay( $dataItem->getMonth() ) . " " . $result;
+			$result = $dataItem->getDay() . " " . $this->monthCaption->getMonthNameAfterDay( $dataItem->getMonth() ) . " " . $result;
 		} elseif ( $dataItem->getPrecision() >= Time::PREC_YM ) {
-			$result = $this->monthNames->getMonthName( $dataItem->getMonth() ) . " " . $result;
+			$result = $this->monthCaption->getMonthName( $dataItem->getMonth() ) . " " . $result;
 		}
 
 		return $result;
@@ -47,7 +47,7 @@ class DateCaption {
 		$parts = [ $this->eraCaption->addBefore( $this->formatYear( $dataItem ) . $markers['year'], $dataItem ) ];
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YM ) {
-			$parts[] = $this->monthNames->getMonthName( $dataItem->getMonth() );
+			$parts[] = $this->monthCaption->getMonthName( $dataItem->getMonth() );
 		}
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {

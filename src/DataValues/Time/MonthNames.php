@@ -4,10 +4,10 @@ namespace SMW\DataValues\Time;
 
 use IntlDateFormatter;
 use MediaWiki\Language\Language;
-use SMW\Localizer\LocalLanguage\LocalLanguage;
 
 /**
- * The month names of a content language, for reading dates and writing their captions.
+ * The month names of a language: those the date parser reads, and those that
+ * captions write
  *
  * @license GPL-2.0-or-later
  * @since 7.4.2
@@ -35,6 +35,11 @@ class MonthNames {
 	private const ICU_PATTERNS = [ 'MMMM', 'MMM', 'LLLL', 'LLL' ];
 
 	/**
+	 * @var array<string,int>|null by lowercase label
+	 */
+	private ?array $labelNumbers = null;
+
+	/**
 	 * @var array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}|null
 	 */
 	private ?array $mediaWikiNames = null;
@@ -44,19 +49,18 @@ class MonthNames {
 	 */
 	private ?array $icuNames = null;
 
-	/**
-	 * @var array<string,string[]|null> by Language method
-	 */
-	private array $readableNames = [];
+	private ?MonthCaption $monthCaption = null;
 
 	/**
-	 * @var array{year: string, day: string, space: string}|false|null false until found
+	 * @param Language $language
+	 * @param string[][] $labels the labels of each month from January in SMW's
+	 *  language file for the language
+	 * @param string[][] $canonicalLabels the same in SMW's English language file
 	 */
-	private array|false|null $dateMarkers = false;
-
 	public function __construct(
 		private readonly Language $language,
-		private readonly LocalLanguage $localLanguage,
+		private readonly array $labels,
+		private readonly array $canonicalLabels,
 	) {
 	}
 
@@ -64,24 +68,46 @@ class MonthNames {
 	 * Labels from SMW's language file and the English names take precedence over
 	 * MediaWiki's names, which give some of them another month.
 	 */
-	public function findMonthNumber( string $label ): int|false {
-		$number = $this->getLocalLanguage()->findMonthNumberByLabel( $label );
+	public function findMonthNumber( string $name ): int|false {
+		$number = $this->getLabelNumbers()[mb_strtolower( $name )] ?? false;
 
 		if ( $number !== false ) {
-			return (int)$number;
+			return $number;
 		}
 
-		$index = array_search( $label, Components::$months, true );
+		$index = array_search( $name, Components::$months, true );
 
 		if ( $index === false ) {
-			$index = array_search( $label, Components::$monthsShort, true );
+			$index = array_search( $name, Components::$monthsShort, true );
 		}
 
 		if ( $index !== false ) {
 			return $index + 1;
 		}
 
-		return $this->getMediaWikiNames()['numbers'][self::normalize( $label )] ?? false;
+		return $this->getMediaWikiNames()['numbers'][self::normalize( $name )] ?? false;
+	}
+
+	/**
+	 * The language's labels take precedence over the canonical ones, and the
+	 * first month that has a label over later ones.
+	 *
+	 * @return array<string,int>
+	 */
+	private function getLabelNumbers(): array {
+		if ( $this->labelNumbers === null ) {
+			$this->labelNumbers = [];
+
+			foreach ( [ $this->labels, $this->canonicalLabels ] as $labels ) {
+				foreach ( $labels as $index => $variants ) {
+					foreach ( $variants as $variant ) {
+						$this->labelNumbers[mb_strtolower( $variant )] ??= $index + 1;
+					}
+				}
+			}
+		}
+
+		return $this->labelNumbers;
 	}
 
 	/**
@@ -102,39 +128,14 @@ class MonthNames {
 	}
 
 	/**
-	 * ICU's names of the months in the language and the languages it falls back
-	 * to, which the date parser reads after the names findMonthNumber() reads
-	 *
-	 * @since 7.5.0
+	 * @return string[]
 	 */
-	public function findIcuMonthNumber( string $label ): int|false {
-		return $this->getIcuNames()['numbers'][self::normalize( $label )] ?? false;
-	}
-
-	/**
-	 * @return array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}
-	 */
-	private function getIcuNames(): array {
-		$this->icuNames ??= self::indexNames( array_map( self::findIcuForms( ... ), IcuLocales::ofLanguage( $this->language ) ) );
-
-		return $this->icuNames;
-	}
-
-	/**
-	 * @return array<int,string[]> by month number
-	 */
-	private static function findIcuForms( string $locale ): array {
-		$forms = [];
-
-		foreach ( self::ICU_PATTERNS as $pattern ) {
-			$formatter = IcuLocales::newFormatter( $locale, IntlDateFormatter::GREGORIAN, $pattern );
-
-			for ( $number = 1; $number <= 12 && $formatter !== null; $number++ ) {
-				$forms[$number][] = DateTokenizer::clean( (string)$formatter->format( gmmktime( 12, 0, 0, $number, 15, 2020 ) ) );
-			}
-		}
-
-		return $forms;
+	private function getMediaWikiForms( int $number ): array {
+		return array_map( DateTokenizer::clean( ... ), [
+			$this->language->getMonthName( $number ),
+			$this->language->getMonthNameGen( $number ),
+			$this->language->getMonthAbbreviation( $number ),
+		] );
 	}
 
 	/**
@@ -195,19 +196,44 @@ class MonthNames {
 		return count( DateTokenizer::tokenizeWithoutSpaces( $form ) ) > 1 && preg_match( '/\p{Nd}/u', $form ) !== 1;
 	}
 
-	private static function normalize( string $label ): string {
-		return mb_strtolower( preg_replace( '/\s+/u', ' ', trim( $label ) ) );
+	private static function normalize( string $name ): string {
+		return mb_strtolower( preg_replace( '/\s+/u', ' ', trim( $name ) ) );
 	}
 
 	/**
-	 * @return string[]
+	 * ICU's names of the months in the language and the languages it falls back
+	 * to, which the date parser reads after the names findMonthNumber() reads
+	 *
+	 * @since 7.5.0
 	 */
-	private function getMediaWikiForms( int $number ): array {
-		return array_map( DateTokenizer::clean( ... ), [
-			$this->language->getMonthName( $number ),
-			$this->language->getMonthNameGen( $number ),
-			$this->language->getMonthAbbreviation( $number ),
-		] );
+	public function findIcuMonthNumber( string $name ): int|false {
+		return $this->getIcuNames()['numbers'][self::normalize( $name )] ?? false;
+	}
+
+	/**
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}
+	 */
+	private function getIcuNames(): array {
+		$this->icuNames ??= self::indexNames( array_map( self::findIcuForms( ... ), IcuLocales::ofLanguage( $this->language ) ) );
+
+		return $this->icuNames;
+	}
+
+	/**
+	 * @return array<int,string[]> by month number
+	 */
+	private static function findIcuForms( string $locale ): array {
+		$forms = [];
+
+		foreach ( self::ICU_PATTERNS as $pattern ) {
+			$formatter = IcuLocales::newFormatter( $locale, IntlDateFormatter::GREGORIAN, $pattern );
+
+			for ( $number = 1; $number <= 12 && $formatter !== null; $number++ ) {
+				$forms[$number][] = DateTokenizer::clean( (string)$formatter->format( gmmktime( 12, 0, 0, $number, 15, 2020 ) ) );
+			}
+		}
+
+		return $forms;
 	}
 
 	/**
@@ -249,76 +275,32 @@ class MonthNames {
 	}
 
 	/**
-	 * The name for a date without a day, such as "March 2020"
-	 */
-	public function getMonthName( int $number ): string {
-		return $this->getReadableName( 'getMonthName', $number );
-	}
-
-	/**
-	 * The name for a date with a day, such as "1 March 2020": the genitive where
-	 * MediaWiki's day-month-year format uses it
-	 */
-	public function getMonthNameAfterDay( int $number ): string {
-		if ( str_contains( $this->language->getDateFormatString( 'date', 'dmy' ), 'xg' ) ) {
-			return $this->getReadableName( 'getMonthNameGen', $number );
-		}
-
-		return $this->getMonthName( $number );
-	}
-
-	/**
-	 * For month names that are numbers followed by a month marker, such as 11月,
-	 * the markers of year and day and the space between the parts of a date. The
-	 * day marker is the one MediaWiki's date format uses, where the parser reads it.
+	 * How captions write the months: MediaWiki's names, unless one of them would
+	 * not read back as its month, then the labels from SMW's language file, so
+	 * that captions do not mix languages. After a day, the genitive where
+	 * MediaWiki's day-month-year format uses it.
 	 *
-	 * @return array{year: string, day: string, space: string}|null null for month names that are words
+	 * @since 7.5.0
 	 */
-	public function getDateMarkers(): ?array {
-		if ( $this->dateMarkers === false ) {
-			$this->dateMarkers = $this->findDateMarkers();
+	public function getMonthCaption(): MonthCaption {
+		$this->monthCaption ??= $this->newMonthCaption();
+
+		return $this->monthCaption;
+	}
+
+	private function newMonthCaption(): MonthCaption {
+		$names = $this->findReadableNames( 'getMonthName' ) ?? $this->getLabelNames();
+		$namesAfterDay = $names;
+
+		if ( str_contains( $this->language->getDateFormatString( 'date', 'dmy' ), 'xg' ) ) {
+			$namesAfterDay = $this->findReadableNames( 'getMonthNameGen' ) ?? $this->getLabelNames();
 		}
 
-		return $this->dateMarkers;
+		return new MonthCaption( $names, $namesAfterDay, $this->findDateMarkers( $names ) );
 	}
 
 	/**
-	 * @return array{year: string, day: string, space: string}|null
-	 */
-	private function findDateMarkers(): ?array {
-		for ( $number = 1; $number <= 12; $number++ ) {
-			$name = DateTokenizer::clean( $this->getMonthName( $number ) );
-
-			if ( DateTokenizer::findNumberedMonth( $name ) === $number ) {
-				$markers = self::DATE_MARKERS[mb_substr( $name, -1 )] ?? null;
-
-				return $markers === null ? null : [ 'day' => $this->findMediaWikiDayMarker() ?? $markers['day'] ] + $markers;
-			}
-		}
-
-		return null;
-	}
-
-	private function findMediaWikiDayMarker(): ?string {
-		$format = $this->language->getDateFormatString( 'date', 'default' );
-
-		return preg_match( '/j([' . self::DAY_MARKERS . '])/u', $format, $match ) === 1 ? $match[1] : null;
-	}
-
-	/**
-	 * MediaWiki's names, unless one of them would not read back as its month: then
-	 * the labels from SMW's language file, so that captions do not mix languages
-	 */
-	private function getReadableName( string $method, int $number ): string {
-		if ( !array_key_exists( $method, $this->readableNames ) ) {
-			$this->readableNames[$method] = $this->findReadableNames( $method );
-		}
-
-		return $this->readableNames[$method][$number] ?? $this->getLocalLanguage()->getMonthLabelByNumber( $number );
-	}
-
-	/**
-	 * @return string[]|null
+	 * @return string[]|null by month number, or null where one of them does not read back
 	 */
 	private function findReadableNames( string $method ): ?array {
 		$names = [];
@@ -356,10 +338,45 @@ class MonthNames {
 	}
 
 	/**
-	 * LocalLanguage is shared and serves one language at a time
+	 * @return string[] the first label of each month, by month number
 	 */
-	private function getLocalLanguage(): LocalLanguage {
-		return $this->localLanguage->fetch( $this->language->getCode() );
+	private function getLabelNames(): array {
+		$names = [];
+
+		for ( $number = 1; $number <= 12; $number++ ) {
+			$names[$number] = $this->labels[$number - 1][0] ?? '';
+		}
+
+		return $names;
+	}
+
+	/**
+	 * For month names that are numbers followed by a month marker, such as 11月,
+	 * the markers of year and day and the space between the parts of a date. The
+	 * day marker is the one MediaWiki's date format uses, where the parser reads it.
+	 *
+	 * @param string[] $names by month number
+	 *
+	 * @return array{year: string, day: string, space: string}|null
+	 */
+	private function findDateMarkers( array $names ): ?array {
+		for ( $number = 1; $number <= 12; $number++ ) {
+			$name = DateTokenizer::clean( $names[$number] );
+
+			if ( DateTokenizer::findNumberedMonth( $name ) === $number ) {
+				$markers = self::DATE_MARKERS[mb_substr( $name, -1 )] ?? null;
+
+				return $markers === null ? null : [ 'day' => $this->findMediaWikiDayMarker() ?? $markers['day'] ] + $markers;
+			}
+		}
+
+		return null;
+	}
+
+	private function findMediaWikiDayMarker(): ?string {
+		$format = $this->language->getDateFormatString( 'date', 'default' );
+
+		return preg_match( '/j([' . self::DAY_MARKERS . '])/u', $format, $match ) === 1 ? $match[1] : null;
 	}
 
 }

@@ -375,6 +375,24 @@ class LocalLanguageTest extends TestCase {
 		$this->assertSame( 2, $instance->findMonthNumberByLabel( 'may' ) );
 	}
 
+	public function testMonthLabelsAreThoseOfTheLanguage() {
+		$instance = $this->newLocalLanguageWithMonths( [
+			'de' => [ [ 'Januar', 'Jan' ], [ 'Februar', 'Feb' ] ],
+			'en' => [ [ 'January', 'Jan' ], [ 'February', 'Feb' ] ]
+		] )->fetch( 'de' );
+
+		$this->assertSame( [ [ 'Januar', 'Jan' ], [ 'Februar', 'Feb' ] ], $instance->getMonthLabels() );
+	}
+
+	public function testCanonicalMonthLabelsAreThoseOfEnglish() {
+		$instance = $this->newLocalLanguageWithMonths( [
+			'de' => [ [ 'Januar', 'Jan' ], [ 'Februar', 'Feb' ] ],
+			'en' => [ [ 'January', 'Jan' ], [ 'February', 'Feb' ] ]
+		] )->fetch( 'de' );
+
+		$this->assertSame( [ [ 'January', 'Jan' ], [ 'February', 'Feb' ] ], $instance->getCanonicalMonthLabels() );
+	}
+
 	private function newLocalLanguageWithMonths( array $monthsByLanguage ): LocalLanguage {
 		$languageContents = $this->createStub( LanguageContents::class );
 		$languageContents->method( 'getCanonicalFallbackLanguageCode' )->willReturn( 'en' );

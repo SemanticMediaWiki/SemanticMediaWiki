@@ -271,7 +271,15 @@ class Localizer {
 	public function getMonthNames( string $languageCode ): MonthNames {
 		$language = $this->getLanguage( $languageCode );
 
-		$this->monthNames[$language->getCode()] ??= new MonthNames( $language, LocalLanguage::getInstance() );
+		if ( !isset( $this->monthNames[$language->getCode()] ) ) {
+			$localLanguage = LocalLanguage::getInstance()->fetch( $language->getCode() );
+
+			$this->monthNames[$language->getCode()] = new MonthNames(
+				$language,
+				$localLanguage->getMonthLabels(),
+				$localLanguage->getCanonicalMonthLabels()
+			);
+		}
 
 		return $this->monthNames[$language->getCode()];
 	}
