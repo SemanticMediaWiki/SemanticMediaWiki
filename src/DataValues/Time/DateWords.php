@@ -22,6 +22,13 @@ class DateWords {
 
 	private const DATE_STYLES = [ IntlDateFormatter::FULL, IntlDateFormatter::LONG, IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT ];
 
+	private const TIME_STYLES = [ IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT ];
+
+	/**
+	 * ICU's patterns of wide and abbreviated weekday names, in a date and standing alone
+	 */
+	private const WEEKDAY_PATTERNS = [ 'EEEE', 'EEE', 'cccc', 'ccc' ];
+
 	/**
 	 * Codes of MediaWiki's date formats that write a date of another calendar, such
 	 * as xkY for the year of the Thai solar calendar
@@ -36,53 +43,107 @@ class DateWords {
 	/**
 	 * @var array<string,true>|null by lowercase word
 	 */
+	private ?array $timeWords = null;
+
+	/**
+	 * @var array<string,true>|null by lowercase word
+	 */
 	private ?array $ordinalEndings = null;
 
 	/**
 	 * @param string[] $datePatterns ICU's date patterns, such as "d 'de' MMMM 'de' y"
 	 * @param string[] $dateFormats MediaWiki's date formats, such as 'j "de" F "de" Y'
+	 * @param string[] $weekdayNames such as "Chủ nhật"
+	 * @param string[] $dateTimePatterns ICU's patterns of times and of dates with a time, such as "d. MMMM y 'kl'. HH.mm"
+	 * @param string[] $dateTimeFormats MediaWiki's formats of times and of dates with a time, such as 'j.n.Y "kello" H.i'
 	 * @param string[] $ordinals ICU's ordinal numbers, such as "1er"
 	 */
 	public function __construct(
-		private readonly array $datePatterns,
-		private readonly array $dateFormats,
-		private readonly array $ordinals,
+		private readonly array $datePatterns = [],
+		private readonly array $dateFormats = [],
+		private readonly array $weekdayNames = [],
+		private readonly array $dateTimePatterns = [],
+		private readonly array $dateTimeFormats = [],
+		private readonly array $ordinals = [],
 	) {
 	}
 
 	public static function newFromLanguage( Language $language ): self {
 		$datePatterns = [];
+		$dateTimePatterns = [];
+		$weekdayNames = [];
 		$ordinals = [];
 
 		foreach ( IcuLocales::ofLanguage( $language ) as $locale ) {
-			foreach ( self::DATE_STYLES as $style ) {
-				$datePatterns[] = self::findDatePattern( $locale, $style );
+			foreach ( self::TIME_STYLES as $timeStyle ) {
+				$dateTimePatterns[] = self::findPattern( $locale, IntlDateFormatter::NONE, $timeStyle );
 			}
 
+			foreach ( self::DATE_STYLES as $dateStyle ) {
+				$datePatterns[] = self::findPattern( $locale, $dateStyle, IntlDateFormatter::NONE );
+
+				foreach ( self::TIME_STYLES as $timeStyle ) {
+					$dateTimePatterns[] = self::findPattern( $locale, $dateStyle, $timeStyle );
+				}
+			}
+
+			$weekdayNames = array_merge( $weekdayNames, self::formatWeekdays( $locale ) );
 			$ordinals = array_merge( $ordinals, self::formatOrdinalDays( $locale ) );
 		}
 
 		$dateFormats = [];
+		$dateTimeFormats = [];
 
 		foreach ( array_unique( [ 'default', ...( $language->getDatePreferences() ?: [] ) ] ) as $preference ) {
 			$dateFormats[] = $language->getDateFormatString( 'date', $preference );
+			$dateTimeFormats[] = $language->getDateFormatString( 'time', $preference );
+			$dateTimeFormats[] = $language->getDateFormatString( 'both', $preference );
 		}
 
-		return new self( array_filter( $datePatterns ), $dateFormats, $ordinals );
+		for ( $day = 1; $day <= 7; $day++ ) {
+			$weekdayNames[] = $language->getWeekdayName( $day );
+			$weekdayNames[] = $language->getWeekdayAbbreviation( $day );
+		}
+
+		return new self(
+			datePatterns: array_filter( $datePatterns ),
+			dateFormats: $dateFormats,
+			weekdayNames: $weekdayNames,
+			dateTimePatterns: array_filter( $dateTimePatterns ),
+			dateTimeFormats: $dateTimeFormats,
+			ordinals: $ordinals
+		);
 	}
 
 	/**
 	 * ICU constructs no formatter for some locales, such as cdo, without reporting
 	 * an error: using it then throws.
 	 */
-	private static function findDatePattern( string $locale, int $style ): ?string {
+	private static function findPattern( string $locale, int $dateStyle, int $timeStyle ): ?string {
 		try {
-			$pattern = IntlDateFormatter::create( "$locale@calendar=gregorian", $style, IntlDateFormatter::NONE, 'UTC', IntlDateFormatter::GREGORIAN )?->getPattern();
+			$pattern = IntlDateFormatter::create( "$locale@calendar=gregorian", $dateStyle, $timeStyle, 'UTC', IntlDateFormatter::GREGORIAN )?->getPattern();
 		} catch ( Error ) {
 			return null;
 		}
 
 		return is_string( $pattern ) ? $pattern : null;
+	}
+
+	/**
+	 * @return string[] the wide and abbreviated names of the days of a week
+	 */
+	private static function formatWeekdays( string $locale ): array {
+		$names = [];
+
+		foreach ( self::WEEKDAY_PATTERNS as $pattern ) {
+			$formatter = IcuLocales::newFormatter( $locale, IntlDateFormatter::GREGORIAN, $pattern );
+
+			for ( $day = 1; $day <= 7 && $formatter !== null; $day++ ) {
+				$names[] = (string)$formatter->format( gmmktime( 0, 0, 0, 1, $day, 2001 ) );
+			}
+		}
+
+		return $names;
 	}
 
 	/**
@@ -100,81 +161,106 @@ class DateWords {
 	}
 
 	/**
-	 * Whether the date formats write $word between the parts of a date, such as "de"
-	 * in "5 de noviembre de 2020" or "m" in "2020 m. lapkričio 5 d."
+	 * Whether $word is written in dates without being a part of the date: words
+	 * that the date formats write between the parts, such as "de" in "5 de
+	 * noviembre de 2020" or "m" in "2020 m. lapkričio 5 d.", and the words of
+	 * weekday names
 	 */
 	public function isFiller( string $word ): bool {
-		$this->fillers ??= $this->findFillers();
+		$this->fillers ??= self::findWords( [
+			...self::findTextOfPatterns( $this->datePatterns ),
+			...self::findTextOfFormats( $this->dateFormats ),
+			...$this->weekdayNames,
+		] );
 
 		return isset( $this->fillers[mb_strtolower( $word )] );
 	}
 
 	/**
-	 * @return array<string,true>
+	 * Whether $word is written with a time, such as "kl" in Danish "5. november
+	 * 2020 kl. 14.30" or "at" in "November 5, 2020 at 2:30 PM"
 	 */
-	private function findFillers(): array {
-		$texts = [];
+	public function isTimeWord( string $word ): bool {
+		$this->timeWords ??= self::findWords( [
+			...self::findTextOfPatterns( $this->dateTimePatterns ),
+			...self::findTextOfFormats( $this->dateTimeFormats ),
+		] );
 
-		foreach ( $this->datePatterns as $pattern ) {
-			$texts = array_merge( $texts, self::findIcuText( $pattern ) );
-		}
+		return isset( $this->timeWords[mb_strtolower( $word )] );
+	}
 
-		foreach ( $this->dateFormats as $format ) {
-			$texts = array_merge( $texts, self::findMediaWikiText( $format ) );
-		}
-
-		$fillers = [];
+	/**
+	 * @param string[] $texts
+	 *
+	 * @return array<string,true> by lowercase word
+	 */
+	private static function findWords( array $texts ): array {
+		$words = [];
 
 		foreach ( $texts as $text ) {
 			foreach ( TimeValueParser::splitIntoTokens( self::clean( $text ) ) as $token ) {
 				if ( preg_match( '/^\p{L}/u', $token ) === 1 ) {
-					$fillers[mb_strtolower( $token )] = true;
+					$words[mb_strtolower( $token )] = true;
 				}
 			}
 		}
 
-		return $fillers;
+		return $words;
 	}
 
 	/**
-	 * The text that an ICU pattern writes as it is: quoted text, and anything
-	 * outside quotes but ASCII letters, which name the fields of a date
+	 * The text that ICU patterns write as it is: quoted text, and anything outside
+	 * quotes but ASCII letters, which name the fields of a date
+	 *
+	 * @param string[] $patterns
 	 *
 	 * @return string[]
 	 */
-	private static function findIcuText( string $pattern ): array {
-		preg_match_all( "/'((?:[^']|'')+)'/u", $pattern, $quoted );
-		preg_match_all( '/[^\x00-\x7F]+/u', preg_replace( "/'(?:[^']|'')*'/u", ' ', $pattern ), $unquoted );
+	private static function findTextOfPatterns( array $patterns ): array {
+		$texts = [];
 
-		return array_merge( str_replace( "''", "'", $quoted[1] ), $unquoted[0] );
+		foreach ( $patterns as $pattern ) {
+			preg_match_all( "/'((?:[^']|'')+)'/u", $pattern, $quoted );
+			preg_match_all( '/[^\x00-\x7F]+/u', preg_replace( "/'(?:[^']|'')*'/u", ' ', $pattern ), $unquoted );
+
+			$texts = array_merge( $texts, str_replace( "''", "'", $quoted[1] ), $unquoted[0] );
+		}
+
+		return $texts;
 	}
 
 	/**
-	 * The text that a MediaWiki date format writes as it is: quoted text, escaped
+	 * The text that MediaWiki's date formats write as it is: quoted text, escaped
 	 * characters, and characters outside ASCII, which name no field of a date. A
 	 * format of another calendar writes none of the dates the parser reads.
 	 *
 	 * @see Language::sprintfDate
 	 *
+	 * @param string[] $formats
+	 *
 	 * @return string[]
 	 */
-	private static function findMediaWikiText( string $format ): array {
-		preg_match_all( '/"([^"]*)"|((?:\\\\.)+)|([^\x00-\x7F]+)/u', $format, $matches, PREG_SET_ORDER );
+	private static function findTextOfFormats( array $formats ): array {
+		$texts = [];
 
-		$codes = preg_replace( '/"[^"]*"|\\\\./u', ' ', $format );
+		foreach ( $formats as $format ) {
+			if ( preg_match( self::OTHER_CALENDAR_CODES, preg_replace( '/"[^"]*"|\\\\./u', ' ', $format ) ) === 1 ) {
+				continue;
+			}
 
-		if ( preg_match( self::OTHER_CALENDAR_CODES, $codes ) === 1 ) {
-			return [];
+			preg_match_all( '/"([^"]*)"|((?:\\\\.)+)|([^\x00-\x7F]+)/u', $format, $matches, PREG_SET_ORDER );
+
+			foreach ( $matches as $match ) {
+				$texts[] = ( $match[1] ?? '' ) . str_replace( '\\', '', $match[2] ?? '' ) . ( $match[3] ?? '' );
+			}
 		}
 
-		return array_map(
-			static fn ( array $match ): string => ( $match[1] ?? '' ) . str_replace( '\\', '', $match[2] ?? '' ) . ( $match[3] ?? '' ),
-			$matches
-		);
+		return $texts;
 	}
 
 	/**
-	 * Whether $word ends an ordinal day, such as "er" in "1er" or "º" in "1.º"
+	 * Whether $word ends an ordinal day, such as "er" in "1er", "º" in "1.º" or
+	 * "инчи" in Kyrgyz "1'инчи"
 	 */
 	public function isOrdinalEnding( string $word ): bool {
 		$this->ordinalEndings ??= $this->findOrdinalEndings();
@@ -183,16 +269,17 @@ class DateWords {
 	}
 
 	/**
-	 * @return array<string,true>
+	 * @return array<string,true> by lowercase word
 	 */
 	private function findOrdinalEndings(): array {
 		$endings = [];
 
 		foreach ( $this->ordinals as $ordinal ) {
 			$tokens = TimeValueParser::splitIntoTokens( self::clean( $ordinal ) );
+			$words = preg_grep( '/^\p{L}/u', $tokens );
 
-			if ( count( $tokens ) === 2 && ctype_digit( $tokens[0] ) && preg_match( '/^\p{L}/u', $tokens[1] ) === 1 ) {
-				$endings[mb_strtolower( $tokens[1] )] = true;
+			if ( ctype_digit( $tokens[0] ?? '' ) && count( $words ) === 1 && count( preg_grep( '/[0-9]/', $tokens ) ) === 1 ) {
+				$endings[mb_strtolower( reset( $words ) )] = true;
 			}
 		}
 

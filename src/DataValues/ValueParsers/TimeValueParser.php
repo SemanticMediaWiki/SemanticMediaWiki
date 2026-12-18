@@ -3,6 +3,7 @@
 namespace SMW\DataValues\ValueParsers;
 
 use SMW\DataValues\Time\Components;
+use SMW\DataValues\Time\DateWords;
 use SMW\DataValues\Time\Era;
 use SMW\DataValues\Time\MonthNames;
 use SMW\DataValues\Time\TimeStringParser;
@@ -34,6 +35,7 @@ class TimeValueParser implements ValueParser {
 	private const TYPE_MONTH = 'month';
 	private const TYPE_YEAR = 'year';
 	private const TYPE_ORDINAL_SUFFIX = 'ordinal_suffix';
+	private const TYPE_TIME_WORD = 'time_word';
 	private const TYPE_OTHER = 'other';
 
 	private const ERA_POSITIVE = [ 'AD', 'CE' ];
@@ -43,7 +45,7 @@ class TimeValueParser implements ValueParser {
 	/**
 	 * Kinds of token made of letters that are no era and no month
 	 */
-	private const WORD_TYPES = [ self::TYPE_OTHER, self::TYPE_CALENDAR_MODEL, self::TYPE_AMPM, self::TYPE_MILITARY_TZ, self::TYPE_TIMEZONE ];
+	private const WORD_TYPES = [ self::TYPE_OTHER, self::TYPE_TIME_WORD, self::TYPE_CALENDAR_MODEL, self::TYPE_AMPM, self::TYPE_MILITARY_TZ, self::TYPE_TIMEZONE ];
 
 	private array $errors = [];
 	private string $userValue = '';
@@ -356,23 +358,26 @@ class TimeValueParser implements ValueParser {
 	}
 
 	/**
-	 * TYPE_SPACE for a word written between the parts of a date, such as "de" in
-	 * "5 de noviembre de 2020", and TYPE_ORDINAL_SUFFIX for the ending of an
-	 * ordinal day, such as "er" in "1er novembre 2020". A word that is both reads
-	 * as a space, so that it does not end the date where no number comes before it.
+	 * TYPE_SPACE for a word written in dates that is no part of the date, such as
+	 * "de" in "5 de noviembre de 2020" or a weekday, TYPE_ORDINAL_SUFFIX for the
+	 * ending of an ordinal day, such as "er" in "1er novembre 2020", and
+	 * TYPE_TIME_WORD for a word written with a time, such as "at", which ends the
+	 * date as other words do. A word of several kinds reads as the first of them,
+	 * so that a word between the parts of a date does not end it.
 	 */
 	private function findDateWordType( string $token ): ?string {
 		$allDateWords = array_map( Localizer::getInstance()->getDateWords( ... ), $this->getLanguageCodes() );
+		$kinds = [
+			self::TYPE_SPACE => static fn ( DateWords $dateWords ): bool => $dateWords->isFiller( $token ),
+			self::TYPE_ORDINAL_SUFFIX => static fn ( DateWords $dateWords ): bool => $dateWords->isOrdinalEnding( $token ),
+			self::TYPE_TIME_WORD => static fn ( DateWords $dateWords ): bool => $dateWords->isTimeWord( $token ),
+		];
 
-		foreach ( $allDateWords as $dateWords ) {
-			if ( $dateWords->isFiller( $token ) ) {
-				return self::TYPE_SPACE;
-			}
-		}
-
-		foreach ( $allDateWords as $dateWords ) {
-			if ( $dateWords->isOrdinalEnding( $token ) ) {
-				return self::TYPE_ORDINAL_SUFFIX;
+		foreach ( $kinds as $type => $isOfKind ) {
+			foreach ( $allDateWords as $dateWords ) {
+				if ( $isOfKind( $dateWords ) ) {
+					return $type;
+				}
 			}
 		}
 
@@ -561,6 +566,13 @@ class TimeValueParser implements ValueParser {
 				= $this->resolveTimezone( $tokens, $timeFoundAtIndex, $timezoneoffset, $timezone );
 		}
 
+		$word = $this->findUnknownWordWhereAMonthGoes( $tokens );
+
+		if ( $word !== null ) {
+			$this->errors[] = [ 'smw-datavalue-time-unknown-word', $this->userValue, $word ];
+			return false;
+		}
+
 		[ $datecomponents, $microseconds ] = $this->buildDateComponents( $tokens );
 
 		// Validation
@@ -606,6 +618,75 @@ class TimeValueParser implements ValueParser {
 		}
 
 		return new Components( $components );
+	}
+
+	/**
+	 * A word the parser does not know where a month name would go: between the
+	 * parts of the date, or next to the day of a date of two numbers, without a
+	 * month name, separated by spaces, as in "Novmber 5, 2020". Other words, such
+	 * as "ca." in "ca. 1850" or "ca. 11/2020", are ignored.
+	 *
+	 * @param array<array{type: string, value: string}> $tokens
+	 */
+	private function findUnknownWordWhereAMonthGoes( array $tokens ): ?string {
+		$tokens = self::markUnknownWords( $tokens );
+		$types = array_column( $tokens, 'type' );
+		$partPositions = array_keys( array_intersect( $types, [ self::TYPE_NUMBER, self::TYPE_MONTH, self::TYPE_YEAR ] ) );
+
+		if ( $partPositions === [] ) {
+			return null;
+		}
+
+		$dayMayStandForAMonth = !in_array( self::TYPE_MONTH, $types, true )
+			&& count( array_keys( $types, self::TYPE_NUMBER, true ) ) === 2
+			&& preg_match( '/[0-9][.\/-][0-9]/', $this->userValue ) !== 1;
+
+		foreach ( $tokens as $position => $token ) {
+			if ( !$token['unknown'] ) {
+				continue;
+			}
+
+			$betweenParts = $position > min( $partPositions ) && $position < max( $partPositions );
+			$nextToDay = self::isDay( $tokens[$position - 1] ?? null ) || self::isDay( $tokens[$position + 1] ?? null );
+
+			if ( $betweenParts || ( $dayMayStandForAMonth && $nextToDay ) ) {
+				return $token['value'];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Leaves out the spaces and marks the words that the parser does not read as
+	 * part of a date: words of no known kind, and time zones, which are read only
+	 * after a time and never where a month would go, such as "Est" in "17 Est 1987"
+	 *
+	 * @param array<array{type: string, value: string}> $tokens
+	 *
+	 * @return array<array{type: string, value: string, unknown: bool}>
+	 */
+	private static function markUnknownWords( array $tokens ): array {
+		$marked = [];
+
+		foreach ( $tokens as $token ) {
+			if ( $token['type'] !== self::TYPE_SPACE ) {
+				$marked[] = $token + [ 'unknown' => match ( $token['type'] ) {
+					self::TYPE_OTHER => preg_match( '/^\p{L}/u', $token['value'] ) === 1,
+					self::TYPE_MILITARY_TZ, self::TYPE_TIMEZONE => true,
+					default => false,
+				} ];
+			}
+		}
+
+		return $marked;
+	}
+
+	/**
+	 * @param array{type: string, value: string}|null $token
+	 */
+	private static function isDay( ?array $token ): bool {
+		return $token !== null && $token['type'] === self::TYPE_NUMBER && (int)$token['value'] >= 1 && (int)$token['value'] <= 31;
 	}
 
 	/**

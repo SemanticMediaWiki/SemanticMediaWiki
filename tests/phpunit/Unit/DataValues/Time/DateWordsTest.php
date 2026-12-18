@@ -51,6 +51,18 @@ class DateWordsTest extends TestCase {
 		$this->assertFalse( $this->newFromMediaWikiFormat( 'j F "de" xkY' )->isFiller( 'de' ) );
 	}
 
+	public function testWordOfAWeekdayNameIsAFiller(): void {
+		$this->assertTrue( ( new DateWords( weekdayNames: [ 'Chủ nhật' ] ) )->isFiller( 'nhật' ) );
+	}
+
+	public function testQuotedTextOfAnIcuPatternWithATimeIsATimeWord(): void {
+		$this->assertTrue( ( new DateWords( dateTimePatterns: [ "d. MMMM y 'kl'. HH.mm" ] ) )->isTimeWord( 'kl' ) );
+	}
+
+	public function testQuotedTextOfAMediaWikiFormatWithATimeIsATimeWord(): void {
+		$this->assertTrue( ( new DateWords( dateTimeFormats: [ 'j.n.Y "kello" H.i' ] ) )->isTimeWord( 'kello' ) );
+	}
+
 	public function testWordAfterAnOrdinalNumberIsAnOrdinalEnding(): void {
 		$this->assertTrue( $this->newFromOrdinals( [ '1er', '2e' ] )->isOrdinalEnding( 'er' ) );
 	}
@@ -63,20 +75,24 @@ class DateWordsTest extends TestCase {
 		$this->assertTrue( $this->newFromOrdinals( [ '1st' ] )->isOrdinalEnding( 'ST' ) );
 	}
 
+	public function testWordAfterPunctuationAfterAnOrdinalNumberIsAnOrdinalEnding(): void {
+		$this->assertTrue( $this->newFromOrdinals( [ "1'инчи" ] )->isOrdinalEnding( 'инчи' ) );
+	}
+
 	public function testWordBeforeAnOrdinalNumberIsNoOrdinalEnding(): void {
 		$this->assertFalse( $this->newFromOrdinals( [ '第1' ] )->isOrdinalEnding( '第' ) );
 	}
 
 	private function newFromIcuPattern( string $pattern ): DateWords {
-		return new DateWords( [ $pattern ], [], [] );
+		return new DateWords( datePatterns: [ $pattern ] );
 	}
 
 	private function newFromMediaWikiFormat( string $format ): DateWords {
-		return new DateWords( [], [ $format ], [] );
+		return new DateWords( dateFormats: [ $format ] );
 	}
 
 	private function newFromOrdinals( array $ordinals ): DateWords {
-		return new DateWords( [], [], $ordinals );
+		return new DateWords( ordinals: $ordinals );
 	}
 
 }

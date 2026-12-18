@@ -97,6 +97,7 @@ class TimeValueDateWordsTest extends SMWIntegrationTestCase {
 		yield 'ending of one letter' => [ 'nl' ];
 		yield 'ending after a period' => [ 'es' ];
 		yield 'ending without a period' => [ 'it' ];
+		yield 'ending after an apostrophe' => [ 'ky' ];
 	}
 
 	/**
@@ -106,6 +107,35 @@ class TimeValueDateWordsTest extends SMWIntegrationTestCase {
 		$this->setWikiLanguage( 'af' );
 
 		$this->assertSame( $this->newDate( 5 ), $this->read( $this->formatWithIcu( 'es', 5 ), 'es' ) );
+	}
+
+	public function testReadsADateAfterAWeekdayAsMediaWikiWritesThem(): void {
+		$this->setWikiLanguage( 'vi' );
+		$language = $this->getServiceContainer()->getLanguageFactory()->getLanguage( 'vi' );
+
+		// 17 March 1850 was a Sunday, MediaWiki's first weekday
+		$date = $language->getWeekdayName( 1 ) . ', ' . $language->date( '18500317000000' );
+
+		$this->assertSame( ( new Time( Time::CM_GREGORIAN, 1850, 3, 17 ) )->getSerialization(), $this->read( $date, 'vi' ) );
+	}
+
+	/**
+	 * Taroko's date format writes the weekday after the date, with a name that only MediaWiki has
+	 */
+	public function testReadsADateWithAWeekdayInMediaWikisDateFormat(): void {
+		$this->setWikiLanguage( 'trv' );
+
+		$date = $this->getServiceContainer()->getLanguageFactory()->getLanguage( 'trv' )->date( self::TIMESTAMP );
+
+		$this->assertSame( $this->newDate( 5 ), $this->read( $date, 'trv' ) );
+	}
+
+	public function testReadsADateWithAWordBeforeItsTimeAsIcuWritesThem(): void {
+		$this->setWikiLanguage( 'da' );
+
+		$formatter = new IntlDateFormatter( 'da@calendar=gregorian', IntlDateFormatter::LONG, IntlDateFormatter::SHORT, 'UTC', IntlDateFormatter::GREGORIAN );
+
+		$this->assertSame( [], $this->findErrors( $formatter->format( gmmktime( 14, 30, 0, 11, 5, 2020 ) ), 'da' ) );
 	}
 
 	public function testReadsAnEnglishOrdinalDayInAnyWikiLanguage(): void {
@@ -136,11 +166,19 @@ class TimeValueDateWordsTest extends SMWIntegrationTestCase {
 	}
 
 	private function read( string $date, string $pageLanguageCode ): string {
+		return $this->newTimeValue( $date, $pageLanguageCode )->getDataItem()->getSerialization();
+	}
+
+	private function findErrors( string $date, string $pageLanguageCode ): array {
+		return $this->newTimeValue( $date, $pageLanguageCode )->getErrors();
+	}
+
+	private function newTimeValue( string $date, string $pageLanguageCode ): DataValue {
 		$timeValue = DataValueFactory::getInstance()->newDataValueByType( '_dat' );
 		$timeValue->setOption( DataValue::OPT_CONTENT_LANGUAGE, $pageLanguageCode );
 		$timeValue->setUserValue( $date );
 
-		return $timeValue->getDataItem()->getSerialization();
+		return $timeValue;
 	}
 
 }
