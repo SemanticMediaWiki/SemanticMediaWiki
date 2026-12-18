@@ -21,8 +21,6 @@ class LocalLanguageAccessibilityAndIntegrityTest extends TestCase {
 	public function testCommonInterfaceMethods( $langcode ) {
 		$methods = [
 			'getDateFormats',
-			'getNamespaces',
-			'getNamespaceAliases',
 			'getDatatypeLabels',
 			'getDatatypeAliases',
 			'getPropertyLabels',

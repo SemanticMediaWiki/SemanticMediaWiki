@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Ominaisuus",
-            "SMW_NS_PROPERTY_TALK": "Keskustelu_ominaisuudesta",
-            "SMW_NS_CONCEPT": "Konsepti",
-            "SMW_NS_CONCEPT_TALK": "Keskustelu_konseptista"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Sivu",

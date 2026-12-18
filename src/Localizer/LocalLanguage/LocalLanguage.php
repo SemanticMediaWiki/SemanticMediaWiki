@@ -84,58 +84,6 @@ class LocalLanguage {
 	}
 
 	/**
-	 * Function that returns an array of namespace identifiers.
-	 *
-	 * @since 2.4
-	 */
-	public function getNamespaces(): array {
-		$namespaces = (array)$this->languageContents->get(
-			'namespace.labels',
-			$this->languageCode
-		);
-
-		$namespaces += (array)$this->languageContents->get(
-			'namespace.labels',
-			$this->canonicalFallbackLanguageCode
-		);
-
-		foreach ( $namespaces as $key => $value ) {
-			unset( $namespaces[$key] );
-
-			if ( defined( $key ) ) {
-				$namespaces[constant( $key )] = $value;
-			}
-		}
-
-		return $namespaces;
-	}
-
-	/**
-	 * Function that returns an array of namespace aliases, if any
-	 *
-	 * @since 2.4
-	 */
-	public function getNamespaceAliases(): array {
-		$namespaceAliases = (array)$this->languageContents->get(
-			'namespace.aliases',
-			$this->languageCode
-		);
-
-		$namespaceAliases += (array)$this->languageContents->get(
-			'namespace.aliases',
-			$this->canonicalFallbackLanguageCode
-		);
-
-		foreach ( $namespaceAliases as $alias => $namespace ) {
-			if ( defined( $namespace ) ) {
-				$namespaceAliases[$alias] = constant( $namespace );
-			}
-		}
-
-		return $namespaceAliases;
-	}
-
-	/**
 	 * Return all labels that are available as names for built-in datatypes. Those
 	 * are the types that users can access via [[has type::...]] (more built-in
 	 * types may exist for internal purposes but the user won't need to

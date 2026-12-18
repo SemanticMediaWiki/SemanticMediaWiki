@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "屬性",
-            "SMW_NS_PROPERTY_TALK": "屬性討論",
-            "SMW_NS_CONCEPT": "概念",
-            "SMW_NS_CONCEPT_TALK": "概念討論"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "頁面型",

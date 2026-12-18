@@ -11,10 +11,6 @@
         "labels": {},
         "aliases": {}
     },
-    "namespace": {
-      "labels": [],
-     "aliases": []
-    },
     "date": {
         "precision": [],
         "format": [],

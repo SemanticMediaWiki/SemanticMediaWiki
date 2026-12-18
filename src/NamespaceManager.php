@@ -3,14 +3,13 @@
 namespace SMW;
 
 use SMW\Exception\SiteLanguageChangeException;
-use SMW\Localizer\LocalLanguage\LocalLanguage;
 
 /**
- * Handles SMW's CanonicalNamespaces hook: localised namespace names,
- * aliases, search defaults, and the semantic-link defaults seed. Static
- * namespace registration (constants, canonical English names, subpages,
- * content flag, default content model) is owned by extension.json's
- * `namespaces` block.
+ * Handles SMW's CanonicalNamespaces hook: canonical names and search
+ * defaults. Static namespace registration (constants, canonical English
+ * names, subpages, content flag, default content model) is owned by
+ * extension.json's `namespaces` block; translated names and aliases by
+ * i18n/extra/SemanticMediaWiki.namespaces.php.
  *
  * @license GPL-2.0-or-later
  * @since 1.9
@@ -20,16 +19,7 @@ use SMW\Localizer\LocalLanguage\LocalLanguage;
  */
 class NamespaceManager {
 
-	private LocalLanguage $localLanguage;
-
 	private static string $initLanguageCode = '';
-
-	/**
-	 * @since 1.9
-	 */
-	public function __construct( ?LocalLanguage $localLanguage = null ) {
-		$this->localLanguage = $localLanguage ?? LocalLanguage::getInstance();
-	}
 
 	/**
 	 * @since 3.2
@@ -44,11 +34,8 @@ class NamespaceManager {
 	 * @since 2.5
 	 */
 	public static function initCanonicalNamespaces( array &$namespaces ): bool {
-		$instance = new self();
 		$vars = $GLOBALS;
-		$localLanguage = $instance->localLanguage->fetch( $instance->getLanguageCode( $vars ) );
-		$extraNamespaces = $localLanguage->getNamespaces();
-		$namespaceAliases = $localLanguage->getNamespaceAliases();
+		self::assertLanguageCodeUnchanged( $vars['wgLanguageCode'] );
 		$canonicalNames = self::getCanonicalNames();
 
 		// T160665: drop any existing namespace that uses a name we own.
@@ -59,21 +46,17 @@ class NamespaceManager {
 			}
 		}
 
-		// Left-wins ordering: localised names beat canonical names beat any
-		// entry already at SMW's IDs. SMW takes precedence at its own IDs;
-		// the previous behaviour preserved third-party registrations at the
-		// same IDs, but extension.json's `namespaces` block has already
-		// claimed them by the time this hook fires.
-		$namespaces = $extraNamespaces + $canonicalNames + $namespaces;
+		// Left-wins ordering: canonical names beat any entry already at SMW's
+		// IDs. SMW takes precedence at its own IDs; the previous behaviour
+		// preserved third-party registrations at the same IDs, but
+		// extension.json's `namespaces` block has already claimed them by the
+		// time this hook fires.
+		$namespaces = $canonicalNames + $namespaces;
 
 		// $smwgNamespacesWithSemanticLinks defaults are seeded in
 		// ConfigBootstrap::seedComputedDefaults() so Settings::loadFromGlobals()
 		// (called inside wgExtensionFunctions) sees them before this hook fires.
 		Globals::replace( [
-			'wgNamespaceAliases' => $namespaceAliases
-				+ array_flip( $extraNamespaces )
-				+ array_flip( $canonicalNames )
-				+ ( $vars['wgNamespaceAliases'] ?? [] ),
 			'wgNamespacesToBeSearchedDefault' => ( $vars['wgNamespacesToBeSearchedDefault'] ?? [] ) + [
 				SMW_NS_PROPERTY => true,
 				SMW_NS_CONCEPT  => true,
@@ -97,17 +80,17 @@ class NamespaceManager {
 		];
 	}
 
-	private function getLanguageCode( array $vars ): string {
+	private static function assertLanguageCodeUnchanged( string $languageCode ): void {
 		if ( self::$initLanguageCode === '' ) {
-			self::$initLanguageCode = $vars['wgLanguageCode'];
-			return self::$initLanguageCode;
+			self::$initLanguageCode = $languageCode;
+			return;
 		}
 
-		if ( self::$initLanguageCode === $vars['wgLanguageCode'] ) {
-			return self::$initLanguageCode;
+		if ( self::$initLanguageCode === $languageCode ) {
+			return;
 		}
 
 		// #4680: prevent users from changing wgLanguageCode after init.
-		throw new SiteLanguageChangeException( self::$initLanguageCode, $vars['wgLanguageCode'] );
+		throw new SiteLanguageChangeException( self::$initLanguageCode, $languageCode );
 	}
 }

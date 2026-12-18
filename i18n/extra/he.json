@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "תכונה",
-            "SMW_NS_PROPERTY_TALK": "שיחת_תכונה",
-            "SMW_NS_CONCEPT": "רעיון",
-            "SMW_NS_CONCEPT_TALK": "שיחת_רעיון"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "עמוד",

@@ -46,50 +46,6 @@ class LocalLanguageTest extends TestCase {
 		LocalLanguage::clear();
 	}
 
-	public function testGetNamespaces() {
-		$contents = [
-			"SMW_NS_PROPERTY" => "Property"
-		];
-
-		$this->languageContents->expects( $this->atLeastOnce() )
-			->method( 'get' )
-			->with(
-				'namespace.labels',
-				$this->anything() )
-			->willReturn( $contents );
-
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
-
-		$this->assertEquals(
-			[ SMW_NS_PROPERTY => "Property" ],
-			$instance->getNamespaces()
-		);
-	}
-
-	public function testGetNamespaceAliases() {
-		$contents = [
-			"Property" => "SMW_NS_PROPERTY"
-		];
-
-		$this->languageContents->expects( $this->atLeastOnce() )
-			->method( 'get' )
-			->with(
-				'namespace.aliases',
-				$this->anything() )
-			->willReturn( $contents );
-
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
-
-		$this->assertEquals(
-			[ "Property" => SMW_NS_PROPERTY ],
-			$instance->getNamespaceAliases()
-		);
-	}
-
 	public function testGetPreferredDateFormatByPrecisionOnMatchedPrecision() {
 		$contents = [
 			"SMW_PREC_YMDT" => "d m Y"

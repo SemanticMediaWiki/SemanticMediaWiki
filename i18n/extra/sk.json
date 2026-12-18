@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Atribút",
-            "SMW_NS_PROPERTY_TALK": "Diskusia o atribúte",
-            "SMW_NS_CONCEPT": "Concept",
-            "SMW_NS_CONCEPT_TALK": "Concept_talk"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Stránka",

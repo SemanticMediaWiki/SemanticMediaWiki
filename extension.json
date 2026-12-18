@@ -534,7 +534,8 @@
 	],
 	"ExtensionMessagesFiles": {
 		"SemanticMediaWikiAlias": "i18n/extra/SemanticMediaWiki.alias.php",
-		"SemanticMediaWikiMagic": "i18n/extra/SemanticMediaWiki.magic.php"
+		"SemanticMediaWikiMagic": "i18n/extra/SemanticMediaWiki.magic.php",
+		"SemanticMediaWikiNamespaces": "i18n/extra/SemanticMediaWiki.namespaces.php"
 	},
 	"AvailableRights": [
 		"smw-admin",

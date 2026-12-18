@@ -3,15 +3,6 @@
         "authors": []
     },
     "fallback_language": "en",
-    "namespace": {
-        "labels": {
-            "SMW_NS_PROPERTY": "Свойство",
-            "SMW_NS_PROPERTY_TALK": "Обсуждение_свойства",
-            "SMW_NS_CONCEPT": "Концепция",
-            "SMW_NS_CONCEPT_TALK": "Обсуждение_концепции"
-        },
-        "aliases": []
-    },
     "datatype": {
         "labels": {
             "_wpg": "Страница",

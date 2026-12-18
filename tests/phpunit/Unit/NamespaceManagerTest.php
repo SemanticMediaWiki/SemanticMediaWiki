@@ -4,7 +4,6 @@ namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use SMW\Exception\SiteLanguageChangeException;
-use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\NamespaceManager;
 use SMW\Tests\TestEnvironment;
 
@@ -25,7 +24,6 @@ class NamespaceManagerTest extends TestCase {
 
 		$this->globalsSnapshot = [
 			'wgLanguageCode' => $GLOBALS['wgLanguageCode'] ?? 'en',
-			'wgNamespaceAliases' => $GLOBALS['wgNamespaceAliases'] ?? [],
 			'wgNamespacesToBeSearchedDefault' => $GLOBALS['wgNamespacesToBeSearchedDefault'] ?? [],
 			'smwgNamespacesWithSemanticLinks' => $GLOBALS['smwgNamespacesWithSemanticLinks'] ?? [],
 		];
@@ -38,17 +36,6 @@ class NamespaceManagerTest extends TestCase {
 			$GLOBALS[$k] = $v;
 		}
 		$this->testEnvironment->tearDown();
-	}
-
-	public function testCanConstruct(): void {
-		$localLanguage = $this->getMockBuilder( LocalLanguage::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->assertInstanceOf(
-			NamespaceManager::class,
-			new NamespaceManager( $localLanguage )
-		);
 	}
 
 	public function testGetCanonicalNames(): void {
@@ -94,19 +81,13 @@ class NamespaceManagerTest extends TestCase {
 		$this->assertSame( 'Property_talk', $namespaces[SMW_NS_PROPERTY_TALK] );
 	}
 
-	public function testInitCanonicalNamespacesMergesNamespaceAliases(): void {
+	public function testInitCanonicalNamespacesKeepsEnglishNamesOnGermanWiki(): void {
+		$GLOBALS['wgLanguageCode'] = 'de';
+
 		$namespaces = [];
 		NamespaceManager::initCanonicalNamespaces( $namespaces );
 
-		// Every canonical name flips back to its ID via wgNamespaceAliases.
-		$this->assertSame(
-			SMW_NS_PROPERTY,
-			$GLOBALS['wgNamespaceAliases']['Property'] ?? null
-		);
-		$this->assertSame(
-			SMW_NS_CONCEPT,
-			$GLOBALS['wgNamespaceAliases']['Concept'] ?? null
-		);
+		$this->assertSame( 'Property', $namespaces[SMW_NS_PROPERTY] );
 	}
 
 	public function testInitCanonicalNamespacesSeedsSearchDefaults(): void {
