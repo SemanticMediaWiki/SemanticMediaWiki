@@ -120,6 +120,17 @@ class TermParser {
 			if ( in_array( $new, $custom_prefix ) ) {
 				$custom = "[[$new";
 				$prefix = $new;
+			} elseif ( $new === 'has:' ) {
+				// has:Property Foo -> [[Property Foo::+]]. Append the expanded
+				// property directly instead of appending `[[has:` and rewriting
+				// every `has:` in the whole accumulated term, which is quadratic
+				// in the term length.
+				$next = trim( $next );
+				$last = ']]';
+				// The property name is the next element; consume it and stop
+				// when no further terms follow.
+				$continue = !next( $terms );
+				$term .= "[[$next::+$last";
 			} elseif ( in_array( $new, $this->standard_prefix ) ) {
 				$term .= "[[$new";
 			} elseif ( $custom !== '' ) {
@@ -127,16 +138,6 @@ class TermParser {
 				$last = substr( $new, -2 );
 			} else {
 				$term .= "{$space}{$new}";
-			}
-
-			// has:Property Foo -> [[Property Foo::+]]
-			if ( $new === 'has:' ) {
-				$next = trim( $next );
-				$last = ']]';
-				// Already using the next element to set the property,
-				// skip in case other terms are to be found
-				$continue = !next( $terms );
-				$term = str_replace( 'has:', "$next::+$last", $term );
 			}
 
 			if ( ( $continue && $last === ']]' ) || $new === '(' || $new === '||' ) {
