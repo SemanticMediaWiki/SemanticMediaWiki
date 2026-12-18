@@ -147,36 +147,6 @@
                 "dic"
             ]
         ],
-        "days": [
-            [
-                "Lunes",
-                "Lun"
-            ],
-            [
-                "Martes",
-                "Mar"
-            ],
-            [
-                "Miércoles",
-                "Mie"
-            ],
-            [
-                "Jueves",
-                "Jue"
-            ],
-            [
-                "Viernes",
-                "Vie"
-            ],
-            [
-                "Sábado",
-                "Sab"
-            ],
-            [
-                "Domingo",
-                "Dom"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "M Y",

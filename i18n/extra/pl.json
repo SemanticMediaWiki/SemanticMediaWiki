@@ -180,36 +180,6 @@
                 "grudnia"
             ]
         ],
-        "days": [
-            [
-                "poniedziałek",
-                "pon."
-            ],
-            [
-                "wtorek",
-                "wt."
-            ],
-            [
-                "środa",
-                "śr."
-            ],
-            [
-                "czwartek",
-                "czw."
-            ],
-            [
-                "piątek",
-                "pt."
-            ],
-            [
-                "sobota",
-                "sob."
-            ],
-            [
-                "niedziela",
-                "niedz."
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "F Y",

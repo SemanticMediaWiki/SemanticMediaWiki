@@ -137,36 +137,6 @@
                 "12月"
             ]
         ],
-        "days": [
-            [
-                "Monday",
-                "Mon"
-            ],
-            [
-                "Tuesday",
-                "Tue"
-            ],
-            [
-                "Wednesday",
-                "Wed"
-            ],
-            [
-                "Thursday",
-                "Thu"
-            ],
-            [
-                "Friday",
-                "Fri"
-            ],
-            [
-                "Saturday",
-                "Sat"
-            ],
-            [
-                "Sunday",
-                "Sun"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y年",
             "SMW_PREC_YM": "Y年n月",

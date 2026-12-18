@@ -132,36 +132,6 @@
                 "Des"
             ]
         ],
-        "days": [
-            [
-                "Monday",
-                "Mon"
-            ],
-            [
-                "Tuesday",
-                "Tue"
-            ],
-            [
-                "Wednesday",
-                "Wed"
-            ],
-            [
-                "Thursday",
-                "Thu"
-            ],
-            [
-                "Friday",
-                "Fri"
-            ],
-            [
-                "Saturday",
-                "Sat"
-            ],
-            [
-                "Sunday",
-                "Sun"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "F Y",

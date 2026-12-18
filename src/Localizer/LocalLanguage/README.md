@@ -36,7 +36,6 @@ The location of the content files is determined by the [`$smwgExtraneousLanguage
     - `SMW_PREC_YMDT` Year, Month, Day, and Time
     - `SMW_PREC_YMDTZ` Year, Month, Day, Time and Timezone
   - `months` twelve strings naming the months and short strings briefly naming the month
-  - `days` follows ISO-8601 numeric representation, starting with Monday together with the corresponding short name
 - `@...` fields leading with `@` are identified as comment fields
 
 ### Example
@@ -81,12 +80,6 @@ The location of the content files is determined by the [`$smwgExtraneousLanguage
 			[
 				"January",
 				"Jan"
-			]
-		]
-		"days":[
-			[
-				"Monday",
-				"Mon"
 			]
 		]
 	}
