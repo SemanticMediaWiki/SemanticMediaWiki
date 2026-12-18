@@ -9,8 +9,8 @@ use SMW\SQLStore\QueryDependency\DependencyLinksTableUpdater;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
-use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use Wikimedia\Rdbms\SelectQueryBuilder;
 
 /**
  * @covers \SMW\SQLStore\QueryDependency\DependencyLinksTableUpdater
@@ -23,15 +23,13 @@ use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
  */
 class DependencyLinksTableUpdaterTest extends TestCase {
 
-	use MockSelectQueryBuilderTrait;
 	use MockWriteQueryBuilderTrait;
 
 	private $testEnvironment;
 	private $spyLogger;
 	private $store;
 
-	private array $selectTables = [];
-	private array $selectWheres = [];
+	private array $linkWrites = [];
 	private array $deleteTables = [];
 	private array $deleteWheres = [];
 	private array $insertTables = [];
@@ -84,14 +82,14 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		);
 	}
 
-	public function testAddToUpdateListOnZero_Id() {
-		$instance = new DependencyLinksTableUpdater(
-			$this->store
-		);
+	public function testWritesNothingForAQueryWithoutId() {
+		$instance = $this->newUpdater( [], [ 'Bar' => 1001 ] );
 
-		$this->assertNull(
-			$instance->addToUpdateList( 0, [] )
-		);
+		$instance->addToUpdateList( 0, [ WikiPage::newFromText( 'Bar' ) ] );
+		$instance->doUpdate();
+
+		$this->assertSame( [], $this->updateTables );
+		$this->assertSame( [], $this->insertRows );
 	}
 
 	public function testAddToUpdateListOnEmpty_List() {
@@ -126,8 +124,11 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$this->assertSame( [], $this->insertRows );
 	}
 
-	public function testTouchesTheQueryWhenItsLinksAreUnchanged() {
-		$instance = $this->newUpdater( [ 1001 ], [ 'Bar' => 1001 ] );
+	/**
+	 * @dataProvider storedDependencyIdsProvider
+	 */
+	public function testTouchesTheQueryWhateverItsStoredLinks( array $storedDependencyIds ) {
+		$instance = $this->newUpdater( $storedDependencyIds, [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
 		$instance->doUpdate();
@@ -137,18 +138,17 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$this->assertSame( [ [ 'smw_id' => 42 ] ], $this->updateWheres );
 	}
 
-	public function testReadsTheStoredLinksOfTheQuery() {
-		$instance = $this->newUpdater( [ 1001 ], [ 'Bar' => 1001 ] );
-
-		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
-
-		$this->assertSame( [ SQLStore::QUERY_LINKS_TABLE ], $this->selectTables );
-		$this->assertSame( [ [ 's_id' => 42 ] ], $this->selectWheres );
+	public static function storedDependencyIdsProvider(): iterable {
+		yield 'none' => [ [] ];
+		yield 'the same' => [ [ 1001 ] ];
+		yield 'others' => [ [ 1000 ] ];
 	}
 
-	public function testReplacesChangedLinks() {
-		$instance = $this->newUpdater( [ 1000, 1001 ], [ 'Bar' => 1001 ] );
+	/**
+	 * @dataProvider differingStoredDependencyIdsProvider
+	 */
+	public function testReplacesStoredLinksThatDiffer( array $storedDependencyIds ) {
+		$instance = $this->newUpdater( $storedDependencyIds, [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
 		$instance->doUpdate();
@@ -158,14 +158,19 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$this->assertSame( [ [ [ 's_id' => 42, 'o_id' => 1001 ] ] ], $this->insertRows );
 	}
 
-	public function testRewritesDuplicatedLinks() {
-		$instance = $this->newUpdater( [ 1001, 1001 ], [ 'Bar' => 1001 ] );
+	public static function differingStoredDependencyIdsProvider(): iterable {
+		yield 'one link more' => [ [ 1000, 1001 ] ];
+		yield 'a link to another page' => [ [ 1000 ] ];
+		yield 'the same link twice' => [ [ 1001, 1001 ] ];
+	}
+
+	public function testDeletesTheStoredLinksBeforeInsertingTheNewOnes() {
+		$instance = $this->newUpdater( [ 1000 ], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
 		$instance->doUpdate();
 
-		$this->assertSame( [ [ 's_id' => 42 ] ], $this->deleteWheres );
-		$this->assertSame( [ [ [ 's_id' => 42, 'o_id' => 1001 ] ] ], $this->insertRows );
+		$this->assertSame( [ 'DELETE', 'INSERT' ], $this->linkWrites );
 	}
 
 	public function testLinksAPageListedTwiceOnce() {
@@ -215,21 +220,22 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 
 		};
 
-		$selectQueryBuilder = $this->createMockSelectQueryBuilder(
-			array_map( static fn ( int $id ) => (object)[ 'o_id' => (string)$id ], $storedDependencyIds ),
-			whereConditions: $this->selectWheres,
-			capturedTables: $this->selectTables
-		);
+		$deleteQueryBuilder = $this->createMockDeleteQueryBuilder( $this->deleteTables, $this->deleteWheres );
+		$insertQueryBuilder = $this->createMockInsertQueryBuilder( $this->insertTables, $this->insertRows );
 
 		$connection = $this->createMock( Database::class );
 		$connection->method( 'timestamp' )->willReturn( '20260503000000' );
-		$connection->method( 'newPrimarySelectQueryBuilder' )->willReturn( $selectQueryBuilder );
-		$connection->method( 'newDeleteQueryBuilder' )->willReturn(
-			$this->createMockDeleteQueryBuilder( $this->deleteTables, $this->deleteWheres )
+		$connection->method( 'newPrimarySelectQueryBuilder' )->willReturn(
+			$this->newStoredLinksQueryBuilder( $storedDependencyIds )
 		);
-		$connection->method( 'newInsertQueryBuilder' )->willReturn(
-			$this->createMockInsertQueryBuilder( $this->insertTables, $this->insertRows )
-		);
+		$connection->method( 'newDeleteQueryBuilder' )->willReturnCallback( function () use ( $deleteQueryBuilder ) {
+			$this->linkWrites[] = 'DELETE';
+			return $deleteQueryBuilder;
+		} );
+		$connection->method( 'newInsertQueryBuilder' )->willReturnCallback( function () use ( $insertQueryBuilder ) {
+			$this->linkWrites[] = 'INSERT';
+			return $insertQueryBuilder;
+		} );
 		$connection->method( 'newUpdateQueryBuilder' )->willReturn(
 			$this->createMockUpdateQueryBuilder( $this->updateTables, $this->updateSets, $this->updateWheres )
 		);
@@ -243,6 +249,36 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance->clear();
 
 		return $instance;
+	}
+
+	/**
+	 * @param int[] $storedDependencyIds IDs linked from query 42, which only a read of its links returns
+	 */
+	private function newStoredLinksQueryBuilder( array $storedDependencyIds ): SelectQueryBuilder {
+		$query = [];
+		$queryBuilder = $this->createMock( SelectQueryBuilder::class );
+
+		foreach ( [ 'select', 'from', 'where' ] as $clause ) {
+			$queryBuilder->method( $clause )->willReturnCallback(
+				static function ( $value ) use ( $clause, &$query, $queryBuilder ) {
+					$query[$clause] = $value;
+					return $queryBuilder;
+				}
+			);
+		}
+
+		$queryBuilder->method( 'caller' )->willReturnSelf();
+		$queryBuilder->method( 'fetchFieldValues' )->willReturnCallback(
+			static function () use ( &$query, $storedDependencyIds ) {
+				$readsTheLinksOfQuery42 = (array)$query['select'] === [ 'o_id' ]
+					&& $query['from'] === SQLStore::QUERY_LINKS_TABLE
+					&& $query['where'] === [ 's_id' => 42 ];
+
+				return $readsTheLinksOfQuery42 ? array_map( 'strval', $storedDependencyIds ) : [];
+			}
+		);
+
+		return $queryBuilder;
 	}
 
 }

@@ -10,10 +10,9 @@ use Wikimedia\Rdbms\SelectQueryBuilder;
  * where every chain method returns the builder itself, where()/andWhere()
  * arguments are captured into a shared array, fetchResultSet() returns the
  * given rows wrapped in FakeResultWrapper, fetchRow() returns the first row
- * (or false if empty), fetchField() returns the first row's first scalar
- * value, and fetchFieldValues() returns the first value of every row.
- * newSubquery() returns a child mock sharing the same captured conditions
- * array.
+ * (or false if empty), and fetchField() returns the first row's first scalar
+ * value. newSubquery() returns a child mock sharing the same captured
+ * conditions array.
  *
  * @license GPL-2.0-or-later
  * @since 7.0.0
@@ -136,10 +135,6 @@ trait MockSelectQueryBuilderTrait {
 		$queryBuilder->expects( $this->any() )
 			->method( 'fetchField' )
 			->willReturn( $firstField );
-
-		$queryBuilder->expects( $this->any() )
-			->method( 'fetchFieldValues' )
-			->willReturn( array_map( static fn ( $row ) => current( (array)$row ), $rows ) );
 
 		return $queryBuilder;
 	}
