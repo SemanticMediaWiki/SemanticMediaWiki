@@ -239,9 +239,8 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @since 2.4
 	 */
 	public function getCaptionFromDataItem( Time $dataItem ): string {
-		// If the language code is empty then the content language code is used
-		$lang = Localizer::getInstance()->getLang(
-			Localizer::getInstance()->getContentLanguage()
+		$monthNames = Localizer::getInstance()->getMonthNames(
+			Localizer::getInstance()->getContentLanguage()->getCode()
 		);
 
 		// https://en.wikipedia.org/wiki/Anno_Domini
@@ -256,12 +255,10 @@ class TimeValueFormatter extends DataValueFormatter {
 			$result = number_format( -( $dataItem->getYear() ), 0, '.', '' ) . ' BC';
 		}
 
-		if ( $dataItem->getPrecision() >= Time::PREC_YM ) {
-			$result = $lang->getMonthLabelByNumber( $dataItem->getMonth() ) . " " . $result;
-		}
-
 		if ( $dataItem->getPrecision() >= Time::PREC_YMD ) {
-			$result = $dataItem->getDay() . " " . $result;
+			$result = $dataItem->getDay() . " " . $monthNames->getMonthNameAfterDay( $dataItem->getMonth() ) . " " . $result;
+		} elseif ( $dataItem->getPrecision() >= Time::PREC_YM ) {
+			$result = $monthNames->getMonthName( $dataItem->getMonth() ) . " " . $result;
 		}
 
 		if ( $dataItem->getPrecision() >= Time::PREC_YMDT ) {

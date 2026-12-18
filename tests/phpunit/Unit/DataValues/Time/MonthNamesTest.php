@@ -1,0 +1,229 @@
+<?php
+
+namespace SMW\Tests\Unit\DataValues\Time;
+
+use MediaWiki\Language\Language;
+use PHPUnit\Framework\TestCase;
+use SMW\DataValues\Time\MonthNames;
+use SMW\Localizer\LocalLanguage\LanguageContents;
+use SMW\Localizer\LocalLanguage\LocalLanguage;
+
+/**
+ * @covers \SMW\DataValues\Time\MonthNames
+ * @group semantic-mediawiki
+ *
+ * @license GPL-2.0-or-later
+ */
+class MonthNamesTest extends TestCase {
+
+	/**
+	 * Name, genitive and abbreviation, by month number
+	 */
+	private array $mediaWikiMonths = [
+		1 => [ 'január', 'januára', 'jan' ],
+		2 => [ 'február', 'februára', 'feb' ],
+		3 => [ 'marec', 'marca', 'mar' ],
+		4 => [ 'apríl', 'apríla', 'apr' ],
+		5 => [ 'máj', 'mája', 'máj' ],
+		6 => [ 'jún', 'júna', 'jún' ],
+		7 => [ 'júl', 'júla', 'júl' ],
+		8 => [ 'august', 'augusta', 'aug' ],
+		9 => [ 'september', 'septembra', 'sep' ],
+		10 => [ 'október', 'októbra', 'okt' ],
+		11 => [ 'november', 'novembra', 'nov' ],
+		12 => [ 'december', 'decembra', 'dec' ],
+	];
+
+	private string $dayMonthYearFormat = 'j. F Y';
+
+	/**
+	 * The `date.months` of SMW's language file
+	 */
+	private array $localMonths = [
+		[ 'January' ],
+		[ 'February' ],
+		[ 'March' ],
+		[ 'April' ],
+		[ 'May' ],
+		[ 'June' ],
+		[ 'July' ],
+		[ 'August' ],
+		[ 'September' ],
+		[ 'October' ],
+		[ 'November' ],
+		[ 'December' ],
+	];
+
+	public function testFindsMonthByMediaWikiName(): void {
+		$this->assertSame( 3, $this->newMonthNames()->findMonthNumber( 'marec' ) );
+	}
+
+	public function testFindsMonthByMediaWikiGenitive(): void {
+		$this->assertSame( 3, $this->newMonthNames()->findMonthNumber( 'marca' ) );
+	}
+
+	public function testFindsMonthByMediaWikiAbbreviationWithoutItsPeriod(): void {
+		$this->mediaWikiMonths[8][2] = 'aug.';
+
+		$this->assertSame( 8, $this->newMonthNames()->findMonthNumber( 'aug' ) );
+	}
+
+	public function testFindsMonthByMediaWikiNameInAnyLetterCase(): void {
+		$this->assertSame( 4, $this->newMonthNames()->findMonthNumber( 'APRÍLA' ) );
+	}
+
+	public function testFindsMonthByLocalLanguageForm(): void {
+		$this->localMonths[10][] = 'lis';
+
+		$this->assertSame( 11, $this->newMonthNames()->findMonthNumber( 'lis' ) );
+	}
+
+	public function testFindsMonthByEnglishAbbreviation(): void {
+		$this->assertSame( 10, $this->newMonthNames()->findMonthNumber( 'Oct' ) );
+	}
+
+	public function testLocalLanguageFormKeepsItsMonthWhenMediaWikiUsesItForAnother(): void {
+		$this->localMonths[0][] = 'nov';
+
+		$this->assertSame( 1, $this->newMonthNames()->findMonthNumber( 'nov' ) );
+	}
+
+	public function testEnglishNameKeepsItsMonthWhenMediaWikiUsesItForAnother(): void {
+		$this->mediaWikiMonths[10][0] = 'May';
+
+		$this->assertSame( 5, $this->newMonthNames()->findMonthNumber( 'May' ) );
+	}
+
+	public function testMediaWikiFormOfTwoMonthsIsNoMonth(): void {
+		$this->mediaWikiMonths[6][2] = 'jú';
+		$this->mediaWikiMonths[7][2] = 'jú';
+
+		$this->assertFalse( $this->newMonthNames()->findMonthNumber( 'jú' ) );
+	}
+
+	public function testFindsMonthByMediaWikiPhrase(): void {
+		$this->mediaWikiMonths[1][1] = 'de januára';
+
+		$this->assertSame( 1, $this->newMonthNames()->findMonthNumber( 'de januára' ) );
+	}
+
+	public function testReplacesMediaWikiPhrase(): void {
+		$this->mediaWikiMonths[1][1] = 'de januára';
+
+		$this->assertSame( '15 <1> 2020', $this->replacePhrases( '15 de januára 2020' ) );
+	}
+
+	public function testReplacesLongestMediaWikiPhrase(): void {
+		$this->mediaWikiMonths[1][1] = 'Buleuen Sa';
+		$this->mediaWikiMonths[12][1] = 'Buleuen Sa Blah';
+
+		$this->assertSame( '1 <12> 2020', $this->replacePhrases( '1 Buleuen Sa Blah 2020' ) );
+	}
+
+	public function testReplacesMediaWikiPhraseInAnyLetterCaseAndSpacing(): void {
+		$this->mediaWikiMonths[1][1] = 'de januára';
+
+		$this->assertSame( '15 <1> 2020', $this->replacePhrases( '15 DE  JANUÁRA 2020' ) );
+	}
+
+	public function testReplacesMediaWikiPhraseWithoutItsInvisibleCharacters(): void {
+		$this->mediaWikiMonths[9][1] = "de \u{200B}sep";
+
+		$this->assertSame( '15 <9> 2020', $this->replacePhrases( '15 de sep 2020' ) );
+	}
+
+	public function testKeepsMediaWikiPhraseThatIsPartOfALongerWord(): void {
+		$this->mediaWikiMonths[1][1] = 'de januára';
+
+		$this->assertSame( '15 de januárach 2020', $this->replacePhrases( '15 de januárach 2020' ) );
+	}
+
+	public function testKeepsMediaWikiNameWithDigits(): void {
+		$this->mediaWikiMonths[1][1] = '1. januára';
+
+		$this->assertSame( '1. januára 2020', $this->replacePhrases( '1. januára 2020' ) );
+	}
+
+	public function testKeepsMediaWikiPhraseOfTwoMonths(): void {
+		$this->mediaWikiMonths[6][1] = 'de jú';
+		$this->mediaWikiMonths[7][1] = 'de jú';
+
+		$this->assertSame( 'de jú 2020', $this->replacePhrases( 'de jú 2020' ) );
+	}
+
+	public function testMonthNameIsMediaWikiName(): void {
+		$this->assertSame( 'marec', $this->newMonthNames()->getMonthName( 3 ) );
+	}
+
+	public function testMonthNameIsMediaWikiPhrase(): void {
+		$this->mediaWikiMonths[1][0] = 'de január';
+
+		$this->assertSame( 'de január', $this->newMonthNames()->getMonthName( 1 ) );
+	}
+
+	public function testMonthNameIsLocalLabelWhenMediaWikiNameHasDigits(): void {
+		$this->mediaWikiMonths[1][0] = '1. január';
+
+		$this->assertSame( 'January', $this->newMonthNames()->getMonthName( 1 ) );
+	}
+
+	public function testMonthNameIsLocalLabelWhenMediaWikiNameReadsAsAnotherMonth(): void {
+		$this->mediaWikiMonths[10][0] = 'May';
+
+		$this->assertSame( 'October', $this->newMonthNames()->getMonthName( 10 ) );
+	}
+
+	public function testAllMonthNamesAreLocalLabelsWhenOneMediaWikiNameCannotBeRead(): void {
+		$this->mediaWikiMonths[1][0] = '1. január';
+
+		$this->assertSame( 'March', $this->newMonthNames()->getMonthName( 3 ) );
+	}
+
+	public function testMonthNameAfterDayIsGenitiveWhereMediaWikiDayMonthYearFormatUsesIt(): void {
+		$this->dayMonthYearFormat = 'j xg Y';
+
+		$this->assertSame( 'marca', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+	}
+
+	public function testMonthNameAfterDayIsMonthNameWhereMediaWikiDayMonthYearFormatHasNoGenitive(): void {
+		$this->assertSame( 'marec', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+	}
+
+	public function testMonthNameAfterDayIsLocalLabelWhenOneMediaWikiGenitiveCannotBeRead(): void {
+		$this->dayMonthYearFormat = 'j xg Y';
+		$this->mediaWikiMonths[1][1] = '1. januára';
+
+		$this->assertSame( 'March', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+	}
+
+	private function replacePhrases( string $text ): string {
+		return $this->newMonthNames()->replacePhrases( $text, static fn ( int $number ): string => "<$number>" );
+	}
+
+	private function newMonthNames(): MonthNames {
+		return new MonthNames( $this->newLanguage(), $this->newLocalLanguage() );
+	}
+
+	private function newLanguage(): Language {
+		$language = $this->createStub( Language::class );
+		$language->method( 'getCode' )->willReturn( 'sk' );
+		$language->method( 'getMonthName' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][0] );
+		$language->method( 'getMonthNameGen' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][1] );
+		$language->method( 'getMonthAbbreviation' )->willReturnCallback( fn ( $number ) => $this->mediaWikiMonths[$number][2] );
+		$language->method( 'getDateFormatString' )->willReturnMap( [
+			[ 'date', 'dmy', $this->dayMonthYearFormat ],
+		] );
+
+		return $language;
+	}
+
+	private function newLocalLanguage(): LocalLanguage {
+		$languageContents = $this->createStub( LanguageContents::class );
+		$languageContents->method( 'get' )->willReturnMap( [
+			[ 'date.months', 'sk', $this->localMonths ],
+		] );
+
+		return new LocalLanguage( $languageContents );
+	}
+
+}
