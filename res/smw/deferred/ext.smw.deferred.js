@@ -191,10 +191,25 @@
 				+ '<span class="smw-overlay-spinner medium flex" alt="Loading..."></span></div>';
 
 			if ( this.init && this.control === 'slider' ) {
-				this.container.find( '#deferred-control' ).ionRangeSlider( {
+				const control = this.container.find( '#deferred-control' );
+
+				// Defence in depth: never hand a data-* attribute from the DOM to
+				// the slider library, which copies data-prefix/postfix/values into
+				// its labels via .html(). The control's own options are passed
+				// explicitly below.
+				control.each( ( i, element ) => {
+					Array.prototype.slice.call( element.attributes )
+						.filter( attr => attr.name.indexOf( 'data-' ) === 0 )
+						.forEach( attr => element.removeAttribute( attr.name ) );
+				} );
+				control.removeData();
+
+				control.ionRangeSlider( {
 					type: 'double',
 					min: 0,
-					max: this.max,
+					// max comes from the author-written data-query, and the slider
+					// renders it into a label via .html(), so coerce it to a number.
+					max: Number( this.max ),
 					step: this.step,
 					from: this.offset,
 					to: this.limit + this.offset,
