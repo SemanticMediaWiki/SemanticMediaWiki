@@ -2,6 +2,8 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\StripState;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\StripMarkerDecoder;
 
@@ -100,4 +102,18 @@ class StripMarkerDecoderTest extends TestCase {
 		$instance->unstrip( '<pre>Foo</pre>' );
 	}
 
+	public function testDecodesAnExtensionTagMarkerThatParsoidPreprocessingAdds() {
+		if ( !method_exists( StripState::class, 'addExtTag' ) ) {
+			$this->markTestSkipped( 'MediaWiki 1.44+ adds "exttag" strip markers' );
+		}
+
+		$marker = Parser::MARKER_PREFIX . '-pre-00000001' . Parser::MARKER_SUFFIX;
+		$stripState = new StripState();
+		$stripState->addExtTag( $marker, '<pre>Text</pre>', null );
+
+		$instance = new StripMarkerDecoder( $stripState );
+		$instance->isSupported( true );
+
+		$this->assertSame( '&lt;pre&gt;Text&lt;/pre&gt;', $instance->decode( $marker ) );
+	}
 }

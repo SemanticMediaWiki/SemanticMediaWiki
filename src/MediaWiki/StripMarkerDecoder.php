@@ -90,6 +90,17 @@ class StripMarkerDecoder {
 			return $value;
 		}
 
+		// Parsoid's preprocessing adds "exttag" markers (MediaWiki 1.44 on), which
+		// split() expands to the original tag; stop rather than recurse without end
+		if ( $value === $text ) {
+			$value = implode( '', array_map(
+				static fn ( $piece ) => is_array( $piece ) ? $piece['content'] : $piece,
+				method_exists( $this->stripState, 'split' ) ? $this->stripState->split( $text ) : [ $text ]
+			) );
+
+			return $value;
+		}
+
 		return $this->doUnstrip( $value );
 	}
 
