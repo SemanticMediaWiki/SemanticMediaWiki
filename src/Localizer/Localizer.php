@@ -15,6 +15,7 @@ use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\User;
 use SMW\DataItems\WikiPage;
+use SMW\DataValues\Time\EraNames;
 use SMW\DataValues\Time\MonthNames;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\MediaWiki\ExtendedDateTime;
@@ -45,6 +46,11 @@ class Localizer {
 	 * @var MonthNames[] by language code
 	 */
 	private array $monthNames = [];
+
+	/**
+	 * @var EraNames[] by language code
+	 */
+	private array $eraNames = [];
 
 	/**
 	 * @since 2.1
@@ -262,6 +268,17 @@ class Localizer {
 		$this->monthNames[$language->getCode()] ??= new MonthNames( $language, LocalLanguage::getInstance() );
 
 		return $this->monthNames[$language->getCode()];
+	}
+
+	/**
+	 * @since 7.4.2
+	 */
+	public function getEraNames( string $languageCode ): EraNames {
+		$language = $this->getLanguage( $languageCode );
+
+		$this->eraNames[$language->getCode()] ??= new EraNames( $language );
+
+		return $this->eraNames[$language->getCode()];
 	}
 
 	/**

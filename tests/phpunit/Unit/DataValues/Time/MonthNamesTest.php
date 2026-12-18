@@ -161,6 +161,12 @@ class MonthNamesTest extends TestCase {
 		$this->assertSame( 'de január', $this->newMonthNames()->getMonthName( 1 ) );
 	}
 
+	public function testMonthNameIsMediaWikiNameOfMonthNumberAndMonthMarker(): void {
+		$this->mediaWikiMonths = $this->newNumberedMonths( '月' );
+
+		$this->assertSame( '11月', $this->newMonthNames()->getMonthName( 11 ) );
+	}
+
 	public function testMonthNameIsLocalLabelWhenMediaWikiNameHasDigits(): void {
 		$this->mediaWikiMonths[1][0] = '1. január';
 
@@ -194,6 +200,16 @@ class MonthNamesTest extends TestCase {
 		$this->mediaWikiMonths[1][1] = '1. januára';
 
 		$this->assertSame( 'March', $this->newMonthNames()->getMonthNameAfterDay( 3 ) );
+	}
+
+	private function newNumberedMonths( string $marker ): array {
+		$months = [];
+
+		for ( $number = 1; $number <= 12; $number++ ) {
+			$months[$number] = array_fill( 0, 3, $number . $marker );
+		}
+
+		return $months;
 	}
 
 	private function replacePhrases( string $text ): string {
