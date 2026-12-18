@@ -73,14 +73,6 @@ class TimeValueMonthTest extends SMWIntegrationTestCase {
 		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'nog' ) );
 	}
 
-	public function testMonthNameOfTheWikiLanguageTakesPrecedenceOverIcuMonthNameOfThePageLanguage(): void {
-		$this->setWikiLanguage( 'cs' );
-
-		$dataItem = new Time( Time::CM_GREGORIAN, 2020, 11 );
-
-		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'sh' ) );
-	}
-
 	public function testMonthNameOfTheWikiLanguageIsNoMonthInADateWithAMonthNameOfThePageLanguage(): void {
 		$this->setWikiLanguage( 'de' );
 

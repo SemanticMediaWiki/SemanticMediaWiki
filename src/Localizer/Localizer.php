@@ -15,8 +15,10 @@ use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\User;
 use SMW\DataItems\WikiPage;
+use SMW\DataValues\Time\DateVocabulary;
 use SMW\DataValues\Time\DateWords;
 use SMW\DataValues\Time\EraNames;
+use SMW\DataValues\Time\GregorianEraNames;
 use SMW\DataValues\Time\MonthNames;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\MediaWiki\ExtendedDateTime;
@@ -49,6 +51,11 @@ class Localizer {
 	private array $monthNames = [];
 
 	/**
+	 * @var GregorianEraNames[] by language code
+	 */
+	private array $gregorianEraNames = [];
+
+	/**
 	 * @var EraNames[] by language code
 	 */
 	private array $eraNames = [];
@@ -57,6 +64,11 @@ class Localizer {
 	 * @var DateWords[] by language code
 	 */
 	private array $dateWords = [];
+
+	/**
+	 * @var DateVocabulary[] by the codes of the page and the wiki language
+	 */
+	private array $dateVocabularies = [];
 
 	/**
 	 * @since 2.1
@@ -285,9 +297,36 @@ class Localizer {
 	}
 
 	/**
-	 * @since 7.4.2
+	 * @since 7.5.0
 	 */
-	public function getEraNames( string $languageCode ): EraNames {
+	public function getGregorianEraNames( string $languageCode ): GregorianEraNames {
+		$language = $this->getLanguage( $languageCode );
+
+		$this->gregorianEraNames[$language->getCode()] ??= new GregorianEraNames( $language );
+
+		return $this->gregorianEraNames[$language->getCode()];
+	}
+
+	/**
+	 * The names and words the date parser reads on a page in $pageLanguageCode
+	 *
+	 * @since 7.5.0
+	 */
+	public function getDateVocabulary( string $pageLanguageCode ): DateVocabulary {
+		$codes = array_values( array_unique( [ $this->getLanguage( $pageLanguageCode )->getCode(), $this->contentLanguage->getCode() ] ) );
+		$key = implode( '|', $codes );
+
+		$this->dateVocabularies[$key] ??= new DateVocabulary(
+			array_map( $this->getMonthNames( ... ), $codes ),
+			array_map( $this->getGregorianEraNames( ... ), $codes ),
+			$this->getEraNames( $codes[0] ),
+			array_map( $this->getDateWords( ... ), $codes )
+		);
+
+		return $this->dateVocabularies[$key];
+	}
+
+	private function getEraNames( string $languageCode ): EraNames {
 		$language = $this->getLanguage( $languageCode );
 
 		$this->eraNames[$language->getCode()] ??= new EraNames( $language );
@@ -295,10 +334,7 @@ class Localizer {
 		return $this->eraNames[$language->getCode()];
 	}
 
-	/**
-	 * @since 7.5.0
-	 */
-	public function getDateWords( string $languageCode ): DateWords {
+	private function getDateWords( string $languageCode ): DateWords {
 		$language = $this->getLanguage( $languageCode );
 
 		$this->dateWords[$language->getCode()] ??= DateWords::newFromLanguage( $language );
