@@ -43,11 +43,11 @@ class ParameterListDocBuilder {
 		}
 
 		$tableRows = array_merge( [
-			'!' . $this->msg( 'validator-describe-header-parameter' ) . "\n" .
-			( $hasAliases ? '!' . $this->msg( 'validator-describe-header-aliases' ) . "\n" : '' ) .
-			'!' . $this->msg( 'validator-describe-header-type' ) . "\n" .
-			'!' . $this->msg( 'validator-describe-header-default' ) . "\n" .
-			'!' . $this->msg( 'validator-describe-header-description' )
+			'!' . $this->msg( 'smw-validator-describe-header-parameter' ) . "\n" .
+			( $hasAliases ? '!' . $this->msg( 'smw-validator-describe-header-aliases' ) . "\n" : '' ) .
+			'!' . $this->msg( 'smw-validator-describe-header-type' ) . "\n" .
+			'!' . $this->msg( 'smw-validator-describe-header-default' ) . "\n" .
+			'!' . $this->msg( 'smw-validator-describe-header-description' )
 		], $tableRows );
 
 		return '{| class="smwtable-clean doctable sortable"' . "\n" .
@@ -80,11 +80,11 @@ class ParameterListDocBuilder {
 			$aliases = count( $aliases ) > 0 ? implode( ', ', $aliases ) : ' -';
 		}
 
-		$description = $this->msg( $parameter->getMessage() );
+		$description = $this->msg( $this->smwMessageKey( $parameter->getMessage() ) );
 
-		$type = $this->msg( $parameter->getTypeMessage() );
+		$type = $this->msg( $this->smwMessageKey( $parameter->getTypeMessage() ) );
 
-		$default = $parameter->isRequired() ? "''" . $this->msg( 'validator-describe-required' ) . "''" : $parameter->getDefault();
+		$default = $parameter->isRequired() ? "''" . $this->msg( 'smw-validator-describe-required' ) . "''" : $parameter->getDefault();
 		if ( is_array( $default ) ) {
 			$default = implode( ', ', $default );
 		} elseif ( is_bool( $default ) ) {
@@ -92,7 +92,7 @@ class ParameterListDocBuilder {
 		}
 
 		if ( $default === '' ) {
-			$default = "''" . $this->msg( 'validator-describe-empty' ) . "''";
+			$default = "''" . $this->msg( 'smw-validator-describe-empty' ) . "''";
 		}
 
 		return "|{$parameter->getName()}\n"
@@ -102,6 +102,21 @@ class ParameterListDocBuilder {
 |{$default}
 |{$description}
 EOT;
+	}
+
+	/**
+	 * ParamProcessor still names its type and fallback description messages after the Validator extension,
+	 * which no longer ships them.
+	 *
+	 * Give grep a chance to find the msg usages:
+	 *
+	 * smw-validator-type-string, smw-validator-type-integer, smw-validator-type-float,
+	 * smw-validator-type-boolean, smw-validator-type-dimension, smw-validator-type-string-list,
+	 * smw-validator-type-integer-list, smw-validator-type-float-list, smw-validator-type-boolean-list,
+	 * smw-validator-message-nodesc
+	 */
+	private function smwMessageKey( string $key ): string {
+		return str_starts_with( $key, 'validator-' ) ? 'smw-' . $key : $key;
 	}
 
 	private function msg(): mixed {

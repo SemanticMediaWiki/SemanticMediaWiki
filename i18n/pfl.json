@@ -4,6 +4,8 @@
 			"Manuae"
 		]
 	},
+	"smw-validator-type-string": "Tegschd",
+	"smw-validator-type-boolean": "Ja/Nä",
 	"smw_true_words": "woah,w,ja,j",
 	"smw_false_words": "falsch,f,nä,n",
 	"smw-categories": "Sachgrubbe",

@@ -20,6 +20,10 @@
 		{
 			"page": "smwdoc-debug",
 			"contents": "{{#smwdoc: debug |parameters=specific |language=en }}"
+		},
+		{
+			"page": "smwdoc-list-en",
+			"contents": "{{#smwdoc: list |parameters=all |language=en }}"
 		}
 	],
 	"tests": [
@@ -75,6 +79,19 @@
 			"assert-output": {
 				"to-contain": [
 					"This result format does not provide format specific parameters."
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#5 (#6080)",
+			"subject": "smwdoc-list-en",
+			"assert-output": {
+				"to-contain": [
+					"<table"
+				],
+				"not-contain": [
+					"⧼"
 				]
 			}
 		}
