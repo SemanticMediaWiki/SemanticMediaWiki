@@ -57,6 +57,7 @@
 		"RevisionFromEditComplete": "SemanticMediaWiki.RevisionFromEditComplete",
 		"LinksUpdateComplete": "SemanticMediaWiki.LinksUpdateComplete",
 		"ContentAlterParserOutput": "SemanticMediaWiki.ContentAlterParserOutput",
+		"GetDoubleUnderscoreIDs": "SemanticMediaWiki.GetDoubleUnderscoreIDs",
 		"FileUpload": "SemanticMediaWiki.FileUpload",
 		"MaintenanceUpdateAddParams": "SemanticMediaWiki.MaintenanceUpdateAddParams",
 		"ResourceLoaderGetConfigVars": "SemanticMediaWiki.ResourceLoaderGetConfigVars",
@@ -90,7 +91,17 @@
 	},
 	"HookHandlers": {
 		"SemanticMediaWiki.ContentAlterParserOutput": {
-			"class": "SMW\\MediaWiki\\Hooks\\ContentAlterParserOutput"
+			"class": "SMW\\MediaWiki\\Hooks\\ContentAlterParserOutput",
+			"services": [
+				"SMW.PageCompleter",
+				"SMW.ParsoidUse"
+			]
+		},
+		"SemanticMediaWiki.GetDoubleUnderscoreIDs": {
+			"class": "SMW\\MediaWiki\\Hooks\\GetDoubleUnderscoreIDs",
+			"services": [
+				"HookContainer"
+			]
 		},
 		"SemanticMediaWiki.CanonicalNamespaces": {
 			"class": "SMW\\MediaWiki\\Hooks\\CanonicalNamespaces"
@@ -99,12 +110,8 @@
 			"class": "SMW\\MediaWiki\\Hooks\\ParserAfterTidy",
 			"services": [
 				"SMW.NamespaceExaminer",
-				"SMW.ObjectCache",
-				"SMW.ApplicationFactory",
-				"HookContainer",
-				"SMW.Settings",
 				"SMW.Logger",
-				"RestrictionStore"
+				"SMW.PageCompleter"
 			]
 		},
 		"SemanticMediaWiki.ParserClearState": {

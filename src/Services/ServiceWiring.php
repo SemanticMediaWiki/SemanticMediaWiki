@@ -39,6 +39,7 @@ use SMW\MediaWiki\Jobs\ParserDataFactory;
 use SMW\MediaWiki\LinkBatch;
 use SMW\MediaWiki\MediaWikiNsContentReader;
 use SMW\MediaWiki\MwCollaboratorFactory;
+use SMW\MediaWiki\PageCompleter;
 use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\ParsoidUse;
 use SMW\MediaWiki\Permission\TitlePermissions;
@@ -561,6 +562,17 @@ return [
 		return new TitlePermissions(
 			$servicesFactory->getProtectionValidator(),
 			$servicesFactory->getPermissionManager()
+		);
+	},
+
+	'SMW.PageCompleter' => static function ( MediaWikiServices $services ): PageCompleter {
+		return new PageCompleter(
+			$services->getService( 'SMW.NamespaceExaminer' ),
+			$services->getService( 'SMW.ObjectCache' ),
+			$services->getService( 'SMW.ApplicationFactory' ),
+			$services->getHookContainer(),
+			$services->getService( 'SMW.Settings' ),
+			$services->getRestrictionStore()
 		);
 	},
 
