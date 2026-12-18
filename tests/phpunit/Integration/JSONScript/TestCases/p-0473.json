@@ -1,0 +1,117 @@
+{
+	"description": "Test `_TYPE` annotations and `[[URI::...]]` with the Portuguese names for URL and Annotation URI (`wgContLang=pt`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has P0473 URI",
+			"contents": "[[Possui tipo::URI]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has P0473 annotation URI",
+			"contents": "[[Possui tipo::Anotação de URI]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has P0473 former annotation URI",
+			"contents": "[[Possui tipo::Anotação-URI]]"
+		},
+		{
+			"page": "Example/P0473/1",
+			"contents": "[[URI::http://example.org/P0473]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 URI is URL",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "Has P0473 URI",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_TYPE"
+					],
+					"propertyValues": [
+						"URL"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 Anotação de URI is Annotation URI",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "Has P0473 annotation URI",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_TYPE"
+					],
+					"propertyValues": [
+						"Anotação de URI"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 the former label Anotação-URI is Annotation URI",
+			"namespace": "SMW_NS_PROPERTY",
+			"subject": "Has P0473 former annotation URI",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_TYPE"
+					],
+					"propertyValues": [
+						"Anotação de URI"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 the URI property is the URL property",
+			"subject": "Example/P0473/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_uri"
+					],
+					"propertyValues": [
+						"http://example.org/P0473"
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "pt",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

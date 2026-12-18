@@ -628,6 +628,8 @@
 	"smw-admin-maintenance-script-section-title": "This is a section header on special page \"SemanticMediaWiki\".",
 	"smw-admin-maintenance-script-section-intro": "This is an informatory text on special page \"SemanticMediaWiki\".",
 	"smw-admin-maintenance-script-description-dumprdf": "This is the short description of a maintenance script.",
+	"smw-admin-maintenance-script-description-keepportugueseuritypes": "This is the short description of a maintenance script.",
+	"smw-keepportugueseuritypes-edit-summary": "Edit summary of the maintenance script keepPortugueseUriTypes.php when it rewrites the datatype declaration on a property page.\n\n\"URI\" and \"Anotação de URI\" are Portuguese datatype names; do not translate them.",
 	"smw-admin-maintenance-script-description-optimizestore": "This is the short description of a maintenance script.",
 	"smw-admin-maintenance-script-description-populatehashfield": "This is the short description of a maintenance script.",
 	"smw-admin-maintenance-script-description-purgeentitycache": "This is a message on special page \"SemanticMediaWiki\".",

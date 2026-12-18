@@ -16,6 +16,7 @@ MediaWiki installation first. This is also required if you use a symbolic link f
 - [Maintenance Scripts](#maintenance-scripts)
   - [disposeOutdatedEntities.php](#disposeoutdatedentitiesphp)
   - [dumpRDF.php](#dumprdfphp)
+  - [keepPortugueseUriTypes.php](#keepportugueseuritypesphp)
   - [optimizeStore.php](#optimizestorephp)
   - [populateHashField.php](#populatehashfieldphp)
   - [purgeEntityCache.php](#purgeentitycachephp)
@@ -95,6 +96,19 @@ See also: [Help:Maintenance_script_dumpRDF.php](https://www.semantic-mediawiki.o
 Usage:
 ```sh
 php maintenance/run.php SemanticMediaWiki:dumpRDF [--file|--categories|--classes|--concepts|--types|--individuals|--page|--properties|--d|--e]
+```
+
+### keepPortugueseUriTypes.php
+
+In Portuguese (`pt` and `pt-br`), the datatype name "URI" means URL since SMW 7.4.2, and "Anotação de URI" means
+Annotation URI. Before, "URI" meant Annotation URI and "Anotação de URI" meant URL. This script lists the properties
+whose type changes because of this when their pages are re-parsed. With `--apply`, it rewrites the declarations it can
+so that the properties keep their type, and lists the others for manual editing. Run it after upgrading and before
+`rebuildData.php`. Available since SMW 7.4.2
+
+Usage:
+```sh
+php maintenance/run.php SemanticMediaWiki:keepPortugueseUriTypes [--apply]
 ```
 
 ### optimizeStore.php

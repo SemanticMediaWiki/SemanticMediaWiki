@@ -628,6 +628,8 @@
 	"smw-admin-maintenance-script-section-intro": "The following maintenance scripts require an administrator and access to the command line to be able to execute listed scripts.",
 	"smw-admin-maintenance-script-description-disposeoutdatedentities": "Disposes of outdated entities and query links.",
 	"smw-admin-maintenance-script-description-dumprdf": "Does an RDF export of existing triples.",
+	"smw-admin-maintenance-script-description-keepportugueseuritypes": "Rewrites property declarations in Portuguese wikis that use the datatype names \"URI\" and \"Anotação de URI\", which changed meaning, so that the properties keep their type.",
+	"smw-keepportugueseuritypes-edit-summary": "Keep the datatype of this property: the Portuguese datatype names \"URI\" and \"Anotação de URI\" changed meaning",
 	"smw-admin-maintenance-script-description-optimizestore": "Optimizes the storage backend tables.",
 	"smw-admin-maintenance-script-description-populatehashfield": "Populates the <code>smw_hash</code> field for rows missing the value.",
 	"smw-admin-maintenance-script-description-purgeentitycache": "Purges cache entries for known entities and their associated data.",
