@@ -39,7 +39,6 @@ class TimeValueParser implements ValueParser {
 	private const ERA_POSITIVE = [ 'AD', 'CE' ];
 	private const ERA_NEGATIVE = [ 'BC', 'BCE' ];
 	private const CALENDAR_MODELS = [ 'Gr', 'GR', 'He', 'Jl', 'JL', 'MJD', 'JD', 'OS' ];
-	private const ORDINAL_SUFFIXES = [ 'st', 'nd', 'rd', 'th' ];
 
 	/**
 	 * Kinds of token made of letters that are no era and no month
@@ -130,6 +129,17 @@ class TimeValueParser implements ValueParser {
 	 */
 	public static function countTokens( string $text ): int {
 		return count( self::tokenizeWithoutSpaces( $text ) );
+	}
+
+	/**
+	 * The tokens, other than spaces, the parser reads $text as
+	 *
+	 * @since 7.5.0
+	 *
+	 * @return string[]
+	 */
+	public static function splitIntoTokens( string $text ): array {
+		return self::tokenizeWithoutSpaces( $text );
 	}
 
 	/**
@@ -328,6 +338,11 @@ class TimeValueParser implements ValueParser {
 	private function classifyToken( string $token ): array {
 		$classified = self::classifyTokenBeforeMonth( $token );
 
+		// A letter written in dates, such as "d" in "5 d." or "e" in "2e", is no military time zone there
+		if ( $classified !== null && $classified['type'] === self::TYPE_MILITARY_TZ ) {
+			return [ 'type' => $this->findDateWordType( $token ) ?? self::TYPE_MILITARY_TZ, 'value' => $token ];
+		}
+
 		if ( $classified !== null ) {
 			return $classified;
 		}
@@ -337,11 +352,31 @@ class TimeValueParser implements ValueParser {
 			return [ 'type' => self::TYPE_MONTH, 'value' => $monthname ];
 		}
 
-		if ( in_array( $token, self::ORDINAL_SUFFIXES, true ) ) {
-			return [ 'type' => self::TYPE_ORDINAL_SUFFIX, 'value' => $token ];
+		return [ 'type' => $this->findDateWordType( $token ) ?? self::TYPE_OTHER, 'value' => $token ];
+	}
+
+	/**
+	 * TYPE_SPACE for a word written between the parts of a date, such as "de" in
+	 * "5 de noviembre de 2020", and TYPE_ORDINAL_SUFFIX for the ending of an
+	 * ordinal day, such as "er" in "1er novembre 2020". A word that is both reads
+	 * as a space, so that it does not end the date where no number comes before it.
+	 */
+	private function findDateWordType( string $token ): ?string {
+		$allDateWords = array_map( Localizer::getInstance()->getDateWords( ... ), $this->getLanguageCodes() );
+
+		foreach ( $allDateWords as $dateWords ) {
+			if ( $dateWords->isFiller( $token ) ) {
+				return self::TYPE_SPACE;
+			}
 		}
 
-		return [ 'type' => self::TYPE_OTHER, 'value' => $token ];
+		foreach ( $allDateWords as $dateWords ) {
+			if ( $dateWords->isOrdinalEnding( $token ) ) {
+				return self::TYPE_ORDINAL_SUFFIX;
+			}
+		}
+
+		return null;
 	}
 
 	/**
