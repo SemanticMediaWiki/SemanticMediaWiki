@@ -2,12 +2,9 @@
 
 namespace SMW\DataValues\Time;
 
-use Error;
 use IntlDateFormatter;
 use MediaWiki\Language\Language;
 use NumberFormatter;
-use SMW\DataValues\ValueParsers\TimeValueParser;
-use SMW\Utils\CharArmor;
 
 /**
  * The words, other than names of months and eras, that ICU and MediaWiki write in
@@ -76,14 +73,14 @@ class DateWords {
 
 		foreach ( IcuLocales::ofLanguage( $language ) as $locale ) {
 			foreach ( self::TIME_STYLES as $timeStyle ) {
-				$dateTimePatterns[] = self::findPattern( $locale, IntlDateFormatter::NONE, $timeStyle );
+				$dateTimePatterns[] = IcuLocales::findPattern( $locale, IntlDateFormatter::NONE, $timeStyle );
 			}
 
 			foreach ( self::DATE_STYLES as $dateStyle ) {
-				$datePatterns[] = self::findPattern( $locale, $dateStyle, IntlDateFormatter::NONE );
+				$datePatterns[] = IcuLocales::findPattern( $locale, $dateStyle, IntlDateFormatter::NONE );
 
 				foreach ( self::TIME_STYLES as $timeStyle ) {
-					$dateTimePatterns[] = self::findPattern( $locale, $dateStyle, $timeStyle );
+					$dateTimePatterns[] = IcuLocales::findPattern( $locale, $dateStyle, $timeStyle );
 				}
 			}
 
@@ -113,20 +110,6 @@ class DateWords {
 			dateTimeFormats: $dateTimeFormats,
 			ordinals: $ordinals
 		);
-	}
-
-	/**
-	 * ICU constructs no formatter for some locales, such as cdo, without reporting
-	 * an error: using it then throws.
-	 */
-	private static function findPattern( string $locale, int $dateStyle, int $timeStyle ): ?string {
-		try {
-			$pattern = IntlDateFormatter::create( "$locale@calendar=gregorian", $dateStyle, $timeStyle, 'UTC', IntlDateFormatter::GREGORIAN )?->getPattern();
-		} catch ( Error ) {
-			return null;
-		}
-
-		return is_string( $pattern ) ? $pattern : null;
 	}
 
 	/**
@@ -198,7 +181,7 @@ class DateWords {
 		$words = [];
 
 		foreach ( $texts as $text ) {
-			foreach ( TimeValueParser::splitIntoTokens( self::clean( $text ) ) as $token ) {
+			foreach ( DateTokenizer::tokenizeWithoutSpaces( DateTokenizer::clean( $text ) ) as $token ) {
 				if ( preg_match( '/^\p{L}/u', $token ) === 1 ) {
 					$words[mb_strtolower( $token )] = true;
 				}
@@ -275,7 +258,7 @@ class DateWords {
 		$endings = [];
 
 		foreach ( $this->ordinals as $ordinal ) {
-			$tokens = TimeValueParser::splitIntoTokens( self::clean( $ordinal ) );
+			$tokens = DateTokenizer::tokenizeWithoutSpaces( DateTokenizer::clean( $ordinal ) );
 			$words = preg_grep( '/^\p{L}/u', $tokens );
 
 			if ( ctype_digit( $tokens[0] ?? '' ) && count( $words ) === 1 && count( preg_grep( '/[0-9]/', $tokens ) ) === 1 ) {
@@ -284,14 +267,6 @@ class DateWords {
 		}
 
 		return $endings;
-	}
-
-	/**
-	 * DataValue::setUserValue() removes invisible characters, such as a zero-width
-	 * space, before the parser reads a value
-	 */
-	private static function clean( string $text ): string {
-		return CharArmor::removeControlChars( CharArmor::removeSpecialChars( $text ) ) ?? '';
 	}
 
 }

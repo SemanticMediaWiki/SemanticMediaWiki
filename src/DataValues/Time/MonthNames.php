@@ -4,9 +4,7 @@ namespace SMW\DataValues\Time;
 
 use IntlDateFormatter;
 use MediaWiki\Language\Language;
-use SMW\DataValues\ValueParsers\TimeValueParser;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
-use SMW\Utils\CharArmor;
 
 /**
  * The month names of a content language, for reading dates and writing their captions.
@@ -37,12 +35,12 @@ class MonthNames {
 	private const ICU_PATTERNS = [ 'MMMM', 'MMM', 'LLLL', 'LLL' ];
 
 	/**
-	 * @var array{numbers: array<string,int>, phrases: string[], pattern: string}|null
+	 * @var array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}|null
 	 */
 	private ?array $mediaWikiNames = null;
 
 	/**
-	 * @var array{numbers: array<string,int>, phrases: string[], pattern: string}|null
+	 * @var array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}|null
 	 */
 	private ?array $icuNames = null;
 
@@ -87,7 +85,7 @@ class MonthNames {
 	}
 
 	/**
-	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string}
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}
 	 */
 	private function getMediaWikiNames(): array {
 		if ( $this->mediaWikiNames === null ) {
@@ -114,7 +112,7 @@ class MonthNames {
 	}
 
 	/**
-	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string}
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern}
 	 */
 	private function getIcuNames(): array {
 		$this->icuNames ??= self::indexNames( array_map( self::findIcuForms( ... ), IcuLocales::ofLanguage( $this->language ) ) );
@@ -132,7 +130,7 @@ class MonthNames {
 			$formatter = IcuLocales::newFormatter( $locale, IntlDateFormatter::GREGORIAN, $pattern );
 
 			for ( $number = 1; $number <= 12 && $formatter !== null; $number++ ) {
-				$forms[$number][] = self::clean( (string)$formatter->format( gmmktime( 12, 0, 0, $number, 15, 2020 ) ) );
+				$forms[$number][] = DateTokenizer::clean( (string)$formatter->format( gmmktime( 12, 0, 0, $number, 15, 2020 ) ) );
 			}
 		}
 
@@ -145,7 +143,7 @@ class MonthNames {
 	 *
 	 * @param array<int,array<int,string[]>> $sources forms by month number
 	 *
-	 * @return array{numbers: array<string,int>, phrases: string[], pattern: string} by normalized word or phrase
+	 * @return array{numbers: array<string,int>, phrases: string[], pattern: PhrasePattern} by normalized word or phrase
 	 */
 	private static function indexNames( array $sources ): array {
 		$numbers = [];
@@ -158,7 +156,7 @@ class MonthNames {
 
 			foreach ( $formsByNumber as $number => $forms ) {
 				foreach ( $forms as $form ) {
-					$word = TimeValueParser::findMonthWord( $form );
+					$word = DateTokenizer::findMonthWord( $form );
 
 					if ( $word !== null ) {
 						$key = self::normalize( $word );
@@ -184,7 +182,7 @@ class MonthNames {
 		return [
 			'numbers' => $numbers,
 			'phrases' => array_keys( $phrases ),
-			'pattern' => self::newPhrasePattern( array_keys( $phrases ) ),
+			'pattern' => new PhrasePattern( array_keys( $phrases ), spacesMayBeLeftOut: false, mayBeJoinedToNumbers: false ),
 		];
 	}
 
@@ -194,30 +192,22 @@ class MonthNames {
 	 * to the parser, which reads their number as a number.
 	 */
 	private static function isPhrase( string $form ): bool {
-		return TimeValueParser::countTokens( $form ) > 1 && preg_match( '/\p{Nd}/u', $form ) !== 1;
+		return count( DateTokenizer::tokenizeWithoutSpaces( $form ) ) > 1 && preg_match( '/\p{Nd}/u', $form ) !== 1;
 	}
 
 	private static function normalize( string $label ): string {
-		return mb_strtolower( preg_replace( '/[\s\x{00A0}]+/u', ' ', trim( $label ) ) );
+		return mb_strtolower( preg_replace( '/\s+/u', ' ', trim( $label ) ) );
 	}
 
 	/**
 	 * @return string[]
 	 */
 	private function getMediaWikiForms( int $number ): array {
-		return array_map( self::clean( ... ), [
+		return array_map( DateTokenizer::clean( ... ), [
 			$this->language->getMonthName( $number ),
 			$this->language->getMonthNameGen( $number ),
 			$this->language->getMonthAbbreviation( $number ),
 		] );
-	}
-
-	/**
-	 * DataValue::setUserValue() removes invisible characters, such as a zero-width
-	 * space, before the parser reads a value
-	 */
-	private static function clean( string $text ): string {
-		return CharArmor::removeControlChars( CharArmor::removeSpecialChars( $text ) ) ?? '';
 	}
 
 	/**
@@ -245,46 +235,17 @@ class MonthNames {
 	}
 
 	/**
-	 * @param string $pattern
+	 * @param PhrasePattern $pattern
 	 * @param string $text
 	 * @param callable(string): (int|false) $find
 	 * @param callable(int): string $replacement
 	 */
-	private static function replace( string $pattern, string $text, callable $find, callable $replacement ): string {
-		if ( $pattern === '' ) {
-			return $text;
-		}
+	private static function replace( PhrasePattern $pattern, string $text, callable $find, callable $replacement ): string {
+		return $pattern->replace( $text, static function ( string $match ) use ( $find, $replacement ): ?string {
+			$number = $find( $match );
 
-		return preg_replace_callback(
-			$pattern,
-			static function ( array $match ) use ( $find, $replacement ): string {
-				$number = $find( $match[0] );
-
-				return $number === false ? $match[0] : $replacement( $number );
-			},
-			$text
-		);
-	}
-
-	/**
-	 * @param string[] $phrases
-	 *
-	 * @return string empty when there are no phrases
-	 */
-	private static function newPhrasePattern( array $phrases ): string {
-		if ( $phrases === [] ) {
-			return '';
-		}
-
-		usort( $phrases, static fn ( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
-
-		$alternatives = [];
-
-		foreach ( $phrases as $phrase ) {
-			$alternatives[] = str_replace( ' ', '[\s\x{00A0}]+', preg_quote( $phrase, '/' ) );
-		}
-
-		return '/(?<![\p{L}\p{M}\p{Nd}])(?:' . implode( '|', $alternatives ) . ')(?![\p{L}\p{M}\p{Nd}])/iu';
+			return $number === false ? null : $replacement( $number );
+		} );
 	}
 
 	/**
@@ -326,9 +287,9 @@ class MonthNames {
 	 */
 	private function findDateMarkers(): ?array {
 		for ( $number = 1; $number <= 12; $number++ ) {
-			$name = self::clean( $this->getMonthName( $number ) );
+			$name = DateTokenizer::clean( $this->getMonthName( $number ) );
 
-			if ( TimeValueParser::findNumberedMonth( $name ) === $number ) {
+			if ( DateTokenizer::findNumberedMonth( $name ) === $number ) {
 				$markers = self::DATE_MARKERS[mb_substr( $name, -1 )] ?? null;
 
 				return $markers === null ? null : [ 'day' => $this->findMediaWikiDayMarker() ?? $markers['day'] ] + $markers;
@@ -374,14 +335,14 @@ class MonthNames {
 	}
 
 	private function readsAs( string $name ): int|false {
-		$name = self::clean( $name );
-		$number = TimeValueParser::findNumberedMonth( $name );
+		$name = DateTokenizer::clean( $name );
+		$number = DateTokenizer::findNumberedMonth( $name );
 
 		if ( $number !== null ) {
 			return $number;
 		}
 
-		$word = TimeValueParser::findMonthWord( $name );
+		$word = DateTokenizer::findMonthWord( $name );
 
 		if ( $word !== null ) {
 			return $this->findMonthNumber( $word );

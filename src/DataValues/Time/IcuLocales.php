@@ -40,8 +40,8 @@ class IcuLocales {
 	}
 
 	/**
-	 * ICU constructs no formatter for some locales, such as cdo, without reporting
-	 * an error: using it then throws.
+	 * Null for a locale such as cdo, for which ICU constructs no formatter without
+	 * reporting an error: using it then throws
 	 */
 	public static function newFormatter( string $locale, IntlCalendar|int $calendar, string $pattern ): ?IntlDateFormatter {
 		$formatter = IntlDateFormatter::create( $locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', $calendar, $pattern );
@@ -53,6 +53,21 @@ class IcuLocales {
 		}
 
 		return $formatter;
+	}
+
+	/**
+	 * The Gregorian pattern of ICU's date and time styles for $locale, such as
+	 * "d 'de' MMMM 'de' y" for es with IntlDateFormatter::LONG and NONE, or null
+	 * where ICU has no formatter for $locale, as for newFormatter()
+	 */
+	public static function findPattern( string $locale, int $dateStyle, int $timeStyle ): ?string {
+		try {
+			$pattern = IntlDateFormatter::create( "$locale@calendar=gregorian", $dateStyle, $timeStyle, 'UTC', IntlDateFormatter::GREGORIAN )?->getPattern();
+		} catch ( Error ) {
+			return null;
+		}
+
+		return is_string( $pattern ) ? $pattern : null;
 	}
 
 }

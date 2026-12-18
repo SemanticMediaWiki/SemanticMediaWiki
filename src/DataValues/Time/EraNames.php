@@ -6,8 +6,6 @@ use IntlCalendar;
 use IntlDatePatternGenerator;
 use MediaWiki\Language\Language;
 use ResourceBundle;
-use SMW\DataValues\ValueParsers\TimeValueParser;
-use SMW\Utils\CharArmor;
 
 /**
  * The names ICU gives the eras of the Gregorian, Japanese and Republic of China
@@ -30,8 +28,6 @@ class EraNames {
 
 	private const NARROW_PATTERN = 'GGGGG';
 
-	private const SPACE = '[\s\x{00A0}\x{202F}]';
-
 	/**
 	 * @var array<string,Era>|null by lowercase name
 	 */
@@ -48,11 +44,16 @@ class EraNames {
 	private ?array $gregorianNames = null;
 
 	/**
-	 * @var array<string,array{string, array<string,bool>}> the pattern of the names
-	 *  of BC and AD in this language and others, and whether each is BC, by the
-	 *  others' language codes
+	 * @var array<string,array{PhrasePattern, array<string,bool>}> the pattern of the
+	 *  names of BC and AD in this language and others, and whether each is BC, by
+	 *  the others' language codes
 	 */
 	private array $gregorianReplacements = [];
+
+	/**
+	 * @var string[]|null
+	 */
+	private ?array $locales = null;
 
 	private ?EraCaption $eraCaption = null;
 
@@ -120,25 +121,17 @@ class EraNames {
 	public function replaceGregorianNames( string $text, callable $replacement, EraNames ...$others ): string {
 		[ $pattern, $beforeChrist ] = $this->getGregorianReplacement( $others );
 
-		if ( $pattern === '' ) {
-			return $text;
-		}
+		return $pattern->replace( $text, static function ( string $match ) use ( $beforeChrist, $replacement ): ?string {
+			$key = self::normalize( $match );
 
-		return preg_replace_callback(
-			$pattern,
-			static function ( array $match ) use ( $beforeChrist, $replacement ): string {
-				$key = self::normalize( $match[0] );
-
-				return isset( $beforeChrist[$key] ) ? $replacement( $beforeChrist[$key] ) : $match[0];
-			},
-			$text
-		);
+			return isset( $beforeChrist[$key] ) ? $replacement( $beforeChrist[$key] ) : null;
+		} );
 	}
 
 	/**
 	 * @param EraNames[] $others
 	 *
-	 * @return array{string, array<string,bool>}
+	 * @return array{PhrasePattern, array<string,bool>}
 	 */
 	private function getGregorianReplacement( array $others ): array {
 		$key = implode( '|', array_map( static fn ( EraNames $eraNames ): string => $eraNames->language->getCode(), $others ) );
@@ -150,8 +143,8 @@ class EraNames {
 	/**
 	 * @param EraNames[] $allEraNames
 	 *
-	 * @return array{string, array<string,bool>} the pattern of the names, empty
-	 *  where there are none, and whether each is BC, by normalized name
+	 * @return array{PhrasePattern, array<string,bool>} the pattern of the names,
+	 *  and whether each is BC, by normalized name
 	 */
 	private static function newGregorianReplacement( array $allEraNames ): array {
 		$names = [];
@@ -164,26 +157,7 @@ class EraNames {
 			}
 		}
 
-		$names = array_unique( $names );
-		usort( $names, static fn ( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
-
-		$pattern = $names === [] ? '' : '/(?<![\p{L}\p{M}])(?:' . implode( '|', array_map( self::toPattern( ... ), $names ) ) . ')(?![\p{L}\p{M}])/iu';
-
-		return [ $pattern, $beforeChrist ];
-	}
-
-	/**
-	 * Spaces in a name, and after its dots, may be left out or doubled, as in
-	 * "v.Chr." for "v. Chr."
-	 */
-	private static function toPattern( string $name ): string {
-		$words = preg_split( '/' . self::SPACE . '+/u', $name );
-		$space = self::SPACE . '*';
-
-		return implode( $space, array_map(
-			static fn ( string $word ): string => str_replace( '\.', '\.' . $space, preg_quote( $word, '/' ) ),
-			$words
-		) );
+		return [ new PhrasePattern( $names, spacesMayBeLeftOut: true, mayBeJoinedToNumbers: true ), $beforeChrist ];
 	}
 
 	/**
@@ -208,7 +182,7 @@ class EraNames {
 		foreach ( $this->getLocales() as $locale ) {
 			foreach ( self::PATTERNS as $pattern ) {
 				foreach ( self::formatEras( $locale, 'gregorian', $pattern ) as $index => $name ) {
-					$name = self::clean( $name );
+					$name = DateTokenizer::clean( $name );
 					$key = self::normalize( $name );
 
 					if ( isset( $names[$key] ) && $names[$key]['beforeChrist'] !== ( $index === 0 ) ) {
@@ -217,7 +191,7 @@ class EraNames {
 
 					$names[$key] ??= [ 'name' => $name, 'beforeChrist' => $index === 0 ];
 
-					if ( TimeValueParser::countTokens( $name ) === 1 && TimeValueParser::findMonthWord( $name ) === null ) {
+					if ( count( DateTokenizer::tokenizeWithoutSpaces( $name ) ) === 1 && DateTokenizer::findMonthWord( $name ) === null ) {
 						$leftOut[$key] = true;
 					}
 				}
@@ -228,15 +202,7 @@ class EraNames {
 	}
 
 	private static function normalize( string $name ): string {
-		return mb_strtolower( preg_replace( '/' . self::SPACE . '+/u', '', self::clean( $name ) ) );
-	}
-
-	/**
-	 * DataValue::setUserValue() removes invisible characters, such as a zero-width
-	 * joiner, before the parser reads a value
-	 */
-	private static function clean( string $name ): string {
-		return CharArmor::removeControlChars( CharArmor::removeSpecialChars( $name ) ) ?? '';
+		return mb_strtolower( preg_replace( '/\s+/u', '', DateTokenizer::clean( $name ) ) );
 	}
 
 	/**
@@ -286,7 +252,7 @@ class EraNames {
 	 * Whether the parser reads $name as BC (true) or as AD (false)
 	 */
 	private function readsAs( string $name ): ?bool {
-		$era = TimeValueParser::findEra( $name );
+		$era = DateTokenizer::findEra( $name );
 
 		if ( $era !== null ) {
 			return $era === '-';
@@ -318,7 +284,9 @@ class EraNames {
 	 * @return string[]
 	 */
 	private function getLocales(): array {
-		return IcuLocales::ofLanguage( $this->language );
+		$this->locales ??= IcuLocales::ofLanguage( $this->language );
+
+		return $this->locales;
 	}
 
 	/**

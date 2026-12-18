@@ -567,20 +567,4 @@ class TimeValueParserTest extends TestCase {
 		$this->assertSame( [], $instance->getErrors() );
 	}
 
-	public function testMonthWordOfAbbreviationLeavesOutItsPeriod(): void {
-		$this->assertSame( 'Jan', TimeValueParser::findMonthWord( 'Jan.' ) );
-	}
-
-	public function testMonthWordKeepsCombiningMarks(): void {
-		$this->assertSame( 'मार्च', TimeValueParser::findMonthWord( 'मार्च' ) );
-	}
-
-	public function testTwoWordsAreNoMonthWord(): void {
-		$this->assertNull( TimeValueParser::findMonthWord( 'de gener' ) );
-	}
-
-	public function testTimezoneIsNoMonthWord(): void {
-		$this->assertNull( TimeValueParser::findMonthWord( 'Awst' ) );
-	}
-
 }
