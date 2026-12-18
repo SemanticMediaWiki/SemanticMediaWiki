@@ -10,6 +10,7 @@ use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\Tests\TestEnvironment;
 
 /**
+ * @covers \SMW\Localizer\LocalLanguage\LanguageContents
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -17,7 +18,7 @@ use SMW\Tests\TestEnvironment;
  *
  * @author mwjames
  */
-class PartialLanguageFallback extends TestCase {
+class PartialLanguageFallbackTest extends TestCase {
 
 	private $testEnvironment;
 
