@@ -328,6 +328,25 @@ class TimeValueParserTest extends TestCase {
 			[]
 		];
 
+		yield 'date with era between month and year' => [
+			'5 Nov AD 2020',
+			[
+				'value' => '5 Nov AD 2020',
+				'datecomponents' => [
+					'5', 'Nov', '2020'
+				],
+				'calendarmodel' => false,
+				'era' => '+',
+				'hours' => false,
+				'minutes' => false,
+				'seconds' => false,
+				'microseconds' => false,
+				'timeoffset' => 0,
+				'timezone' => false
+			],
+			[]
+		];
+
 		yield 'date with ordinal suffix' => [
 			'1st Jan 2007',
 			[

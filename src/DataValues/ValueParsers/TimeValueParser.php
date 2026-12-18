@@ -628,7 +628,8 @@ class TimeValueParser implements ValueParser {
 		foreach ( $tokens as $token ) {
 			$type = $token['type'];
 
-			if ( $type === self::TYPE_SPACE ) {
+			// An era may stand between the parts of a date, as in "5 November AD 2020"
+			if ( $type === self::TYPE_SPACE || $type === self::TYPE_ERA ) {
 				continue;
 			}
 
