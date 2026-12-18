@@ -502,6 +502,48 @@ class TimeValueParserTest extends TestCase {
 		];
 	}
 
+	/**
+	 * @dataProvider wordWhereAMonthGoesProvider
+	 */
+	public function testUnknownWordWhereAMonthGoesIsAnError( string $value, string $word ): void {
+		$instance = new TimeValueParser();
+
+		$this->assertFalse( $instance->parse( $value ) );
+		$this->assertSame( [ [ 'smw-datavalue-time-unknown-word', $value, $word ] ], $instance->getErrors() );
+	}
+
+	public static function wordWhereAMonthGoesProvider(): iterable {
+		yield 'between the day and the year' => [ '5 Novmber 2020', 'Novmber' ];
+		yield 'between two years' => [ '1850 to 1860', 'to' ];
+		yield 'letter between the parts' => [ '5 N 2020', 'N' ];
+		yield 'time zone between the parts' => [ '17 Est 1987', 'Est' ];
+		yield 'before the day' => [ 'Novmber 5, 2020', 'Novmber' ];
+		yield 'after the day of a date with the year first' => [ '2020, 5 Novmber', 'Novmber' ];
+		yield 'before a day followed by a period' => [ 'Novmber 5. 2020', 'Novmber' ];
+	}
+
+	/**
+	 * @dataProvider wordWhereNoMonthGoesProvider
+	 */
+	public function testUnknownWordWhereNoMonthGoesIsIgnored( string $value ): void {
+		$instance = new TimeValueParser();
+		$instance->parse( $value );
+
+		$this->assertSame( [], $instance->getErrors() );
+	}
+
+	public static function wordWhereNoMonthGoesProvider(): iterable {
+		yield 'before the year' => [ 'ca. 1850' ];
+		yield 'before a date with a month name' => [ 'about 5 November 2020' ];
+		yield 'after the date' => [ '5 November 2020 approx.' ];
+		yield 'before a date in numbers joined by slashes' => [ 'ca. 11/2020' ];
+		yield 'before a date in numbers joined by periods' => [ 'ca. 5.11.2020' ];
+		yield 'before a date of three numbers' => [ 'ca. 5. 11. 2020' ];
+		yield 'before a year that could be a day' => [ 'c. 4 BC' ];
+		yield 'time zone after a time' => [ '5 November 2020 13:45 EST' ];
+		yield 'punctuation between two years' => [ '1850–1860' ];
+	}
+
 	public function testClearErrors(): void {
 		$instance = new TimeValueParser();
 
