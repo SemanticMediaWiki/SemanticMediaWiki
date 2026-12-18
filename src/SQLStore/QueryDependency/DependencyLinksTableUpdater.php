@@ -4,6 +4,7 @@ namespace SMW\SQLStore\QueryDependency;
 
 use Psr\Log\LoggerAwareTrait;
 use SMW\DataItems\WikiPage;
+use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
@@ -110,7 +111,7 @@ class DependencyLinksTableUpdater {
 	 *
 	 * @return void
 	 */
-	private function updateDependencyList( int|string $sid, array $dependencyList ): void {
+	private function updateDependencyList( int $sid, array $dependencyList ): void {
 		$connection = $this->store->getConnection( 'mw.db' );
 		$connection->beginAtomicTransaction( __METHOD__ );
 
@@ -121,21 +122,76 @@ class DependencyLinksTableUpdater {
 			->caller( __METHOD__ )
 			->execute();
 
-		// Before an insert, delete all entries that for the criteria which is
-		// cheaper then doing an individual upsert or selectRow, this also ensures
-		// that entries are self-corrected for dependencies matched
-		$connection->newDeleteQueryBuilder()
-			->deleteFrom( SQLStore::QUERY_LINKS_TABLE )
-			->where( [ 's_id' => $sid ] )
-			->caller( __METHOD__ )
-			->execute();
+		$this->replaceChangedLinks( $connection, $sid, $dependencyList );
 
-		if ( $sid == 0 ) {
-			$connection->endAtomicTransaction( __METHOD__ );
+		$connection->endAtomicTransaction( __METHOD__ );
+	}
+
+	private function replaceChangedLinks( Database $connection, int $sid, array $dependencyList ): void {
+		$dependencyIds = $this->makeDependencyIds( $dependencyList );
+		$storedDependencyIds = $this->getStoredDependencyIds( $connection, $sid );
+
+		if ( $dependencyIds === $storedDependencyIds ) {
 			return;
 		}
 
-		$inserts = [];
+		// A DELETE that matches no rows still locks the index gap the INSERT
+		// below writes into, which lets two requests deadlock each other
+		if ( $storedDependencyIds !== [] ) {
+			$connection->newDeleteQueryBuilder()
+				->deleteFrom( SQLStore::QUERY_LINKS_TABLE )
+				->where( [ 's_id' => $sid ] )
+				->caller( __METHOD__ )
+				->execute();
+		}
+
+		if ( $dependencyIds === [] ) {
+			return;
+		}
+
+		$this->logger->info(
+			'QueryDependency Table insert: {id} ID',
+			[
+				'method' => __METHOD__,
+				'role' => 'developer',
+				'id' => $sid
+			]
+		);
+
+		$connection->newInsertQueryBuilder()
+			->insertInto( SQLStore::QUERY_LINKS_TABLE )
+			->rows( array_map( static fn ( int $oid ) => [ 's_id' => $sid, 'o_id' => $oid ], $dependencyIds ) )
+			->caller( __METHOD__ )
+			->execute();
+	}
+
+	/**
+	 * Reads without locking, since a locking read would lock the same index gap as a DELETE
+	 * that matches no rows.
+	 *
+	 * @return int[] sorted, with duplicates kept
+	 */
+	private function getStoredDependencyIds( Database $connection, int $sid ): array {
+		$dependencyIds = array_map(
+			'intval',
+			$connection->newPrimarySelectQueryBuilder()
+				->select( 'o_id' )
+				->from( SQLStore::QUERY_LINKS_TABLE )
+				->where( [ 's_id' => $sid ] )
+				->caller( __METHOD__ )
+				->fetchFieldValues()
+		);
+
+		sort( $dependencyIds );
+
+		return $dependencyIds;
+	}
+
+	/**
+	 * @return int[] sorted, without duplicates
+	 */
+	private function makeDependencyIds( array $dependencyList ): array {
+		$dependencyIds = [];
 
 		foreach ( $dependencyList as $dependency ) {
 
@@ -158,37 +214,13 @@ class DependencyLinksTableUpdater {
 				}
 			}
 
-			$inserts[$sid . $oid] = [
-				's_id' => $sid,
-				'o_id' => $oid
-			];
+			$dependencyIds[] = $oid;
 		}
 
-		if ( $inserts === [] ) {
-			$connection->endAtomicTransaction( __METHOD__ );
-			return;
-		}
+		$dependencyIds = array_unique( $dependencyIds );
+		sort( $dependencyIds );
 
-		// MW's multi-array insert needs a numeric dimensional array but the key
-		// was used with a hash to avoid duplicate entries hence the re-copy
-		$inserts = array_values( $inserts );
-
-		$this->logger->info(
-			'QueryDependency Table insert: {id} ID',
-			[
-				'method' => __METHOD__,
-				'role' => 'developer',
-				'id' => $sid
-			]
-		);
-
-		$connection->newInsertQueryBuilder()
-			->insertInto( SQLStore::QUERY_LINKS_TABLE )
-			->rows( $inserts )
-			->caller( __METHOD__ )
-			->execute();
-
-		$connection->endAtomicTransaction( __METHOD__ );
+		return $dependencyIds;
 	}
 
 	/**
