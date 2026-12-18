@@ -237,14 +237,13 @@ class TimeValueParser implements ValueParser {
 	 * of their words is taken for another kind of token
 	 */
 	private function replaceEraNames( string $string ): string {
-		foreach ( $this->getLanguageCodes() as $languageCode ) {
-			$string = Localizer::getInstance()->getEraNames( $languageCode )->replaceGregorianNames(
-				$string,
-				static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? self::ERA_NEGATIVE[0] : self::ERA_POSITIVE[0] ) . ' '
-			);
-		}
+		$allEraNames = array_map( Localizer::getInstance()->getEraNames( ... ), $this->getLanguageCodes() );
 
-		return $string;
+		return $allEraNames[0]->replaceGregorianNames(
+			$string,
+			static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? self::ERA_NEGATIVE[0] : self::ERA_POSITIVE[0] ) . ' ',
+			...array_slice( $allEraNames, 1 )
+		);
 	}
 
 	/**
@@ -300,8 +299,8 @@ class TimeValueParser implements ValueParser {
 	private static function tokenize( string $string ): array {
 		// Normalize date separation characters
 		$parsevalue = str_replace(
-			[ '/', '.', '&nbsp;', ',', '元年', '日', '時', '分' ],
-			[ '-', ' ', ' ', ' ', ' 元年 ', ' ', ':', ' ' ],
+			[ '/', '.', '&nbsp;', ',', '日', '時', '分' ],
+			[ '-', ' ', ' ', ' ', ' ', ':', ' ' ],
 			$string
 		);
 
@@ -310,7 +309,8 @@ class TimeValueParser implements ValueParser {
 		// date, except in 元年, the first year of an era.
 		$parsevalue = preg_replace( [ '/(?<![0-9元])年|(?<![0-9])月/u', '/(?<=[0-9])[일號号]/u' ], ' ', $parsevalue );
 
-		$regex = "/([T]?[0-2]?[0-9]:[\:0-9]+[+\-]?[0-2]?[0-9\:]+|[0-9]+[年년月월]|元年|\p{L}[\p{L}\p{M}]*|[0-9]+|[ ])/u";
+		// A word ends where 元年 begins, as in 令和元年 or R元年
+		$regex = "/([T]?[0-2]?[0-9]:[\:0-9]+[+\-]?[0-2]?[0-9\:]+|[0-9]+[年년月월]|元年|\p{L}(?:(?!元年)[\p{L}\p{M}])*|[0-9]+|[ ])/u";
 
 		return preg_split( $regex, $parsevalue, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY );
 	}
@@ -458,9 +458,10 @@ class TimeValueParser implements ValueParser {
 
 	/**
 	 * Reads a word directly before a year, as in 平成31年 or 令和元年, as the name
-	 * of a Japanese or Republic of China era that ICU knows. After any other
-	 * word, such as H in H31年, the number may count the years of an era SMW does
-	 * not know, so it is read as a plain number.
+	 * of a Japanese or Republic of China era that ICU knows, or, joined to the
+	 * year, as ICU's narrow name of such an era, such as H in H31年. After any
+	 * other word, such as X in X31年, the number may count the years of an era SMW
+	 * does not know, so it is read as a plain number.
 	 *
 	 * @param array<array{type: string, value: string}> $tokens
 	 *
@@ -476,9 +477,10 @@ class TimeValueParser implements ValueParser {
 			}
 
 			$year = self::findYearOfEra( $token );
+			$word = $year === null ? null : $this->findWordBeforeYear( $tokens, $i, $previous );
 
-			if ( $year !== null && $previous !== null && in_array( $tokens[$previous]['type'], self::WORD_TYPES, true ) ) {
-				[ $tokens[$previous], $tokens[$i], $wordEraYear ] = $this->readYearAfterWord( $tokens[$previous], $token, $year );
+			if ( $word !== null ) {
+				[ $tokens[$word], $tokens[$i], $wordEraYear ] = $this->readYearAfterWord( $tokens[$word], $token, $year, $word === $i - 1 );
 				$eraYear ??= $wordEraYear;
 			}
 
@@ -489,16 +491,32 @@ class TimeValueParser implements ValueParser {
 	}
 
 	/**
+	 * The position of the word that may name the era of the year at $position:
+	 * the word joined to the year where it names an era, whatever else it is
+	 * read as, such as H, Hungarian for Monday; else the word before the year
+	 * where it is no part of the date
+	 *
+	 * @param array<array{type: string, value: string}> $tokens
+	 */
+	private function findWordBeforeYear( array $tokens, int $position, ?int $previous ): ?int {
+		$joined = $tokens[$position - 1] ?? null;
+
+		if ( $joined !== null && $this->findEraOfWord( $joined, true ) !== null ) {
+			return $position - 1;
+		}
+
+		return $previous !== null && in_array( $tokens[$previous]['type'], self::WORD_TYPES, true ) ? $previous : null;
+	}
+
+	/**
 	 * @param array{type: string, value: string} $word
 	 * @param array{type: string, value: string} $yearToken
 	 *
 	 * @return array{array{type: string, value: string}, array{type: string, value: string}, array{era: Era, name: string, year: int}|null}
 	 *  the word and the year as read, and the year of the era the word names
 	 */
-	private function readYearAfterWord( array $word, array $yearToken, int $year ): array {
-		$era = $word['type'] === self::TYPE_OTHER
-			? Localizer::getInstance()->getEraNames( $this->languageCode )->findEra( $word['value'] )
-			: null;
+	private function readYearAfterWord( array $word, array $yearToken, int $year, bool $joined ): array {
+		$era = $this->findEraOfWord( $word, $joined );
 
 		if ( $era === null ) {
 			$number = $yearToken['type'] === self::TYPE_YEAR ? [ 'type' => self::TYPE_NUMBER, 'value' => (string)$year ] : $yearToken;
@@ -511,6 +529,22 @@ class TimeValueParser implements ValueParser {
 			self::newYearToken( $era->getGregorianYear( $year ) ),
 			[ 'era' => $era, 'name' => $word['value'], 'year' => $year ],
 		];
+	}
+
+	/**
+	 * The era that $word names before a year: by its narrow name only where it is
+	 * joined to the year, since a single letter elsewhere is a military time zone
+	 *
+	 * @param array{type: string, value: string} $word
+	 */
+	private function findEraOfWord( array $word, bool $joined ): ?Era {
+		$eraNames = Localizer::getInstance()->getEraNames( $this->languageCode );
+
+		if ( $joined ) {
+			return $eraNames->findEraJoinedToYear( $word['value'] );
+		}
+
+		return $word['type'] === self::TYPE_OTHER ? $eraNames->findEra( $word['value'] ) : null;
 	}
 
 	/**
