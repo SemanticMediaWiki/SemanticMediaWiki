@@ -50,6 +50,7 @@ class rebuildPropertyStatistics extends Maintenance {
 		$maintenanceHelper->initRuntimeValues();
 
 		$statisticsRebuilder = $maintenanceFactory->newPropertyStatisticsRebuilder(
+			// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 			$applicationFactory->getStore( SQLStore::class ),
 			[ $this, 'reportMessage' ]
 		);
