@@ -118,6 +118,8 @@ class PropertyStatisticsRebuilder {
 			$rows = $this->fetchProperties( (int)end( $rows )->smw_id );
 		}
 
+		$this->store->deleteListLookupCaches();
+
 		$this->reportMessage( "\n   ... done.\n" );
 	}
 

@@ -191,17 +191,15 @@ class SQLStoreFactory {
 	 * @return CachedListLookup
 	 */
 	public function newUsageStatisticsCachedListLookup(): CachedListLookup {
-		$settings = ApplicationFactory::getInstance()->getSettings();
-
 		$usageStatisticsListLookup = new UsageStatisticsListLookup(
 			$this->store,
 			$this->newPropertyStatisticsStore()
 		);
 
-		return $this->newCachedListLookup(
+		return $this->newSpecialPageCachedListLookup(
 			$usageStatisticsListLookup,
-			$settings->safeGet( 'special.statistics' ),
-			$settings->safeGet( 'special.statistics' )
+			'special.statistics',
+			null
 		);
 	}
 
@@ -213,18 +211,18 @@ class SQLStoreFactory {
 	 * @return CachedListLookup
 	 */
 	public function newPropertyUsageCachedListLookup( ?RequestOptions $requestOptions = null ): CachedListLookup {
-		$settings = ApplicationFactory::getInstance()->getSettings();
+		$requestOptions ??= new RequestOptions();
 
 		$propertyUsageListLookup = new PropertyUsageListLookup(
 			$this->store,
 			$this->newPropertyStatisticsStore(),
-			$requestOptions ?? new RequestOptions()
+			$requestOptions
 		);
 
-		return $this->newCachedListLookup(
+		return $this->newSpecialPageCachedListLookup(
 			$propertyUsageListLookup,
-			$settings->safeGet( 'special.properties' ),
-			$settings->safeGet( 'special.properties' )
+			'special.properties',
+			$requestOptions
 		);
 	}
 
@@ -236,18 +234,18 @@ class SQLStoreFactory {
 	 * @return CachedListLookup
 	 */
 	public function newUnusedPropertyCachedListLookup( ?RequestOptions $requestOptions = null ): CachedListLookup {
-		$settings = ApplicationFactory::getInstance()->getSettings();
+		$requestOptions ??= new RequestOptions();
 
 		$unusedPropertyListLookup = new UnusedPropertyListLookup(
 			$this->store,
 			$this->newPropertyStatisticsStore(),
-			$requestOptions ?? new RequestOptions()
+			$requestOptions
 		);
 
-		return $this->newCachedListLookup(
+		return $this->newSpecialPageCachedListLookup(
 			$unusedPropertyListLookup,
-			$settings->safeGet( 'special.unusedproperties' ),
-			$settings->safeGet( 'special.unusedproperties' )
+			'special.unusedproperties',
+			$requestOptions
 		);
 	}
 
@@ -267,23 +265,40 @@ class SQLStoreFactory {
 			$requestOptions
 		);
 
-		return $this->newCachedListLookup(
+		return $this->newSpecialPageCachedListLookup(
 			$undeclaredPropertyListLookup,
-			$settings->safeGet( 'special.wantedproperties' ),
-			$settings->safeGet( 'special.wantedproperties' )
+			'special.wantedproperties',
+			null
 		);
+	}
+
+	private function newSpecialPageCachedListLookup(
+		ListLookup $listLookup,
+		string $cacheUsageKey,
+		?RequestOptions $requestOptions
+	): CachedListLookup {
+		$cacheTTL = ApplicationFactory::getInstance()->getSettings()->get( 'smwgCacheUsage' )[$cacheUsageKey] ?? false;
+
+		return $this->newCachedListLookup( $listLookup, $cacheTTL, $cacheTTL, $requestOptions );
 	}
 
 	/**
 	 * @since 2.2
 	 *
 	 * @param ListLookup $listLookup
-	 * @param bool $useCache
-	 * @param int $cacheExpiry
+	 * @param bool|int $useCache
+	 * @param int|false $cacheExpiry
+	 * @param RequestOptions|null $requestOptions The instance the wrapped lookup sets its cursors on,
+	 *  so that a list from the cache keeps them
 	 *
 	 * @return CachedListLookup
 	 */
-	public function newCachedListLookup( ListLookup $listLookup, $useCache, $cacheExpiry ): CachedListLookup {
+	public function newCachedListLookup(
+		ListLookup $listLookup,
+		$useCache,
+		$cacheExpiry,
+		?RequestOptions $requestOptions = null
+	): CachedListLookup {
 		$cacheFactory = ApplicationFactory::getInstance()->newCacheFactory();
 
 		if ( is_int( $useCache ) ) {
@@ -298,7 +313,8 @@ class SQLStoreFactory {
 		$cachedListLookup = new CachedListLookup(
 			$listLookup,
 			ApplicationFactory::getInstance()->getObjectCache(),
-			$cacheOptions
+			$cacheOptions,
+			$requestOptions
 		);
 
 		return $cachedListLookup;
@@ -311,13 +327,20 @@ class SQLStoreFactory {
 	 */
 	public function newDeferredCallableCachedListLookupUpdate() {
 		$deferredTransactionalUpdate = ApplicationFactory::getInstance()->newDeferredTransactionalCallableUpdate( function (): void {
-			$this->newPropertyUsageCachedListLookup()->deleteCache();
-			$this->newUnusedPropertyCachedListLookup()->deleteCache();
-			$this->newUndeclaredPropertyCachedListLookup()->deleteCache();
-			$this->newUsageStatisticsCachedListLookup()->deleteCache();
+			$this->deleteListLookupCaches();
 		} );
 
 		return $deferredTransactionalUpdate;
+	}
+
+	/**
+	 * @since 7.4.2
+	 */
+	public function deleteListLookupCaches(): void {
+		$this->newPropertyUsageCachedListLookup()->deleteCache();
+		$this->newUnusedPropertyCachedListLookup()->deleteCache();
+		$this->newUndeclaredPropertyCachedListLookup()->deleteCache();
+		$this->newUsageStatisticsCachedListLookup()->deleteCache();
 	}
 
 	/**
