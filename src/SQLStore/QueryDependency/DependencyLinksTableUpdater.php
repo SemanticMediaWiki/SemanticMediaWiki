@@ -111,7 +111,7 @@ class DependencyLinksTableUpdater {
 	 *
 	 * @return void
 	 */
-	private function updateDependencyList( int|string $sid, array $dependencyList ): void {
+	private function updateDependencyList( int $sid, array $dependencyList ): void {
 		$connection = $this->store->getConnection( 'mw.db' );
 		$connection->beginAtomicTransaction( __METHOD__ );
 
@@ -127,8 +127,8 @@ class DependencyLinksTableUpdater {
 		$connection->endAtomicTransaction( __METHOD__ );
 	}
 
-	private function replaceChangedLinks( Database $connection, int|string $sid, array $dependencyList ): void {
-		$dependencyIds = $this->getDependencyIds( $dependencyList );
+	private function replaceChangedLinks( Database $connection, int $sid, array $dependencyList ): void {
+		$dependencyIds = $this->makeDependencyIds( $dependencyList );
 		$storedDependencyIds = $this->getStoredDependencyIds( $connection, $sid );
 
 		if ( $dependencyIds === $storedDependencyIds ) {
@@ -166,9 +166,31 @@ class DependencyLinksTableUpdater {
 	}
 
 	/**
+	 * Reads without locking, since a locking read would lock the same index gap as a DELETE
+	 * that matches no rows.
+	 *
+	 * @return int[] sorted, with duplicates kept
+	 */
+	private function getStoredDependencyIds( Database $connection, int $sid ): array {
+		$dependencyIds = array_map(
+			'intval',
+			$connection->newPrimarySelectQueryBuilder()
+				->select( 'o_id' )
+				->from( SQLStore::QUERY_LINKS_TABLE )
+				->where( [ 's_id' => $sid ] )
+				->caller( __METHOD__ )
+				->fetchFieldValues()
+		);
+
+		sort( $dependencyIds );
+
+		return $dependencyIds;
+	}
+
+	/**
 	 * @return int[] sorted, without duplicates
 	 */
-	private function getDependencyIds( array $dependencyList ): array {
+	private function makeDependencyIds( array $dependencyList ): array {
 		$dependencyIds = [];
 
 		foreach ( $dependencyList as $dependency ) {
@@ -196,28 +218,6 @@ class DependencyLinksTableUpdater {
 		}
 
 		$dependencyIds = array_unique( $dependencyIds );
-		sort( $dependencyIds );
-
-		return $dependencyIds;
-	}
-
-	/**
-	 * Reads without locking, since a locking read would lock the same index gap as a DELETE
-	 * that matches no rows.
-	 *
-	 * @return int[] sorted, with duplicates kept
-	 */
-	private function getStoredDependencyIds( Database $connection, int|string $sid ): array {
-		$dependencyIds = array_map(
-			'intval',
-			$connection->newPrimarySelectQueryBuilder()
-				->select( 'o_id' )
-				->from( SQLStore::QUERY_LINKS_TABLE )
-				->where( [ 's_id' => $sid ] )
-				->caller( __METHOD__ )
-				->fetchFieldValues()
-		);
-
 		sort( $dependencyIds );
 
 		return $dependencyIds;

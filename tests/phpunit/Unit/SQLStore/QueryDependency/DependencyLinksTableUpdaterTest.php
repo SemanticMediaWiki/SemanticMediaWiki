@@ -182,7 +182,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$this->assertSame( [ [ [ 's_id' => 42, 'o_id' => 1001 ] ] ], $this->insertRows );
 	}
 
-	public function testDeletesTheLinksOfAQueryLeftWithoutDependencies() {
+	public function testDeletesTheLinksWhenNoDependencyGetsAnId() {
 		$instance = $this->newUpdater( [ 1001 ], [] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
