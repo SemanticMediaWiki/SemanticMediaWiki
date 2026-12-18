@@ -153,10 +153,34 @@ class TimeValueTest extends TestCase {
 		$this->assertSame( '7-11-05', $this->readDate( '公元7年11月5日' ) );
 	}
 
-	public function testGregorianEraNameAnnoDominiIsNoExplicitEra(): void {
+	public function testGregorianEraNameAnnoDominiStatesTheEra(): void {
 		$this->contentLanguage = 'ja';
 
-		$this->assertSame( 0, $this->newTimeValue( '西暦2020年11月5日' )->getDataItem()->getEra() );
+		$this->assertSame( 1, $this->newTimeValue( '西暦2020年11月5日' )->getDataItem()->getEra() );
+	}
+
+	public function testEraNameOfSeveralWordsAfterTheYearIsRead(): void {
+		$this->contentLanguage = 'de';
+
+		$this->assertSame( '-68-11-05', $this->readDate( '5. November 68 v. Chr.' ) );
+	}
+
+	public function testEraNameWithADashIsRead(): void {
+		$this->contentLanguage = 'fr';
+
+		$this->assertSame( '-68-11-05', $this->readDate( '5 novembre 68 av. J.-C.' ) );
+	}
+
+	public function testEraNameWithAZeroWidthJoinerIsRead(): void {
+		$this->contentLanguage = 'si';
+
+		$this->assertSame( '-68-01-01', $this->readDate( "ක්\u{200D}රි.පූ. 68" ) );
+	}
+
+	public function testEraNameOfALanguageTheContentLanguageFallsBackToIsRead(): void {
+		$this->contentLanguage = 'bar';
+
+		$this->assertSame( '-68-11-05', $this->readDate( '5. November 68 v. Chr.' ) );
 	}
 
 	public function testSpacedGregorianEraNameBeforeChristIsBc(): void {

@@ -6,6 +6,7 @@ use MediaWiki\Language\Language;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Time;
 use SMW\DataValues\Time\DateCaption;
+use SMW\DataValues\Time\EraCaption;
 use SMW\DataValues\Time\MonthNames;
 use SMW\Localizer\LocalLanguage\LanguageContents;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
@@ -37,6 +38,14 @@ class DateCaptionTest extends TestCase {
 	];
 
 	private string $mediaWikiDateFormat = 'j F Y';
+
+	private EraCaption $eraCaption;
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->eraCaption = new EraCaption( 'BC', 'AD', beforeYear: false, space: ' ' );
+	}
 
 	public function testPutsDayFirstWhenMonthNamesAreWords(): void {
 		$this->assertSame( '5 marec 2020', $this->format( new Time( Time::CM_GREGORIAN, 2020, 3, 5 ) ) );
@@ -80,16 +89,21 @@ class DateCaptionTest extends TestCase {
 		$this->assertSame( '2020年11月5號', $this->format( new Time( Time::CM_GREGORIAN, 2020, 11, 5 ) ) );
 	}
 
-	public function testPutsBeforeChristBeforeTheYearWhenMonthNamesAreNumbers(): void {
+	public function testWritesTheEraWithTheYearWhenDayFirst(): void {
+		$this->assertSame( '5 marec 68 BC', $this->format( new Time( Time::CM_JULIAN, -68, 3, 5 ) ) );
+	}
+
+	public function testWritesTheEraBeforeTheYearWhenYearFirst(): void {
 		$this->mediaWikiNames = $this->newNumberedNames( '月' );
 
 		$this->assertSame( 'BC 68年11月5日', $this->format( new Time( Time::CM_JULIAN, -68, 11, 5 ) ) );
 	}
 
-	public function testPutsAnnoDominiBeforeTheYearWhenMonthNamesAreNumbers(): void {
+	public function testWritesTheEraWithTheYearAndItsMarkerWhenYearFirst(): void {
 		$this->mediaWikiNames = $this->newNumberedNames( '月' );
+		$this->eraCaption = new EraCaption( '前', '元', beforeYear: true, space: '' );
 
-		$this->assertSame( 'AD 2020年11月5日', $this->format( new Time( Time::CM_GREGORIAN, '+2020', 11, 5 ) ) );
+		$this->assertSame( '前68年11月5日', $this->format( new Time( Time::CM_JULIAN, -68, 11, 5 ) ) );
 	}
 
 	private function newNumberedNames( string $marker ): array {
@@ -103,7 +117,9 @@ class DateCaptionTest extends TestCase {
 	}
 
 	private function format( Time $dataItem ): string {
-		return ( new DateCaption( new MonthNames( $this->newLanguage(), $this->newLocalLanguage() ) ) )->format( $dataItem );
+		$monthNames = new MonthNames( $this->newLanguage(), $this->newLocalLanguage() );
+
+		return ( new DateCaption( $monthNames, $this->eraCaption ) )->format( $dataItem );
 	}
 
 	private function newLanguage(): Language {

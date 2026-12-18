@@ -105,6 +105,18 @@ class TimeValueParser implements ValueParser {
 	}
 
 	/**
+	 * The era, + for AD or - for BC, that the parser reads $text alone as, or null
+	 *
+	 * @since 7.5.0
+	 */
+	public static function findEra( string $text ): ?string {
+		$tokens = self::tokenizeWithoutSpaces( $text );
+		$classified = count( $tokens ) === 1 ? self::classifyTokenBeforeMonth( $tokens[0] ) : null;
+
+		return $classified !== null && $classified['type'] === self::TYPE_ERA ? $classified['value'] : null;
+	}
+
+	/**
 	 * The number of tokens, other than spaces, the parser reads $text as
 	 *
 	 * @since 7.4.2
@@ -135,6 +147,8 @@ class TimeValueParser implements ValueParser {
 	 * a Components result.
 	 */
 	private function parseDateString( string $string ): Components|false {
+		$string = $this->replaceEraNames( $string );
+
 		// Month names of several tokens, such as "de gener", are read first, so
 		// that none of their words is taken for another kind of token
 		$string = Localizer::getInstance()->getMonthNames( $this->languageCode )->replacePhrases(
@@ -165,6 +179,24 @@ class TimeValueParser implements ValueParser {
 		[ $classifiedTokens, $eraYear ] = $this->readWordsBeforeYears( $this->classifyTokens( self::tokenize( $string ) ) );
 
 		return $this->assembleComponents( $classifiedTokens, $this->userValue, $timezoneoffset, $timezone, $eraYear );
+	}
+
+	/**
+	 * Reads names of BC and AD, such as "v. Chr." or 紀元前, as a whole, before any
+	 * of their words is taken for another kind of token. Captions write them in
+	 * the wiki's content language, which is read on pages in other languages too.
+	 */
+	private function replaceEraNames( string $string ): string {
+		$localizer = Localizer::getInstance();
+
+		foreach ( [ $this->languageCode, $localizer->getContentLanguage()->getCode() ] as $languageCode ) {
+			$string = $localizer->getEraNames( $languageCode )->replaceGregorianNames(
+				$string,
+				static fn ( bool $beforeChrist ): string => ' ' . ( $beforeChrist ? self::ERA_NEGATIVE[0] : self::ERA_POSITIVE[0] ) . ' '
+			);
+		}
+
+		return $string;
 	}
 
 	/**
@@ -302,10 +334,10 @@ class TimeValueParser implements ValueParser {
 	}
 
 	/**
-	 * Reads a word directly before a year, as in 平成31年, 令和元年 or 西暦2020年,
-	 * as the name of an era that ICU knows. After any other word, such as H in
-	 * H31年, the number may count the years of an era SMW does not know, so it is
-	 * read as a plain number.
+	 * Reads a word directly before a year, as in 平成31年 or 令和元年, as the name
+	 * of a Japanese or Republic of China era that ICU knows. After any other
+	 * word, such as H in H31年, the number may count the years of an era SMW does
+	 * not know, so it is read as a plain number.
 	 *
 	 * @param array<array{type: string, value: string}> $tokens
 	 *
@@ -351,20 +383,8 @@ class TimeValueParser implements ValueParser {
 			return [ $word, $number, null ];
 		}
 
-		$space = [ 'type' => self::TYPE_SPACE, 'value' => ' ' ];
-
-		if ( $era->isBeforeChrist() ) {
-			return [ [ 'type' => self::TYPE_ERA, 'value' => '-' ], self::newYearToken( $year ), null ];
-		}
-
-		// A word for AD, such as 西暦, leaves the date as it is without the word,
-		// so that its caption does not gain a Latin AD
-		if ( $era->isGregorian() ) {
-			return [ $space, self::newYearToken( $year ), null ];
-		}
-
 		return [
-			$space,
+			[ 'type' => self::TYPE_SPACE, 'value' => ' ' ],
 			self::newYearToken( $era->getGregorianYear( $year ) ),
 			[ 'era' => $era, 'name' => $word['value'], 'year' => $year ],
 		];

@@ -285,7 +285,7 @@
 			"subject": "Example/P0414/6a",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24157505000000\"><time datetime=\"1902\">AD 1902</time></td>",
+					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24157505000000\"><time datetime=\"1902\">1902 AD</time></td>",
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24157505000000\"><time datetime=\"1902\">1902</time></td>",
 					"<td class=\"Has-date smwtype&#95;dat\" data-sort-value=\"24157505000000\"><time datetime=\"1902\">1902/01/01</time></td>"
 				]

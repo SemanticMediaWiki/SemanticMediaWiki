@@ -230,8 +230,6 @@ class TimeValueFormatter extends DataValueFormatter {
 	/**
 	 * @private
 	 *
-	 * @todo Internationalize the CE and BCE strings.
-	 *
 	 * Compute a suitable string to display the given date item.
 	 *
 	 * @note MediaWiki's date functions are not applicable for the range of
@@ -240,9 +238,12 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @since 2.4
 	 */
 	public function getCaptionFromDataItem( Time $dataItem ): string {
-		$dateCaption = new DateCaption( Localizer::getInstance()->getMonthNames(
-			Localizer::getInstance()->getContentLanguage()->getCode()
-		) );
+		$languageCode = Localizer::getInstance()->getContentLanguage()->getCode();
+
+		$dateCaption = new DateCaption(
+			Localizer::getInstance()->getMonthNames( $languageCode ),
+			Localizer::getInstance()->getEraNames( $languageCode )->getEraCaption()
+		);
 
 		$result = $dateCaption->format( $dataItem );
 
