@@ -145,36 +145,6 @@
                 "des"
             ]
         ],
-        "days": [
-            [
-                "dilluns",
-                "dl"
-            ],
-            [
-                "dimarts",
-                "dm"
-            ],
-            [
-                "dimecres",
-                "dc"
-            ],
-            [
-                "dijous",
-                "dj"
-            ],
-            [
-                "divendres",
-                "dv"
-            ],
-            [
-                "dissabte",
-                "ds"
-            ],
-            [
-                "diumenge",
-                "dg"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "F Y",

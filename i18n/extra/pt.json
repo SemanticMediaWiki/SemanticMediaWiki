@@ -153,36 +153,6 @@
                 "Dez"
             ]
         ],
-        "days": [
-            [
-                "Segunda-feira",
-                "Seg"
-            ],
-            [
-                "Terça-feira",
-                "Ter"
-            ],
-            [
-                "Quarta-feira",
-                "Qua"
-            ],
-            [
-                "Quinta-feira",
-                "Qui"
-            ],
-            [
-                "Sexta-feira",
-                "Sex"
-            ],
-            [
-                "Sábado",
-                "Sáb"
-            ],
-            [
-                "Domingo",
-                "Dom"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "F Y",

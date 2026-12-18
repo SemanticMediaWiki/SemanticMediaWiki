@@ -281,36 +281,6 @@
                 "December",
                 "Dec"
             ]
-        ],
-        "days": [
-            [
-                "Monday",
-                "Mon"
-            ],
-            [
-                "Tuesday",
-                "Tue"
-            ],
-            [
-                "Wednesday",
-                "Wed"
-            ],
-            [
-                "Thrusday",
-                "Thu"
-            ],
-            [
-                "Friday",
-                "Fri"
-            ],
-            [
-                "Saturday",
-                "Sat"
-            ],
-            [
-                "Sunday",
-                "Sun"
-            ]
         ]
     }
 }

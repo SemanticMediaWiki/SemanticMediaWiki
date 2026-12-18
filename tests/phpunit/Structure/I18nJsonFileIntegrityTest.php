@@ -86,7 +86,7 @@ class I18nJsonFileIntegrityTest extends TestCase {
 			'datatype'  => [ 'labels', 'aliases' ],
 			'property'  => [ 'labels', 'aliases' ],
 			'namespace' => [ 'labels', 'aliases' ],
-			'date'      => [ 'precision', 'format', 'months', 'days' ]
+			'date'      => [ 'precision', 'format', 'months' ]
 		];
 
 		// If the file is marked with isLanguageRedirect then only check for the fallbackLanguage

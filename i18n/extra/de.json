@@ -215,36 +215,6 @@
                 "Dez"
             ]
         ],
-        "days": [
-            [
-                "Montag",
-                "Mo"
-            ],
-            [
-                "Dienstag",
-                "Di"
-            ],
-            [
-                "Mittwoch",
-                "Mi"
-            ],
-            [
-                "Donnerstag",
-                "Do"
-            ],
-            [
-                "Freitag",
-                "Fr"
-            ],
-            [
-                "Samstag",
-                "Sa"
-            ],
-            [
-                "Sonntag",
-                "So"
-            ]
-        ],
         "precision": {
             "SMW_PREC_Y": "Y",
             "SMW_PREC_YM": "F Y",
