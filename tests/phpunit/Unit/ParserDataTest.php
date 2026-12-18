@@ -8,6 +8,7 @@ use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataValueFactory;
@@ -163,6 +164,70 @@ class ParserDataTest extends TestCase {
 		$this->assertEquals(
 			$instance->getSemanticData()->getHash(),
 			$newInstance->getSemanticData()->getHash()
+		);
+	}
+
+	public function testDataOfSeveralParserOutputsMergesIntoTheOneTheyAreCollectedIn() {
+		$title = Title::makeTitle( NS_MAIN, 'ParserDataTest' );
+		$page = new ParserOutput();
+
+		$this->parserOutputAnnotating( $title, 'Foo', 'Baz' )->collectMetadata( $page );
+		$this->parserOutputAnnotating( $title, 'Bar', 'Baz' )->collectMetadata( $page );
+		ParserData::mergeParts( $title, $page );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Foo', 'Bar' ],
+			array_keys( ( new ParserData( $title, $page ) )->getSemanticData()->getProperties() )
+		);
+	}
+
+	public function testValuesOfSeveralParserOutputsMergeInTheOrderOfTheirCalls() {
+		$title = Title::makeTitle( NS_MAIN, 'ParserDataTest' );
+		$page = new ParserOutput();
+
+		$this->parserOutputAnnotating( $title, 'Foo', 'A' )->collectMetadata( $page );
+		$this->parserOutputAnnotating( $title, 'Foo', 'B' )->collectMetadata( $page );
+		$this->parserOutputAnnotating( $title, 'Foo', 'C' )->collectMetadata( $page );
+		ParserData::mergeParts( $title, $page );
+
+		$this->assertSame( [ 'A', 'B', 'C' ], $this->valuesOf( new ParserData( $title, $page ), 'Foo' ) );
+	}
+
+	public function testValueThatSeveralParserOutputsHoldIsMergedOnce() {
+		$title = Title::makeTitle( NS_MAIN, 'ParserDataTest' );
+		$page = new ParserOutput();
+
+		$this->parserOutputAnnotating( $title, 'Foo', 'A' )->collectMetadata( $page );
+		$this->parserOutputAnnotating( $title, 'Foo', 'A' )->collectMetadata( $page );
+		ParserData::mergeParts( $title, $page );
+
+		$this->assertSame( [ 'A' ], $this->valuesOf( new ParserData( $title, $page ), 'Foo' ) );
+	}
+
+	public function testDataCopiedToAMergedParserOutputTakenFromTheEditStashIsKeptOnce() {
+		$title = Title::makeTitle( NS_MAIN, 'ParserDataTest' );
+		$page = $this->parserOutputAnnotating( $title, 'Foo', 'Baz' );
+		ParserData::mergeParts( $title, $page );
+		$jsonCodec = MediaWikiServices::getInstance()->getJsonCodec();
+		$stashed = $jsonCodec->deserialize( $jsonCodec->serialize( $page ) );
+
+		( new ParserData( $title, $stashed ) )->copyToParserOutput();
+
+		$this->assertNull( $stashed->getExtensionData( ParserData::PARTS_ID ) );
+	}
+
+	private function parserOutputAnnotating( Title $title, string $property, string $value ): ParserOutput {
+		$parserData = new ParserData( $title, new ParserOutput() );
+		$parserData->addDataValue( $this->dataValueFactory->newDataValueByText( $property, $value ) );
+		$parserData->copyToParserOutput();
+
+		return $parserData->getOutput();
+	}
+
+	private function valuesOf( ParserData $parserData, string $property ): array {
+		return array_map(
+			static fn ( $dataItem ) => $dataItem->getDBkey(),
+			$parserData->getSemanticData()->getPropertyValues( new Property( $property ) )
 		);
 	}
 

@@ -56,6 +56,7 @@
 		"ArticleViewHeader": "SemanticMediaWiki.ArticleViewHeader",
 		"RevisionFromEditComplete": "SemanticMediaWiki.RevisionFromEditComplete",
 		"LinksUpdateComplete": "SemanticMediaWiki.LinksUpdateComplete",
+		"ContentAlterParserOutput": "SemanticMediaWiki.ContentAlterParserOutput",
 		"FileUpload": "SemanticMediaWiki.FileUpload",
 		"MaintenanceUpdateAddParams": "SemanticMediaWiki.MaintenanceUpdateAddParams",
 		"ResourceLoaderGetConfigVars": "SemanticMediaWiki.ResourceLoaderGetConfigVars",
@@ -88,6 +89,9 @@
 		"SMW::Admin::RegisterTaskHandlers": "SemanticMediaWiki.Elastic.RegisterTaskHandlers"
 	},
 	"HookHandlers": {
+		"SemanticMediaWiki.ContentAlterParserOutput": {
+			"class": "SMW\\MediaWiki\\Hooks\\ContentAlterParserOutput"
+		},
 		"SemanticMediaWiki.CanonicalNamespaces": {
 			"class": "SMW\\MediaWiki\\Hooks\\CanonicalNamespaces"
 		},

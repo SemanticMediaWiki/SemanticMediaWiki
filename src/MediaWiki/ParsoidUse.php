@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki;
 
 use MediaWiki\Config\Config;
+use MediaWiki\Parser\Parser;
 
 /**
  * @private
@@ -21,6 +22,16 @@ class ParsoidUse {
 		// The settings exist from MediaWiki 1.47
 		return $this->mainConfig->has( 'UseParsoidParser' )
 			&& $this->mainConfig->get( 'UseParsoidParser' );
+	}
+
+	/**
+	 * Whether $parser is the legacy parser that Parsoid expands a page's
+	 * templates and extension tags with, from MediaWiki 1.47 on
+	 *
+	 * @since 7.5.0
+	 */
+	public static function isFragmentParser( Parser $parser ): bool {
+		return method_exists( $parser, 'useParsoidFragments' ) && $parser->useParsoidFragments();
 	}
 
 	public function forLinksUpdates(): bool {

@@ -10,6 +10,7 @@ use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataValues\DataValue;
 use SMW\Services\ServicesFactory as ApplicationFactory;
+use WeakMap;
 
 /**
  * Handling semantic data exchange with a ParserOutput object
@@ -31,6 +32,15 @@ class ParserData {
 	 * Identifies the extension data
 	 */
 	const DATA_ID = 'smwdata';
+
+	/**
+	 * Lists the data that each ParserOutput of a Parsoid parse recorded
+	 *
+	 * @since 7.5.0
+	 */
+	const PARTS_ID = self::DATA_ID . '-parts';
+
+	private const MERGED_ID = self::DATA_ID . '-merged';
 
 	/**
 	 * Identifies the cache namespace for update markers
@@ -88,6 +98,8 @@ class ParserData {
 	private ?Options $options = null;
 
 	private bool $variesByUserLanguage = false;
+
+	private static ?WeakMap $partIds = null;
 
 	/**
 	 * @since 1.9
@@ -174,6 +186,14 @@ class ParserData {
 	 */
 	public function setParserOptions( ParserOptions $parserOptions ): void {
 		$this->parserOptions = $parserOptions;
+	}
+
+	/**
+	 * @private
+	 * @since 7.5.0
+	 */
+	public function getParserOptions(): ?ParserOptions {
+		return $this->parserOptions;
 	}
 
 	/**
@@ -328,6 +348,74 @@ class ParserData {
 
 		$this->markParserOutput();
 		$this->parserOutput->setExtensionData( self::DATA_ID, $this->semanticData );
+
+		// Parsoid gives each top-level {{…}} call its own ParserOutput and,
+		// merging them, keeps the DATA_ID of one: until mergeParts() has run,
+		// each output also records its data under a key of its own
+		if ( !$this->parserOutput->getExtensionData( self::MERGED_ID ) ) {
+			self::recordPart( $this->parserOutput, $this->semanticData );
+		}
+	}
+
+	/**
+	 * Merges the data that the ParserOutputs of a page's parse recorded, in
+	 * the order of their calls, as the legacy parser adds it.
+	 *
+	 * @private
+	 * @since 7.5.0
+	 */
+	public static function mergeParts( Title $title, ParserOutput $parserOutput ): void {
+		// Kept with the output, which an edit may take from the edit stash
+		$parserOutput->setExtensionData( self::MERGED_ID, true );
+
+		$subject = WikiPage::newFromTitle( $title );
+		$parts = [];
+
+		foreach ( self::takeParts( $parserOutput ) as $part ) {
+			if ( $part instanceof SemanticData && $part->getSubject()->equals( $subject ) && !in_array( $part, $parts, true ) ) {
+				$parts[] = $part;
+			}
+		}
+
+		// With one part, as with the legacy parser, the data is that part
+		if ( $parts === [] || $parts === [ $parserOutput->getExtensionData( self::DATA_ID ) ] ) {
+			return;
+		}
+
+		$semanticData = new SemanticData( $subject );
+
+		foreach ( $parts as $part ) {
+			$semanticData->importDataFrom( $part );
+			$semanticData->addError( $part->getErrors() );
+		}
+
+		$parserData = new self( $title, $parserOutput );
+		$parserData->setSemanticData( $semanticData );
+		$parserData->copyToParserOutput();
+	}
+
+	private static function recordPart( ParserOutput $parserOutput, SemanticData $semanticData ): void {
+		self::$partIds ??= new WeakMap();
+		self::$partIds[$parserOutput] ??= self::DATA_ID . '-part-' . bin2hex( random_bytes( 8 ) );
+
+		$parserOutput->appendExtensionData( self::PARTS_ID, self::$partIds[$parserOutput] );
+		$parserOutput->setExtensionData( self::$partIds[$parserOutput], $semanticData );
+	}
+
+	/**
+	 * @return array the data recorded, in the order of the calls
+	 */
+	private static function takeParts( ParserOutput $parserOutput ): array {
+		$parts = [];
+
+		foreach ( array_keys( $parserOutput->getExtensionData( self::PARTS_ID ) ?? [] ) as $partId ) {
+			$parts[] = $parserOutput->getExtensionData( $partId );
+			$parserOutput->setExtensionData( $partId, null );
+		}
+
+		$parserOutput->setExtensionData( self::PARTS_ID, null );
+
+		return $parts;
 	}
 
 	/**

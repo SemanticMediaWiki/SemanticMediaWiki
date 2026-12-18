@@ -4,6 +4,7 @@ namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Hook\ParserClearStateHook;
 use SMW\MediaWiki\Outputs;
+use SMW\ParserFunctions\ExpensiveFuncExecutionWatcher;
 
 /**
  * Hook: ParserClearState fires at the start of every `Parser::parse()`
@@ -29,6 +30,7 @@ class ParserClearState implements ParserClearStateHook {
 		// filtering, so it is safe to notify them for every parser here.
 		Outputs::onParseStart( $parser );
 		ParserAfterTidy::onParserClearState( $parser );
+		ExpensiveFuncExecutionWatcher::onParseStart( $parser );
 
 		return true;
 	}

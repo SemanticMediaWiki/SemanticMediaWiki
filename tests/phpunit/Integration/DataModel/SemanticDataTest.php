@@ -385,6 +385,20 @@ class SemanticDataTest extends TestCase {
 		);
 	}
 
+	public function testValueImportedIntoEmptyDataIsKeptOnceWhenAddedAgain() {
+		$subject = WikiPage::newFromText( __METHOD__ );
+		$property = new Property( 'Foo' );
+		$value = WikiPage::newFromText( 'Bar' );
+		$imported = new SemanticData( $subject );
+		$imported->addPropertyObjectValue( $property, $value );
+		$instance = new SemanticData( $subject );
+		$instance->importDataFrom( $imported );
+
+		$instance->addPropertyObjectValue( $property, $value );
+
+		$this->assertCount( 1, $instance->getPropertyValues( $property ) );
+	}
+
 	public function testHasAndFindSubSemanticData() {
 		$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ );
 		$instance = new SemanticData( WikiPage::newFromTitle( $title ) );

@@ -177,8 +177,8 @@ class PostProcHandler {
 		}
 
 		if ( $postEdit !== null && isset( $this->options['check-query'] ) ) {
-			$queries = $this->parserOutput->getExtensionData( self::POST_EDIT_CHECK );
-			if ( $queries !== null ) {
+			$queries = $this->checkedQueries();
+			if ( $queries !== [] ) {
 				$attributes['data-query'] = json_encode( $queries );
 			}
 		}
@@ -206,18 +206,9 @@ class PostProcHandler {
 		// alternating updates as in case of cascading value dependencies
 		$queryRef = HashBuilder::createFromArray( $query->toArray() );
 
-		$data = $this->parserOutput->getExtensionData( self::POST_EDIT_UPDATE );
-
-		if ( $data === null ) {
-			$data = [];
-		}
-
-		$data[$queryRef] = true;
-
-		$this->parserOutput->setExtensionData(
-			self::POST_EDIT_UPDATE,
-			$data
-		);
+		// Parsoid gives each top-level call its own ParserOutput, and merges
+		// what was appended
+		$this->parserOutput->appendExtensionData( self::POST_EDIT_UPDATE, $queryRef );
 	}
 
 	/**
@@ -234,11 +225,6 @@ class PostProcHandler {
 
 		// Build a concatenated hash from the query and the result_hash
 		$hash = md5( json_encode( $q_array ) ) . '#';
-		$data = $this->parserOutput->getExtensionData( self::POST_EDIT_CHECK );
-
-		if ( $data === null ) {
-			$data = [];
-		}
 
 		// Use the result hash to determine whether results differ during the
 		// post-edit examination when running the same query
@@ -246,12 +232,26 @@ class PostProcHandler {
 			$hash .= $query->getOption( 'result_hash' );
 		}
 
-		$data[$hash] = $q_array;
+		// As in addUpdate(); appendExtensionData() takes strings, not arrays
+		$this->parserOutput->appendExtensionData( self::POST_EDIT_CHECK, json_encode( [ $hash, $q_array ] ) );
+	}
 
-		$this->parserOutput->setExtensionData(
-			self::POST_EDIT_CHECK,
-			$data
-		);
+	/**
+	 * @return array the arrays of the queries addCheck() added, by hash
+	 */
+	private function checkedQueries(): array {
+		$queries = [];
+
+		foreach ( array_keys( $this->parserOutput->getExtensionData( self::POST_EDIT_CHECK ) ?? [] ) as $entry ) {
+			$query = json_decode( (string)$entry, true );
+
+			// An edit saved before SMW 7.5.0 stored them otherwise; it gets no check
+			if ( is_array( $query ) ) {
+				$queries[$query[0]] = $query[1];
+			}
+		}
+
+		return $queries;
 	}
 
 	private function checkDiff( $changeDiff ): ?bool {
