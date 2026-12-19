@@ -2,8 +2,12 @@
 
 namespace SMW\ParserFunctions;
 
+use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOutput;
+use SMW\MediaWiki\ParsoidUse;
 use SMW\ParserData;
 use SMW\Query\Query;
+use WeakMap;
 
 /**
  * @private
@@ -70,7 +74,7 @@ class ExpensiveFuncExecutionWatcher {
 			return false;
 		}
 
-		if ( $this->parserData->getOutput()->getExtensionData( self::EXPENSIVE_COUNTER ) < $this->expensiveExecutionLimit ) {
+		if ( $this->count() < $this->expensiveExecutionLimit ) {
 			return false;
 		}
 
@@ -85,15 +89,58 @@ class ExpensiveFuncExecutionWatcher {
 			return;
 		}
 
-		$output = $this->parserData->getOutput();
-		$expensiveCount = $output->getExtensionData( self::EXPENSIVE_COUNTER );
+		$this->setCount( $this->count() + 1 );
+	}
 
-		if ( !is_int( $expensiveCount ) ) {
-			$expensiveCount = 0;
+	/**
+	 * Parsoid gives each top-level call its own ParserOutput, so a Parsoid
+	 * parse counts on the ParserOptions that all of its calls share.
+	 */
+	private static ?WeakMap $counts = null;
+
+	/**
+	 * Parsoid's parser starts each page parse here; MediaWiki may parse a page
+	 * again with the same ParserOptions, as for a revision-sensitive page.
+	 *
+	 * @since 7.5.0
+	 */
+	public static function onParseStart( Parser $parser ): void {
+		if ( ParsoidUse::isFragmentParser( $parser ) ) {
+			self::$counts?->offsetUnset( $parser->getOptions() );
+		}
+	}
+
+	private function countKey(): object {
+		$parserOptions = $this->parserData->getParserOptions();
+
+		if ( $parserOptions !== null && $parserOptions->getUseParsoid() ) {
+			return $parserOptions;
 		}
 
-		$expensiveCount++;
-		$output->setExtensionData( self::EXPENSIVE_COUNTER, $expensiveCount );
+		return $this->parserData->getOutput();
+	}
+
+	private function count(): int {
+		$key = $this->countKey();
+
+		if ( $key instanceof ParserOutput ) {
+			$count = $key->getExtensionData( self::EXPENSIVE_COUNTER );
+			return is_int( $count ) ? $count : 0;
+		}
+
+		return self::$counts[$key] ?? 0;
+	}
+
+	private function setCount( int $count ): void {
+		$key = $this->countKey();
+
+		if ( $key instanceof ParserOutput ) {
+			$key->setExtensionData( self::EXPENSIVE_COUNTER, $count );
+			return;
+		}
+
+		self::$counts ??= new WeakMap();
+		self::$counts[$key] = $count;
 	}
 
 }

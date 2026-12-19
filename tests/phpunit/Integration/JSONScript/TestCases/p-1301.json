@@ -1,0 +1,179 @@
+{
+	"description": "Test that annotations in comments, attributes and includeonly are not stored and those in refs are, with either parser",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has text",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P1301",
+			"contents": "<includeonly>[[Has text::Included]]</includeonly>"
+		},
+		{
+			"page": "Example/P1301/1",
+			"contents": "<includeonly>[[Has text::Included]]</includeonly>[[Category:P1301]]"
+		},
+		{
+			"page": "Example/P1301/2",
+			"contents": "<!-- [[Has text::Commented]] -->[[Category:P1301]]"
+		},
+		{
+			"page": "Example/P1301/3",
+			"contents": "<span title=\"[[Has text::Attribute]]\">x</span>[[Category:P1301]]"
+		},
+		{
+			"page": "Example/P1301/4",
+			"contents": "Text<ref>[[Has text::Referenced]]</ref>[[Category:P1301]]"
+		},
+		{
+			"page": "Example/P1301/5",
+			"contents": "<span title=\"<nowiki>[[Has text::Attribute]]</nowiki>\">x</span>[[Category:P1301]]"
+		},
+		{
+			"page": "Example/P1301/6",
+			"contents": "Comments start with <code><nowiki><!--</nowiki></code>. [[Has text::Draft]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 includeonly",
+			"subject": "Example/P1301/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 comment",
+			"subject": "Example/P1301/2",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 attribute",
+			"subject": "Example/P1301/3",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 ref",
+			"subject": "Example/P1301/4",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 4,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST",
+						"Has_text"
+					],
+					"propertyValues": [
+						"Referenced"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#4 includeonly on the template page",
+			"subject": "P1301",
+			"namespace": "NS_TEMPLATE",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 2,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#5 extension tag in an attribute",
+			"subject": "Example/P1301/5",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"_INST"
+					]
+				}
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#6 a comment opener inside nowiki",
+			"subject": "Example/P1301/6",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [
+						"_SKEY",
+						"_MDAT",
+						"Has_text"
+					],
+					"propertyValues": [
+						{
+							"serialization": "Draft"
+						}
+					]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgPageSpecialProperties": [
+			"_MDAT"
+		],
+		"smwgNamespacesWithSemanticLinks": {
+			"NS_MAIN": true,
+			"NS_TEMPLATE": true,
+			"SMW_NS_PROPERTY": true
+		}
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

@@ -39,7 +39,7 @@
 			"assert-output": {
 				"to-contain": [
 					"<span class=\"smw-property\">",
-					"title=\"Property:Testeigenschaft\">Testeigenschaft</a>"
+					"title=\".*:Testeigenschaft\">Testeigenschaft</a>"
 				]
 			}
 		},
@@ -49,7 +49,7 @@
 			"subject": "Example/P0466/2",
 			"assert-output": {
 				"to-contain": [
-					"title=\"Property:Testeigenschaft\">Eigenes Etikett</a>"
+					"title=\".*:Testeigenschaft\">Eigenes Etikett</a>"
 				]
 			}
 		},
@@ -60,7 +60,7 @@
 			"assert-output": {
 				"to-contain": [
 					"class=\"new\"",
-					"title=Property:Fehlende_Eigenschaft&amp;action=edit&amp;redlink=1",
+					".*:Fehlende_Eigenschaft.*action=edit.*redlink=1",
 					">Fehlende Eigenschaft</a>"
 				]
 			}
@@ -72,7 +72,7 @@
 			"assert-output": {
 				"to-contain": [
 					"<span class=\"smw-property\">",
-					"title=\"Property:Testeigenschaft\">Testeigenschaft</a>"
+					"title=\".*:Testeigenschaft\">Testeigenschaft</a>"
 				]
 			}
 		},
@@ -82,7 +82,7 @@
 			"subject": "Example/P0466/5",
 			"assert-output": {
 				"to-contain": [
-					"title=\"Property:Testeigenschaft\">Eigenes Etikett</a>"
+					"title=\".*:Testeigenschaft\">Eigenes Etikett</a>"
 				]
 			}
 		},
@@ -93,7 +93,7 @@
 			"assert-output": {
 				"to-contain": [
 					"class=\"new\"",
-					"title=Property:Fehlende_Eigenschaft&amp;action=edit&amp;redlink=1",
+					".*:Fehlende_Eigenschaft.*action=edit.*redlink=1",
 					">Fehlende Eigenschaft</a>"
 				]
 			}

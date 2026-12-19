@@ -3,20 +3,14 @@
 namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Hook\ParserAfterTidyHook;
-use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Parser\Parser;
-use MediaWiki\Parser\ParserOutputLinkTypes;
-use MediaWiki\Permissions\RestrictionStore;
 use Psr\Log\LoggerInterface;
-use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Outputs;
+use SMW\MediaWiki\PageCompleter;
+use SMW\MediaWiki\ParsoidUse;
 use SMW\NamespaceExaminer;
-use SMW\ParserData;
-use SMW\Services\ServicesFactory as ApplicationFactory;
-use SMW\Settings;
 use SMW\Site;
 use WeakMap;
-use Wikimedia\ObjectCache\BagOStuff;
 
 /**
  * Hook: ParserAfterTidy to add some final processing to the
@@ -31,7 +25,7 @@ use Wikimedia\ObjectCache\BagOStuff;
  */
 class ParserAfterTidy implements ParserAfterTidyHook {
 
-	const CACHE_NAMESPACE = 'smw:parseraftertidy';
+	const CACHE_NAMESPACE = PageCompleter::CACHE_NAMESPACE;
 
 	/**
 	 * In-flight `Parser::parse()` calls, keyed by Parser instance and mapped
@@ -54,12 +48,8 @@ class ParserAfterTidy implements ParserAfterTidyHook {
 	 */
 	public function __construct(
 		private readonly NamespaceExaminer $namespaceExaminer,
-		private readonly BagOStuff $cache,
-		private readonly ApplicationFactory $servicesFactory,
-		private readonly HookContainer $hookContainer,
-		private readonly Settings $settings,
 		private readonly LoggerInterface $logger,
-		private readonly RestrictionStore $restrictionStore,
+		private readonly PageCompleter $pageCompleter,
 	) {
 	}
 
@@ -157,8 +147,10 @@ class ParserAfterTidy implements ParserAfterTidyHook {
 			&& self::countActiveParsesForTitle( $key, $parser ) > 0;
 
 		try {
-			if ( !$isNestedParse && $this->canPerformUpdate( $parser ) ) {
-				$this->performUpdate( $parser, $text );
+			// Parsoid renders tags it has no implementation of with the legacy
+			// parser, one tag at a time; completeParsoidOutput() completes the page
+			if ( !$isNestedParse && !ParsoidUse::isFragmentParser( $parser ) && $this->canPerformUpdate( $parser ) ) {
+				$this->performUpdate( $parser );
 			}
 		} finally {
 			if ( self::$inFlightParses !== null ) {
@@ -196,187 +188,11 @@ class ParserAfterTidy implements ParserAfterTidyHook {
 			return false;
 		}
 
-		$parserOutput = $parser->getOutput();
-
-		// T301915
-		$displayTitle = $parserOutput->getPageProperty( 'displaytitle' ) ?? false;
-		$parserDefaultSort = $parserOutput->getPageProperty( 'defaultsort' );
-
-		$parserCategories = [];
-		foreach ( $parserOutput->getCategoryNames() as $name ) {
-			$parserCategories[$name] = $parserOutput->getCategorySortKey( $name );
-		}
-
-		if ( $displayTitle ||
-			$parserOutput->getLinkList( ParserOutputLinkTypes::MEDIA ) !== [] ||
-			$parserOutput->getExtensionData( 'translate-translation-page' ) ||
-			$parserCategories ) {
-			return true;
-		}
-
-		if ( ParserData::hasSemanticData( $parserOutput ) ||
-			$this->restrictionStore->isProtected( $title, 'edit' ) ||
-			$parserDefaultSort ) {
-			return true;
-		}
-
-		$key = smwfCacheKey( self::CACHE_NAMESPACE, $title->getPrefixedDBKey() );
-
-		// Allow to continue the processing even without a `[[...::...]]` text
-		// so that a change (such as an approved file, page version) is run
-		// through the annotation and update process as part of a programtic
-		// purge request.
-		// @see SemanticApprovedRevs#2
-		if ( $this->cache->get( $key ) !== false ) {
-			return true;
-		}
-
-		return false;
+		return $this->pageCompleter->hasPageData( $title, $parser->getOutput() );
 	}
 
-	private function performUpdate( Parser $parser, string &$text ): void {
-		$parserData = $this->servicesFactory->newParserData(
-			$parser->getTitle(),
-			$parser->getOutput()
-		);
-
-		$semanticData = $parserData->getSemanticData();
-
-		$this->addPropertyAnnotations(
-			$parser,
-			$this->servicesFactory->singleton( 'PropertyAnnotatorFactory' ),
-			$semanticData
-		);
-
-		$parserData->copyToParserOutput();
-		$subject = $semanticData->getSubject();
-
-		// Only carry out a purge where the InTextAnnotationParser have set
-		// an appropriate context reference otherwise it is assumed that the hook
-		// call is part of another non SMW related parse
-		if ( $subject->getContextReference() !== null || $subject->getNamespace() === NS_FILE ) {
-			$this->checkPurgeRequest( $parser, $parserData );
-		}
-	}
-
-	private function addPropertyAnnotations( Parser $parser, $propertyAnnotatorFactory, $semanticData ): void {
-		$parserOutput = $parser->getOutput();
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newNullPropertyAnnotator(
-			$semanticData
-		);
-
-		$parserCategoryKeys = $parserOutput->getCategoryNames();
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newCategoryPropertyAnnotator(
-			$propertyAnnotator,
-			$parserCategoryKeys
-		);
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newMandatoryTypePropertyAnnotator(
-			$propertyAnnotator
-		);
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newEditProtectedPropertyAnnotator(
-			$propertyAnnotator,
-			$parser->getTitle()
-		);
-
-		// Special case! belongs to the EditProtectedPropertyAnnotator instance
-		$propertyAnnotator->addTopIndicatorTo(
-			$parserOutput
-		);
-
-		// T301915
-		$displayTitle = $parserOutput->getPageProperty( 'displaytitle' ) ?? false;
-		$parserDefaultSort = $parserOutput->getPageProperty( 'defaultsort' ) ?? '';
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newDisplayTitlePropertyAnnotator(
-			$propertyAnnotator,
-			$displayTitle,
-			$parserDefaultSort
-		);
-
-		$propertyAnnotator = $propertyAnnotatorFactory->newSortKeyPropertyAnnotator(
-			$propertyAnnotator,
-			$parserDefaultSort
-		);
-
-		// #2300
-		$propertyAnnotator = $propertyAnnotatorFactory->newTranslationPropertyAnnotator(
-			$propertyAnnotator,
-			$parserOutput->getExtensionData( 'translate-translation-page' )
-		);
-
-		// #3640
-		$propertyAnnotator = $propertyAnnotatorFactory->newAttachmentLinkPropertyAnnotator(
-			$propertyAnnotator,
-			$parserOutput->getLinkList( ParserOutputLinkTypes::MEDIA )
-		);
-
-		$propertyAnnotator->addAnnotation();
-
-		$this->hookContainer->run(
-			'SMW::Parser::ParserAfterTidyPropertyAnnotationComplete',
-			[ $propertyAnnotator, $parserOutput ]
-		);
-	}
-
-	/**
-	 * @note Article purge: In case an article was manually purged/moved
-	 * the store is updated as well; for all other cases LinksUpdateComplete
-	 * will handle the store update
-	 *
-	 * @note The purge action is isolated from any other request therefore using
-	 * a static variable or any other messaging that is not persistent will not
-	 * work hence the reliance on the cache as temporary persistence marker
-	 */
-	private function checkPurgeRequest( Parser $parser, $parserData ): ?bool {
-		$start = microtime( true );
-		$title = $parser->getTitle();
-
-		$key = smwfCacheKey( ArticlePurge::CACHE_NAMESPACE, $title->getArticleID() );
-
-		if ( $this->cache->get( $key ) ) {
-			$this->cache->delete( $key );
-			$this->cache->delete( smwfCacheKey( self::CACHE_NAMESPACE, $title->getPrefixedDBKey() ) );
-
-			// Avoid a Parser::lock for when a PurgeRequest remains intact
-			// during an update process while being executed from the cmdLine
-			if ( Site::isCommandLineMode() ) {
-				return true;
-			}
-
-			$semanticData = $parserData->getSemanticData();
-
-			// Set an explicit timestamp to create a new hash for the property
-			// table change row differ and force a data comparison (this doesn't
-			// change the _MDAT annotation)
-			$semanticData->setOption(
-				SemanticData::OPT_LAST_MODIFIED,
-				wfTimestamp( TS_UNIX )
-			);
-
-			// #3849
-			if ( $this->settings->get( 'smwgCheckForRemnantEntities' ) === 'purge' ) {
-				$semanticData->setOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES, true );
-			}
-
-			$parserData->setOption(
-				$parserData::OPT_FORCED_UPDATE,
-				true
-			);
-
-			$parserData->setOrigin( 'ParserAfterTidy' );
-			$parserData->updateStore( true );
-
-			$parserData->addLimitReport(
-				'pagepurge-storeupdatetime',
-				number_format( ( microtime( true ) - $start ), 3 )
-			);
-		}
-
-		return null;
+	private function performUpdate( Parser $parser ): void {
+		$this->pageCompleter->complete( $parser->getTitle(), $parser->getOutput() );
 	}
 
 	private function doAbort(): bool {

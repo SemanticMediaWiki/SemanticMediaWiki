@@ -449,14 +449,7 @@ class InTextAnnotationParser {
 
 		$this->magicWordsFinder->setOutput( $this->parserData->getOutput() );
 
-		$magicWords = [
-			'SMW_NOFACTBOX',
-			'SMW_SHOWFACTBOX'
-		];
-
-		$this->hookContainer->run( 'SMW::Parser::BeforeMagicWordsFinder', [ &$magicWords ] );
-
-		foreach ( $magicWords as $magicWord ) {
+		foreach ( MagicWordsFinder::getBehaviourSwitchIds( $this->hookContainer ) as $magicWord ) {
 			$words[] = $this->magicWordsFinder->findMagicWordInText( $magicWord, $text );
 		}
 

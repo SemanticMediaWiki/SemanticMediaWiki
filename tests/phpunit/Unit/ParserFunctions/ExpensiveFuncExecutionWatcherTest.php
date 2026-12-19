@@ -2,6 +2,8 @@
 
 namespace SMW\Tests\Unit\ParserFunctions;
 
+use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\ParserOutput;
 use PHPUnit\Framework\TestCase;
 use SMW\ParserData;
@@ -144,6 +146,60 @@ class ExpensiveFuncExecutionWatcherTest extends TestCase {
 		$instance->setExpensiveExecutionLimit( 1 );
 
 		$instance->incrementExpensiveCount( $query );
+	}
+
+	public function testCallsOfAParsoidParseCountTogether() {
+		$parserOptions = $this->parsoidParserOptions();
+		$this->watcherOf( $parserOptions )->incrementExpensiveCount( $this->expensiveQuery() );
+
+		$this->assertTrue( $this->watcherOf( $parserOptions )->hasReachedExpensiveLimit( $this->expensiveQuery() ) );
+	}
+
+	public function testParsoidParseOfAPageCountsFromZero() {
+		if ( !method_exists( Parser::class, 'useParsoidFragments' ) ) {
+			$this->markTestSkipped( 'MediaWiki marks the parser of a Parsoid parse from 1.47 on' );
+		}
+
+		$parserOptions = $this->parsoidParserOptions();
+		$this->watcherOf( $parserOptions )->incrementExpensiveCount( $this->expensiveQuery() );
+
+		ExpensiveFuncExecutionWatcher::onParseStart( $this->parsoidParserWith( $parserOptions ) );
+
+		$this->assertFalse( $this->watcherOf( $parserOptions )->hasReachedExpensiveLimit( $this->expensiveQuery() ) );
+	}
+
+	private function parsoidParserOptions(): ParserOptions {
+		$parserOptions = $this->createStub( ParserOptions::class );
+		$parserOptions->method( 'getUseParsoid' )->willReturn( true );
+
+		return $parserOptions;
+	}
+
+	private function watcherOf( ParserOptions $parserOptions ): ExpensiveFuncExecutionWatcher {
+		$parserData = $this->createStub( ParserData::class );
+		$parserData->method( 'getParserOptions' )->willReturn( $parserOptions );
+
+		$watcher = new ExpensiveFuncExecutionWatcher( $parserData );
+		$watcher->setExpensiveThreshold( 1 );
+		$watcher->setExpensiveExecutionLimit( 1 );
+
+		return $watcher;
+	}
+
+	private function expensiveQuery(): Query {
+		$query = $this->createStub( Query::class );
+		$query->method( 'getLimit' )->willReturn( 100 );
+		$query->method( 'getOption' )->willReturn( 100 );
+
+		return $query;
+	}
+
+	private function parsoidParserWith( ParserOptions $parserOptions ): Parser {
+		$parser = $this->createStub( Parser::class );
+		$parser->method( 'useParsoidFragments' )->willReturn( true );
+		$parser->method( 'getOptions' )->willReturn( $parserOptions );
+
+		return $parser;
 	}
 
 }

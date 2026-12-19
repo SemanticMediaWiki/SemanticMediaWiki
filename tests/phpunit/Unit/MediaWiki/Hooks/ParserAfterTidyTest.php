@@ -17,6 +17,7 @@ use RuntimeException;
 use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\MediaWiki\Hooks\ParserAfterTidy;
 use SMW\MediaWiki\Outputs;
+use SMW\MediaWiki\PageCompleter;
 use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
@@ -33,6 +34,7 @@ use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\Hooks\ParserAfterTidy
+ * @covers \SMW\MediaWiki\PageCompleter
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -127,12 +129,15 @@ class ParserAfterTidyTest extends TestCase {
 	private function newInstance( ?BagOStuff $cache = null, ?Settings $settings = null ): ParserAfterTidy {
 		return new ParserAfterTidy(
 			$this->namespaceExaminer,
-			$cache ?? $this->cache,
-			$this->applicationFactory,
-			$this->hookContainer,
-			$settings ?? $this->settings,
 			$this->spyLogger,
-			$this->restrictionStore
+			new PageCompleter(
+				$this->namespaceExaminer,
+				$cache ?? $this->cache,
+				$this->applicationFactory,
+				$this->hookContainer,
+				$settings ?? $this->settings,
+				$this->restrictionStore
+			)
 		);
 	}
 

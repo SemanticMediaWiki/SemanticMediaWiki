@@ -9,6 +9,7 @@ use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\UtilityFactory;
+use Wikimedia\Rdbms\IDBAccessObject;
 
 /**
  * @group semantic-mediawiki
@@ -183,7 +184,7 @@ class UpdateJobRoundtripTest extends SMWIntegrationTestCase {
 		}
 
 		$this->assertTrue(
-			MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Foo-A' )->isRedirect()
+			MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Foo-A' )->isRedirect( IDBAccessObject::READ_LATEST )
 		);
 	}
 }

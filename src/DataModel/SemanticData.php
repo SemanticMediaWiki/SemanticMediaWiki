@@ -757,6 +757,16 @@ class SemanticData implements JsonDeserializable {
 						return ( $pos_a < $pos_b ) ? -1 : 1;
 					} );
 				}
+
+				// Keyed as addPropertyObjectValue() keys them, which finds a
+				// value added again by its key
+				if ( $this->mNoDuplicates ) {
+					$values = $this->mPropVals[$key];
+					$this->mPropVals[$key] = array_combine(
+						array_map( static fn ( DataItem $dataItem ): string => md5( $dataItem->getHash() ), $values ),
+						$values
+					);
+				}
 			}
 
 			$this->mHasVisibleProps = $semanticData->hasVisibleProperties();

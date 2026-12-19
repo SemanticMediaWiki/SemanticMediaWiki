@@ -1,8 +1,8 @@
 ## SMW::Parser::ParserAfterTidyPropertyAnnotationComplete
 
 * Since: 3.2
-* Description: Provides a method to add additional `PropertyAnnotator` as part of the `ParserAfterTidy` after default annotators have been executed
-* Reference class: [`ParserAfterTidy.php`][ParserAfterTidy.php]
+* Description: Provides a method to add additional `PropertyAnnotator` after the default annotators have run on a parsed page
+* Reference class: [`PageCompleter.php`][PageCompleter.php]
 
 ### Signature
 
@@ -21,4 +21,4 @@ MediaWikiServices::getInstance()->getHookContainer()->register( 'SMW::Parser::Pa
 } );
 ```
 
-[ParserAfterTidy.php]:https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/src/MediaWiki/Hooks/ParserAfterTidy.php
+[PageCompleter.php]:https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/src/MediaWiki/PageCompleter.php

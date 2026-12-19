@@ -2,6 +2,7 @@
 
 namespace SMW\MediaWiki;
 
+use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Parser\MagicWordFactory;
 use MediaWiki\Parser\ParserOutput;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -33,6 +34,25 @@ class MagicWordsFinder {
 	public function setOutput( ParserOutput $parserOutput ): static {
 		$this->parserOutput = $parserOutput;
 		return $this;
+	}
+
+	/**
+	 * SMW's behaviour switches and those extensions add through the
+	 * SMW::Parser::BeforeMagicWordsFinder hook.
+	 *
+	 * @since 7.5.0
+	 *
+	 * @return string[] magic word IDs
+	 */
+	public static function getBehaviourSwitchIds( HookContainer $hookContainer ): array {
+		$magicWords = [
+			'SMW_NOFACTBOX',
+			'SMW_SHOWFACTBOX'
+		];
+
+		$hookContainer->run( 'SMW::Parser::BeforeMagicWordsFinder', [ &$magicWords ] );
+
+		return $magicWords;
 	}
 
 	/**

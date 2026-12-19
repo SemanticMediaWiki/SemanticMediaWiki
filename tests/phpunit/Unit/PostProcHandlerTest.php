@@ -98,7 +98,7 @@ class PostProcHandlerTest extends TestCase {
 			)
 			->willReturnOnConsecutiveCalls(
 				[ 'Bar' => true ],
-				[ 'Foobar' ]
+				[ '["Foobar#",["Foo"]]' => true ]
 			);
 
 		$instance = new PostProcHandler(
@@ -133,7 +133,7 @@ class PostProcHandlerTest extends TestCase {
 			->willReturn( 'FakeCookie' );
 
 		$this->assertStringContainsString(
-			'<div class="smw-postproc" data-subject="Foo#0##" data-ref="[&quot;Bar&quot;]" data-query="[&quot;Foobar&quot;]"></div>',
+			'<div class="smw-postproc" data-subject="Foo#0##" data-ref="[&quot;Bar&quot;]" data-query="{&quot;Foobar#&quot;:[&quot;Foo&quot;]}"></div>',
 			$instance->getHtml( $title, $webRequest )
 		);
 	}
@@ -410,39 +410,30 @@ class PostProcHandlerTest extends TestCase {
 	/**
 	 * @dataProvider queryProvider
 	 */
-	public function testAddUpdate( $gExtensionData, $sExtensionData, $query ) {
-		$this->parserOutput->expects( $this->once() )
-			->method( 'getExtensionData' )
-			->with( PostProcHandler::POST_EDIT_UPDATE )
-			->willReturn( $gExtensionData );
-
-		$this->parserOutput->expects( $this->once() )
-			->method( 'setExtensionData' )
-			->with( PostProcHandler::POST_EDIT_UPDATE );
+	public function testAddUpdate( array $existing, int $expectedCount, $query ) {
+		$parserOutput = $this->parserOutputWith( PostProcHandler::POST_EDIT_UPDATE, $existing );
 
 		$instance = new PostProcHandler(
-			$this->parserOutput,
+			$parserOutput,
 			$this->cache
 		);
 
 		$instance->addUpdate( $query );
+
+		$this->assertCount(
+			$expectedCount,
+			$parserOutput->getExtensionData( PostProcHandler::POST_EDIT_UPDATE )
+		);
 	}
 
 	/**
 	 * @dataProvider queryProvider
 	 */
-	public function testAddCheck( $gExtensionData, $sExtensionData, $query ) {
-		$this->parserOutput->expects( $this->once() )
-			->method( 'getExtensionData' )
-			->with( PostProcHandler::POST_EDIT_CHECK )
-			->willReturn( $gExtensionData );
-
-		$this->parserOutput->expects( $this->once() )
-			->method( 'setExtensionData' )
-			->with( PostProcHandler::POST_EDIT_CHECK );
+	public function testAddCheck( array $existing, int $expectedCount, $query ) {
+		$parserOutput = $this->parserOutputWith( PostProcHandler::POST_EDIT_CHECK, $existing );
 
 		$instance = new PostProcHandler(
-			$this->parserOutput,
+			$parserOutput,
 			$this->cache
 		);
 
@@ -453,6 +444,89 @@ class PostProcHandlerTest extends TestCase {
 		);
 
 		$instance->addCheck( $query );
+
+		$this->assertCount(
+			$expectedCount,
+			$parserOutput->getExtensionData( PostProcHandler::POST_EDIT_CHECK )
+		);
+	}
+
+	public function testUpdatesFromSeveralParserOutputsMergeIntoTheOneTheyAreCollectedIn() {
+		$page = new ParserOutput();
+
+		$this->parserOutputUpdatingQuery( 'Foo' )->collectMetadata( $page );
+		$this->parserOutputUpdatingQuery( 'Bar' )->collectMetadata( $page );
+
+		$this->assertCount( 2, $page->getExtensionData( PostProcHandler::POST_EDIT_UPDATE ) );
+	}
+
+	public function testChecksFromSeveralParserOutputsMergeIntoTheOneTheyAreCollectedIn() {
+		$page = new ParserOutput();
+
+		$this->parserOutputCheckingQuery( 'Foo' )->collectMetadata( $page );
+		$this->parserOutputCheckingQuery( 'Bar' )->collectMetadata( $page );
+
+		$this->assertCount( 2, $page->getExtensionData( PostProcHandler::POST_EDIT_CHECK ) );
+	}
+
+	public function testPostEditViewOfAnEditSavedInTheOlderFormatGetsNoQueryCheck() {
+		$parserOutput = new ParserOutput();
+		$parserOutput->setExtensionData( PostProcHandler::POST_EDIT_CHECK, [ 'Foobar#' => [ 'Foo' ] ] );
+		$instance = new PostProcHandler( $parserOutput, $this->cache );
+		$instance->setOptions( [ 'check-query' => true ] );
+
+		$html = $instance->getHtml( $this->titleWithRevision(), $this->postEditRequest() );
+
+		$this->assertStringNotContainsString( 'data-query', $html );
+	}
+
+	private function parserOutputWith( string $key, array $values ): ParserOutput {
+		$parserOutput = new ParserOutput();
+
+		foreach ( $values as $value ) {
+			$parserOutput->appendExtensionData( $key, $value );
+		}
+
+		return $parserOutput;
+	}
+
+	private function parserOutputUpdatingQuery( string $condition ): ParserOutput {
+		$parserOutput = new ParserOutput();
+		( new PostProcHandler( $parserOutput, $this->cache ) )->addUpdate( $this->queryWithCondition( $condition ) );
+
+		return $parserOutput;
+	}
+
+	private function parserOutputCheckingQuery( string $condition ): ParserOutput {
+		$parserOutput = new ParserOutput();
+		$postProcHandler = new PostProcHandler( $parserOutput, $this->cache );
+		$postProcHandler->setOptions( [ 'check-query' => true ] );
+		$postProcHandler->addCheck( $this->queryWithCondition( $condition ) );
+
+		return $parserOutput;
+	}
+
+	private function queryWithCondition( string $condition ): Query {
+		$query = $this->createStub( Query::class );
+		$query->method( 'toArray' )->willReturn( [ $condition ] );
+
+		return $query;
+	}
+
+	private function titleWithRevision(): Title {
+		$title = $this->createStub( Title::class );
+		$title->method( 'getDBKey' )->willReturn( 'Foo' );
+		$title->method( 'getNamespace' )->willReturn( NS_MAIN );
+		$title->method( 'getLatestRevID' )->willReturn( 42 );
+
+		return $title;
+	}
+
+	private function postEditRequest(): WebRequest {
+		$webRequest = $this->createStub( WebRequest::class );
+		$webRequest->method( 'getCookie' )->willReturn( 'FakeCookie' );
+
+		return $webRequest;
 	}
 
 	public function queryProvider() {
@@ -463,14 +537,14 @@ class PostProcHandlerTest extends TestCase {
 			->willReturn( [ 'Foo' ] );
 
 		$provider[] = [
-			null,
-			[ 'Foo' => true ],
+			[],
+			1,
 			$query
 		];
 
 		$provider[] = [
-			[ 'Bar' => true ],
-			[ 'Bar' => true, 'Foo' => true ],
+			[ 'Bar' ],
+			2,
 			$query
 		];
 
