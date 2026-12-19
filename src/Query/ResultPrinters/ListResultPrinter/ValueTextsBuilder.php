@@ -5,6 +5,7 @@ namespace SMW\Query\ResultPrinters\ListResultPrinter;
 use MediaWiki\Linker\Linker;
 use MediaWiki\Parser\Sanitizer;
 use SMW\DataValues\DataValue;
+use SMW\DataValues\WikiPageValue;
 use SMW\Query\Result\ResultArray;
 use SMW\Query\ResultPrinters\PrefixParameterProcessor;
 use SMW\Query\ResultPrinters\SeparatorEscaper;
@@ -51,12 +52,12 @@ class ValueTextsBuilder {
 		$valueTexts = [];
 
 		$field->reset();
-
+		$printRequest = $field->getPrintRequest();
 		$dataValue = $field->getNextDataValue();
 		while ( $dataValue !== false ) {
 			$valueTexts[] =
 				$this->get( 'value-open-tag' ) .
-				$this->getValueText( $dataValue, $column ) .
+				$this->getValueText( $dataValue, $column, $printRequest ) .
 				$this->get( 'value-close-tag' );
 			$dataValue = $field->getNextDataValue();
 		}
@@ -65,16 +66,26 @@ class ValueTextsBuilder {
 	}
 
 	/**
-	 * @param DataValue $value
+	 * @param DataValue $dataValue
 	 * @param int $column
 	 *
 	 * @return string
 	 */
-	private function getValueText( DataValue $value, $column = 0 ): string {
+	private function getValueText( DataValue $dataValue, $column = 0, $printRequest ): string {
 		$isSubject = ( $column === 0 );
-		$dataValueMethod = $this->prefixParameterProcessor->useLongText( $isSubject ) ? 'getLongText' : 'getShortText';
+		$useLongText = $this->prefixParameterProcessor->useLongText( $printRequest, $dataValue );
 
-		$text = $value->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinkerForColumn( $column ) );
+		if ( $dataValue instanceof WikiPageValue ) {
+			$dataValue->setOption(
+				$useLongText
+					? $dataValue::PREFIXED_FORM
+					: $dataValue::SHORT_FORM,
+				true
+			);
+		}
+
+		$dataValueMethod = $useLongText ? 'getLongText' : 'getShortText';
+		$text = $dataValue->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinkerForColumn( $column ) );
 
 		return $this->sanitizeValueText( $text );
 	}

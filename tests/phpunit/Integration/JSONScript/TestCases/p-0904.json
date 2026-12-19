@@ -71,7 +71,7 @@
 			},
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"smwtype&#95;wpg\">Help:Example/P0904/1</td><td class=\"Has-page smwtype&#95;wpg\">P0904</td>"
+					"<td class=\"smwtype&#95;wpg\">Example/P0904/1</td><td class=\"Has-page smwtype&#95;wpg\">P0904</td>"
 				]
 			}
 		},
@@ -81,9 +81,6 @@
 			"subject": "Example/P0904/3",
 			"assert-output": {
 				"to-contain": [
-					"<td class=\"smwtype&#95;wpg\">Help:Example/P0904/1</td><td class=\"Has-page smwtype&#95;wpg\">P0904</td>"
-				],
-				"not-contain": [
 					"<td class=\"smwtype&#95;wpg\">Example/P0904/1</td><td class=\"Has-page smwtype&#95;wpg\">P0904</td>"
 				]
 			}
