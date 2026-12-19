@@ -67,7 +67,10 @@ class PropertyValueParserTest extends TestCase {
 	 * @dataProvider nameWithExtraUnderscoresOrSpacesProvider
 	 */
 	public function testExtraUnderscoresAndSpacesAreRemovedFromName( string $value ) {
-		[ $propertyName ] = ( new PropertyValueParser() )->parse( $value );
+		$instance = new PropertyValueParser();
+		$instance->isCapitalLinks( false );
+
+		[ $propertyName ] = $instance->parse( $value );
 
 		$this->assertSame(
 			'Foo bar',
