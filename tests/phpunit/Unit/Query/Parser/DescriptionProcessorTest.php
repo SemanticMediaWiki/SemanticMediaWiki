@@ -55,6 +55,19 @@ class DescriptionProcessorTest extends TestCase {
 		);
 	}
 
+	public function testConditionOnPropertyOfUnknownTypeReportsTheUnknownType() {
+		$property = $this->createStub( Property::class );
+		$property->method( 'findPropertyValueType' )->willReturn( '_unknown' );
+
+		$instance = new DescriptionProcessor();
+		$instance->newDescriptionForPropertyObjectValue( $property, 'bar' );
+
+		$this->assertSame(
+			[ '[2,"smw_unknowntype","_unknown"]' ],
+			$instance->getErrors()
+		);
+	}
+
 	public function testDescriptionForWikiPageValueChunkOnEqualMatch() {
 		$instance = new DescriptionProcessor();
 
