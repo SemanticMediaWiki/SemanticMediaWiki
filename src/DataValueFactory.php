@@ -168,7 +168,7 @@ class DataValueFactory {
 		$contextPage = null
 	) {
 		if ( !$this->dataTypeRegistry->hasDataTypeClassById( $typeId ) ) {
-			return new ErrorValue(
+			return $this->newErrorValue(
 				$typeId,
 				[ 'smw_unknowntype', $typeId ],
 				$valueString,
@@ -457,7 +457,10 @@ class DataValueFactory {
 		$uservalue = '',
 		$caption = false
 	): ErrorValue {
-		return new ErrorValue( $typeid, $errormsg, $uservalue, $caption );
+		$errorValue = new ErrorValue( $typeid, $errormsg, $uservalue, $caption );
+		$errorValue->setDataValueServiceFactory( $this->dataValueServiceFactory );
+
+		return $errorValue;
 	}
 
 }

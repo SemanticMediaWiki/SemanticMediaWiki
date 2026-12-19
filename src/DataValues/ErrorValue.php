@@ -19,7 +19,7 @@ use SMW\DataItems\DataItem;
  */
 class ErrorValue extends DataValue {
 
-	public function __construct( $typeid, $errormsg = '', $uservalue = '', $caption = false ) {
+	public function __construct( $typeid, private $errormsg = '', $uservalue = '', $caption = false ) {
 		parent::__construct( $typeid );
 		$this->m_caption = ( $caption !== false ) ? $caption : $uservalue;
 		if ( $errormsg !== '' ) {
@@ -31,7 +31,7 @@ class ErrorValue extends DataValue {
 		if ( $this->m_caption === false ) {
 			$this->m_caption = $value;
 		}
-		$this->addErrorMsg( [ 'smw-datavalue-parse-error', $value ] );
+		$this->addErrorMsg( $this->errormsg ?: [ 'smw-datavalue-parse-error', $value ] );
 	}
 
 	/**
