@@ -372,10 +372,12 @@ class ParserData {
 		$parts = [];
 
 		foreach ( self::takeParts( $parserOutput ) as $part ) {
-			if ( $part instanceof SemanticData && $part->getSubject()->equals( $subject ) && !in_array( $part, $parts, true ) ) {
-				$parts[] = $part;
+			if ( $part instanceof SemanticData && $part->getSubject()->equals( $subject ) ) {
+				$parts[spl_object_id( $part )] ??= $part;
 			}
 		}
+
+		$parts = array_values( $parts );
 
 		// With one part, as with the legacy parser, the data is that part
 		if ( $parts === [] || $parts === [ $parserOutput->getExtensionData( self::DATA_ID ) ] ) {

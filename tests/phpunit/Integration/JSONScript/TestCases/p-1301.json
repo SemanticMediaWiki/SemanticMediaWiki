@@ -100,7 +100,9 @@
 						"Has_text"
 					],
 					"propertyValues": [
-						"Referenced"
+						{
+							"serialization": "Referenced"
+						}
 					]
 				}
 			}

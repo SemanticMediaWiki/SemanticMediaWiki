@@ -165,8 +165,12 @@
 						"Has_text"
 					],
 					"propertyValues": [
-						"First line<br>second line",
-						"a &lt; b",
+						{
+							"serialization": "First line<br>second line"
+						},
+						{
+							"serialization": "a &lt; b"
+						},
 						{
 							"serialization": "x | y"
 						},

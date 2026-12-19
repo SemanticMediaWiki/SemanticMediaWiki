@@ -469,9 +469,9 @@ class PostProcHandlerTest extends TestCase {
 		$this->assertCount( 2, $page->getExtensionData( PostProcHandler::POST_EDIT_CHECK ) );
 	}
 
-	public function testPostEditViewOfAnEditSavedInTheOlderFormatGetsNoQueryCheck() {
+	public function testPostEditViewOfAnEditSavedBeforeSmw750GetsNoQueryCheck() {
 		$parserOutput = new ParserOutput();
-		$parserOutput->setExtensionData( PostProcHandler::POST_EDIT_CHECK, [ 'Foobar#' => [ 'Foo' ] ] );
+		$parserOutput->setExtensionData( 'smw-postedit-check', [ 'Foobar#' => [ 'Foo' ] ] );
 		$instance = new PostProcHandler( $parserOutput, $this->cache );
 		$instance->setOptions( [ 'check-query' => true ] );
 

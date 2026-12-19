@@ -149,16 +149,27 @@ class ExpensiveFuncExecutionWatcherTest extends TestCase {
 	}
 
 	public function testCallsOfAParsoidParseCountTogether() {
+		$this->skipBeforeMediaWiki147();
+
 		$parserOptions = $this->parsoidParserOptions();
 		$this->watcherOf( $parserOptions )->incrementExpensiveCount( $this->expensiveQuery() );
 
 		$this->assertTrue( $this->watcherOf( $parserOptions )->hasReachedExpensiveLimit( $this->expensiveQuery() ) );
 	}
 
-	public function testParsoidParseOfAPageCountsFromZero() {
-		if ( !method_exists( Parser::class, 'useParsoidFragments' ) ) {
-			$this->markTestSkipped( 'MediaWiki marks the parser of a Parsoid parse from 1.47 on' );
+	public function testCallsOfAParsoidRenderCountOnTheirOwnBeforeMediaWiki147() {
+		if ( method_exists( Parser::class, 'useParsoidFragments' ) ) {
+			$this->markTestSkipped( 'MediaWiki 1.47 and later share the count' );
 		}
+
+		$parserOptions = $this->parsoidParserOptions();
+		$this->watcherOf( $parserOptions )->incrementExpensiveCount( $this->expensiveQuery() );
+
+		$this->assertFalse( $this->watcherOf( $parserOptions )->hasReachedExpensiveLimit( $this->expensiveQuery() ) );
+	}
+
+	public function testParsoidParseOfAPageCountsFromZero() {
+		$this->skipBeforeMediaWiki147();
 
 		$parserOptions = $this->parsoidParserOptions();
 		$this->watcherOf( $parserOptions )->incrementExpensiveCount( $this->expensiveQuery() );
@@ -166,6 +177,12 @@ class ExpensiveFuncExecutionWatcherTest extends TestCase {
 		ExpensiveFuncExecutionWatcher::onParseStart( $this->parsoidParserWith( $parserOptions ) );
 
 		$this->assertFalse( $this->watcherOf( $parserOptions )->hasReachedExpensiveLimit( $this->expensiveQuery() ) );
+	}
+
+	private function skipBeforeMediaWiki147(): void {
+		if ( !method_exists( Parser::class, 'useParsoidFragments' ) ) {
+			$this->markTestSkipped( 'MediaWiki marks the parser of a Parsoid parse from 1.47 on' );
+		}
 	}
 
 	private function parsoidParserOptions(): ParserOptions {
@@ -178,6 +195,7 @@ class ExpensiveFuncExecutionWatcherTest extends TestCase {
 	private function watcherOf( ParserOptions $parserOptions ): ExpensiveFuncExecutionWatcher {
 		$parserData = $this->createStub( ParserData::class );
 		$parserData->method( 'getParserOptions' )->willReturn( $parserOptions );
+		$parserData->method( 'getOutput' )->willReturn( new ParserOutput() );
 
 		$watcher = new ExpensiveFuncExecutionWatcher( $parserData );
 		$watcher->setExpensiveThreshold( 1 );
