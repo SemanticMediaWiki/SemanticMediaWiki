@@ -7,7 +7,6 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
-use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\Tests\SMWIntegrationTestCase;
 use Wikimedia\Parsoid\Parsoid;
 
@@ -53,25 +52,6 @@ class ContentAlterParserOutputIntegrationTest extends SMWIntegrationTestCase {
 		);
 
 		$this->assertContains( 'smw.tableprinter.datatable', $parserOutput->getModules() );
-	}
-
-	public function testParsoidRenderLeavesAPurgeToTheParserThatUpdatesLinks() {
-		$this->assertTrue( $this->purgeMarkerAfterParsoidRender( false ) );
-	}
-
-	public function testParsoidRenderCompletesAPurgeWhereParsoidUpdatesLinks() {
-		$this->assertFalse( $this->purgeMarkerAfterParsoidRender( true ) );
-	}
-
-	private function purgeMarkerAfterParsoidRender( bool $parsoidUpdatesLinks ): mixed {
-		$key = smwfCacheKey( ArticlePurge::CACHE_NAMESPACE, $this->title()->getArticleID() );
-		$this->overrideConfigValues( [ 'UseParsoidParser' => $parsoidUpdatesLinks, 'UseParsoidLinksUpdate' => null ] );
-		$cache = MediaWikiServices::getInstance()->getService( 'SMW.ObjectCache' );
-		$cache->set( $key, true );
-
-		$this->parsoidParse( '[[Category:Foo]]' );
-
-		return $cache->get( $key );
 	}
 
 	private function title(): Title {

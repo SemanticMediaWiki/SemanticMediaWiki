@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Hooks\ContentAlterParserOutput;
 use SMW\MediaWiki\Outputs;
 use SMW\MediaWiki\PageCompleter;
-use SMW\MediaWiki\ParsoidUse;
 
 /**
  * @covers \SMW\MediaWiki\Hooks\ContentAlterParserOutput
@@ -35,8 +34,7 @@ class ContentAlterParserOutputTest extends TestCase {
 
 	private function newContentAlterParserOutput(): ContentAlterParserOutput {
 		return new ContentAlterParserOutput(
-			$this->createStub( PageCompleter::class ),
-			$this->createStub( ParsoidUse::class )
+			$this->createStub( PageCompleter::class )
 		);
 	}
 

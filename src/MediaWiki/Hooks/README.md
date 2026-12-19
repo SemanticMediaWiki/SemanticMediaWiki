@@ -1,7 +1,7 @@
 [Hooks][hooks] are so-called event handlers that allow custom code to be executed. Semantic MediaWiki (SMW) uses several of those hooks to enable specific process logic to be integrated with MediaWiki. SMW currently uses the following hooks:
 
 #### ArticlePurge
-ArticlePurge is executed during a manual purge action of an article and depending on available settings is being used to track a page refresh.
+ArticlePurge is executed during a manual purge action of an article and, depending on `$smwgAutoRefreshOnPurge`, updates the page's stored data from its own revision.
 
 #### BeforePageDisplay
 BeforePageDisplay allows last minute changes to the output page and is being used to render a ExportRDF link into each individual article.
@@ -16,7 +16,7 @@ LinksUpdateComplete is called at the end of LinksUpdate and is being used to ini
 RevisionFromEditComplete called when a new revision was inserted due to an edit and used to update the ParserOuput with the latests special property annotation.
 
 #### ParserAfterTidy
-ParserAfterTidy is used to re-introduce content, update base annotations (e.g. special properties, categories etc.) and in case of a manual article purge initiates a store update (LinksUpdateComplete wouldn't work because it acts only on link changes and therefore would not trigger a LinksUpdateComplete event).
+ParserAfterTidy is used to re-introduce content and update base annotations (e.g. special properties, categories etc.).
 
 #### SpecialStatsAddExtra
 SpecialStatsAddExtra is used to add additional statistic being shown at Special:Statistics.

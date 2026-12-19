@@ -5,7 +5,6 @@ namespace SMW\MediaWiki\Hooks;
 use MediaWiki\Content\Hook\ContentAlterParserOutputHook;
 use SMW\MediaWiki\Outputs;
 use SMW\MediaWiki\PageCompleter;
-use SMW\MediaWiki\ParsoidUse;
 use SMW\ParserData;
 
 /**
@@ -20,7 +19,6 @@ class ContentAlterParserOutput implements ContentAlterParserOutputHook {
 
 	public function __construct(
 		private readonly PageCompleter $pageCompleter,
-		private readonly ParsoidUse $parsoidUse,
 	) {
 	}
 
@@ -33,8 +31,7 @@ class ContentAlterParserOutput implements ContentAlterParserOutputHook {
 
 		Outputs::commitToParserOutput( $parserOutput );
 
-		// VisualEditor and REST HTML use Parsoid also where links updates do not
-		$this->pageCompleter->completeParsoidOutput( $title, $content, $parserOutput, $this->parsoidUse->forLinksUpdates() );
+		$this->pageCompleter->completeParsoidOutput( $title, $content, $parserOutput );
 	}
 
 }

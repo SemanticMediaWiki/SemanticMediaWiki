@@ -846,8 +846,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] post processing time",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|second|seconds}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|second|seconds}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Store update time (on page purge)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|second|seconds}}",
 	"smw_allows_pattern": "This page is expected to contain a list of references (followed by [https://en.wikipedia.org/wiki/Regular_expression regular expressions]) to be made available by the [[Property:Allows pattern|Allows pattern]] property. To edit this page, the <code>smw-patternedit</code> right is required.",
 	"smw-datavalue-allows-pattern-mismatch": "\"$1\" was classified as invalid by the \"$2\" regular expression.",
 	"smw-datavalue-allows-pattern-reference-unknown": "The \"$1\" pattern reference could not be matched to an entry in [[MediaWiki:Smw allows pattern]].",

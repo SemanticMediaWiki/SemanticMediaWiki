@@ -93,8 +93,7 @@
 		"SemanticMediaWiki.ContentAlterParserOutput": {
 			"class": "SMW\\MediaWiki\\Hooks\\ContentAlterParserOutput",
 			"services": [
-				"SMW.PageCompleter",
-				"SMW.ParsoidUse"
+				"SMW.PageCompleter"
 			]
 		},
 		"SemanticMediaWiki.GetDoubleUnderscoreIDs": {
@@ -212,7 +211,9 @@
 			"class": "SMW\\MediaWiki\\Hooks\\ArticlePurge",
 			"services": [
 				"SMW.Store",
-				"SMW.ObjectCache",
+				"SMW.ContentParserFactory",
+				"SMW.ParserDataFactory",
+				"SMW.NamespaceExaminer",
 				"SMW.Settings",
 				"SMW.EventDispatcher"
 			]

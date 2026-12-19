@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\PageCompleter;
 use SMW\NamespaceExaminer;
 use SMW\Services\ServicesFactory;
-use SMW\Settings;
 use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
@@ -52,15 +51,13 @@ class PageCompleterTest extends TestCase {
 			new HashBagOStuff(),
 			$this->createStub( ServicesFactory::class ),
 			$hookContainer,
-			$this->createStub( Settings::class ),
 			$this->createStub( RestrictionStore::class )
 		);
 
 		$pageCompleter->completeParsoidOutput(
 			Title::makeTitle( NS_MAIN, 'PageCompleterTest' ),
 			new WikitextContent( '' ),
-			$parserOutput,
-			false
+			$parserOutput
 		);
 	}
 

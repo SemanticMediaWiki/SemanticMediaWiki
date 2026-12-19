@@ -14,23 +14,19 @@ use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
-use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\MediaWiki\Hooks\ParserAfterTidy;
 use SMW\MediaWiki\Outputs;
 use SMW\MediaWiki\PageCompleter;
-use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\ParserData;
+use SMW\Property\AnnotatorFactory;
 use SMW\Services\ServicesFactory as ApplicationFactory;
-use SMW\Settings;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Utils\Mock\MockTitle;
-use Throwable;
 use Wikimedia\ObjectCache\BagOStuff;
 use Wikimedia\ScopedCallback;
-use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\Hooks\ParserAfterTidy
@@ -54,7 +50,6 @@ class ParserAfterTidyTest extends TestCase {
 	private $hookContainer;
 	private $cache;
 	private $revisionGuard;
-	private $settings;
 	private $restrictionStore;
 
 	protected function setUp(): void {
@@ -102,8 +97,6 @@ class ParserAfterTidyTest extends TestCase {
 
 		$this->testEnvironment->registerObject( 'RevisionGuard', $this->revisionGuard );
 
-		$this->settings = $this->createMock( Settings::class );
-
 		$this->restrictionStore = $this->createMock( RestrictionStore::class );
 	}
 
@@ -126,16 +119,15 @@ class ParserAfterTidyTest extends TestCase {
 		ScopedCallback::cancel( $lock );
 	}
 
-	private function newInstance( ?BagOStuff $cache = null, ?Settings $settings = null ): ParserAfterTidy {
+	private function newInstance(): ParserAfterTidy {
 		return new ParserAfterTidy(
 			$this->namespaceExaminer,
 			$this->spyLogger,
 			new PageCompleter(
 				$this->namespaceExaminer,
-				$cache ?? $this->cache,
+				$this->cache,
 				$this->applicationFactory,
 				$this->hookContainer,
-				$settings ?? $this->settings,
 				$this->restrictionStore
 			)
 		);
@@ -178,21 +170,6 @@ class ParserAfterTidyTest extends TestCase {
 		$instance->onParserAfterTidy( $this->parser, $text );
 	}
 
-	private function newMockCache( $id, $getStatus ) {
-		$key = smwfCacheKey( ArticlePurge::CACHE_NAMESPACE, $id );
-
-		$cache = $this->getMockBuilder( BagOStuff::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$cache->expects( $this->any() )
-			->method( 'get' )
-			->with( $key )
-			->willReturn( $getStatus );
-
-		return $cache;
-	}
-
 	/**
 	 * @dataProvider titleDataProvider
 	 */
@@ -219,11 +196,6 @@ class ParserAfterTidyTest extends TestCase {
 			return $revisionLookup;
 		} );
 
-		$cache = $this->newMockCache(
-			$parameters['title']->getArticleID(),
-			$parameters['cache-fetch']
-		);
-
 		$parser = $this->parserFactory->newFromTitle( $parameters['title'] );
 		$parserOutput = $parser->getOutput();
 
@@ -238,7 +210,7 @@ class ParserAfterTidyTest extends TestCase {
 
 		$text = '';
 
-		$instance = $this->newInstance( $cache );
+		$instance = $this->newInstance();
 
 		$this->assertTrue(
 			$instance->onParserAfterTidy( $parser, $text )
@@ -333,10 +305,8 @@ class ParserAfterTidyTest extends TestCase {
 	/**
 	 * #5923: extensions that clone the parser and re-enter `Parser::parse()`
 	 * on the same title fire `ParserAfterTidy` for the inner parse first, with
-	 * partial parser output. Before the fix, the inner fire would consume the
-	 * `ArticlePurge` cache key and persist its partial data; the outermost
-	 * fire (with the full state) would then find the key gone and skip,
-	 * losing the outer properties and categories.
+	 * partial parser output. Only the outermost fire, with the full state, is
+	 * processed.
 	 *
 	 * The test simulates that nesting by calling `onParserClearState()` for
 	 * both the outer and inner parser, then `process()` for inner (which must
@@ -544,57 +514,12 @@ class ParserAfterTidyTest extends TestCase {
 			->method( 'isSemanticEnabled' )
 			->willReturn( true );
 
-		// Force `performUpdate` (via the ApplicationFactory chain) to throw by
-		// registering a Store that explodes.
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->onlyMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-		$store->expects( $this->any() )
-			->method( 'updateData' )
+		$propertyAnnotatorFactory = $this->createMock( AnnotatorFactory::class );
+		$propertyAnnotatorFactory->method( 'newNullPropertyAnnotator' )
 			->willThrowException( new RuntimeException( 'simulated' ) );
+		$this->testEnvironment->registerObject( 'PropertyAnnotatorFactory', $propertyAnnotatorFactory );
 
-		$this->testEnvironment->withConfiguration( [
-			'smwgMainCacheType' => 'hash',
-			'smwgEnableUpdateJobs' => false,
-		] );
-		$this->testEnvironment->registerObject( 'Store', $store );
-
-		$title = MediaWikiServices::getInstance()->getTitleFactory()
-			->newFromText( 'File:Test5923Drain.png' );
-
-		$revision = $this->getMockBuilder( RevisionRecord::class )
-			->disableOriginalConstructor()
-			->getMock();
-		$this->revisionGuard->expects( $this->any() )
-			->method( 'getRevision' )
-			->willReturn( $revision );
-
-		$wikiPage = $this->getMockBuilder( WikiPage::class )
-			->disableOriginalConstructor()
-			->getMock();
-		$wikiPage->expects( $this->any() )
-			->method( 'getTitle' )
-			->willReturn( $title );
-
-		$pageCreator = $this->getMockBuilder( PageCreator::class )
-			->disableOriginalConstructor()
-			->getMock();
-		$pageCreator->expects( $this->any() )
-			->method( 'createPage' )
-			->willReturn( $wikiPage );
-		$this->testEnvironment->registerObject( 'PageCreator', $pageCreator );
-
-		// Cache key set as if `?action=purge` had fired, so checkPurgeRequest
-		// reaches `updateStore` (which then triggers our throwing store).
-		$cache = $this->applicationFactory->getObjectCache();
-		$cache->set(
-			smwfCacheKey(
-				ArticlePurge::CACHE_NAMESPACE,
-				$title->getArticleID()
-			),
-			true
-		);
+		$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Test5923Drain' );
 
 		$parser = $this->parserFactory->newFromTitle( $title );
 		$this->setParserLocked( $parser );
@@ -602,19 +527,15 @@ class ParserAfterTidyTest extends TestCase {
 		$parser->getOutput()->addCategory( 'Foo', 'Foo' );
 		$parser->getOutput()->setExtensionData( 'smw-semanticdata-status', true );
 
-		$settings = $this->createMock( Settings::class );
-		$settings->method( 'get' )
-			->with( 'smwgCheckForRemnantEntities' )
-			->willReturn( 'purge' );
-
-		$instance = $this->newInstance( $cache, $settings );
-
 		$text = '';
+		$thrown = null;
 		try {
-			$instance->onParserAfterTidy( $parser, $text );
-		} catch ( Throwable $e ) {
-			// Expected, swallow.
+			$this->newInstance()->onParserAfterTidy( $parser, $text );
+		} catch ( RuntimeException $e ) {
+			$thrown = $e;
 		}
+
+		$this->assertSame( 'simulated', $thrown?->getMessage() );
 
 		// A second parse on the SAME parser instance must NOT be considered
 		// nested. With the tracker drained, depth for this parser is 0 again.
@@ -630,7 +551,7 @@ class ParserAfterTidyTest extends TestCase {
 		// The inner (nested) one should still be skipped because we now have
 		// two parsers active on the same title. This is the *correct* behavior;
 		// it demonstrates the tracker is not stuck in a wedged state.
-		$secondInstance = $this->newInstance( $cache );
+		$secondInstance = $this->newInstance();
 		$secondInstance->onParserAfterTidy( $secondParser, $text );
 
 		$this->assertNull(
@@ -640,47 +561,7 @@ class ParserAfterTidyTest extends TestCase {
 	}
 
 	public function titleDataProvider() {
-		# 0 Runs store update
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->setMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-
-		$store->expects( $this->any() )
-			->method( 'updateData' );
-
-		$title = MockTitle::buildMock( __METHOD__ );
-
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getNamespace' )
-			->willReturn( NS_MAIN );
-
-		$title->expects( $this->any() )
-			->method( 'inNamespace' )
-			->willReturn( false );
-
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getArticleID' )
-			->willReturn( 5001 );
-
-		$provider[] = [
-			[
-				'store'    => $store,
-				'title'    => $title,
-				'cache-fetch'    => true,
-				'data-status' => true
-			]
-		];
-
-		# 1 No cache entry, no store update
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->setMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-
-		$store->expects( $this->never() )
-			->method( 'updateData' );
-
+		# 0 Page with semantic data
 		$title = MockTitle::buildMock( __METHOD__ );
 
 		$title->expects( $this->atLeastOnce() )
@@ -693,22 +574,13 @@ class ParserAfterTidyTest extends TestCase {
 
 		$provider[] = [
 			[
-				'store'    => $store,
+				'store'    => $this->newStoreWithoutUpdates(),
 				'title'    => $title,
-				'cache-fetch'    => false,
 				'data-status' => true
 			]
 		];
 
-		# 2 SpecialPage, no store update
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->setMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-
-		$store->expects( $this->never() )
-			->method( 'updateData' );
-
+		# 1 SpecialPage
 		$title = MockTitle::buildMock( __METHOD__ );
 
 		$title->expects( $this->atLeastOnce() )
@@ -721,25 +593,13 @@ class ParserAfterTidyTest extends TestCase {
 
 		$provider[] = [
 			[
-				'store'    => $store,
+				'store'    => $this->newStoreWithoutUpdates(),
 				'title'    => $title,
-				'cache-fetch'    => false,
 				'data-status' => true
 			]
 		];
 
-		# 3 NS_FILE, purge cache present. In production this would trigger
-		// an updateData call via checkPurgeRequest, but the new Site::isCommandLineMode()
-		// check short-circuits the path when phpunit runs in CLI; we only assert
-		// the hook completes cleanly here.
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->setMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-
-		$store->expects( $this->any() )
-			->method( 'updateData' );
-
+		# 2 NS_FILE
 		$revision = $this->getMockBuilder( RevisionRecord::class )
 			->disableOriginalConstructor()
 			->getMock();
@@ -754,78 +614,44 @@ class ParserAfterTidyTest extends TestCase {
 			->method( 'getNamespace' )
 			->willReturn( NS_FILE );
 
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getArticleID' )
-			->willReturn( 3001 );
-
 		$provider[] = [
 			[
-				'store'    => $store,
+				'store'    => $this->newStoreWithoutUpdates(),
 				'title'    => $title,
 				'revision' => $revision,
-				'cache-fetch'    => true,
 				'data-status' => true
 			]
 		];
 
-		# 4, 1131, No store update when fetch return FALSE
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->setMethods( [ 'updateData' ] )
-			->getMockForAbstractClass();
-
-		$store->expects( $this->never() )
-			->method( 'updateData' );
-
+		# 3, 1410 displaytitle
 		$title = MockTitle::buildMock( __METHOD__ );
 
 		$title->expects( $this->atLeastOnce() )
 			->method( 'getNamespace' )
 			->willReturn( NS_MAIN );
 
-		$title->expects( $this->any() )
-			->method( 'inNamespace' )
-			->willReturn( false );
-
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getArticleID' )
-			->willReturn( 5001 );
-
 		$provider[] = [
 			[
-				'store'    => $store,
+				'store'    => $this->newStoreWithoutUpdates(),
 				'title'    => $title,
-				'cache-fetch'    => false,
-				'data-status' => true
-			]
-		];
-
-		# 5, 1410 displaytitle
-		$store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->getMockForAbstractClass();
-
-		$title = MockTitle::buildMock( __METHOD__ );
-
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getNamespace' )
-			->willReturn( NS_MAIN );
-
-		$title->expects( $this->atLeastOnce() )
-			->method( 'getArticleID' )
-			->willReturn( 5001 );
-
-		$provider[] = [
-			[
-				'store'    => $store,
-				'title'    => $title,
-				'cache-fetch'    => true,
 				'data-status' => false,
 				'displaytitle' => 'Foo'
 			]
 		];
 
 		return $provider;
+	}
+
+	private function newStoreWithoutUpdates(): Store {
+		$store = $this->getMockBuilder( Store::class )
+			->disableOriginalConstructor()
+			->onlyMethods( [ 'updateData' ] )
+			->getMockForAbstractClass();
+
+		$store->expects( $this->never() )
+			->method( 'updateData' );
+
+		return $store;
 	}
 
 }

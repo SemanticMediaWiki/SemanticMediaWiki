@@ -135,14 +135,10 @@ class ParserAfterTidy implements ParserAfterTidyHook {
 
 		// #5923: When an extension clones the parser and re-enters `Parser::parse()`
 		// on the same title (e.g. DPL `<dpl>`, TabberNeue `<tabber>`), the inner
-		// parse fires its own `ParserAfterTidy`. Without this guard, the inner
-		// fire (which only sees a partial `ParserOutput`) would consume the
-		// `ArticlePurge` cache key in `checkPurgeRequest()` and persist incomplete
-		// data, while the outermost fire (with complete data) would skip because
-		// the key has been deleted. Skip processing for inner fires and let the
-		// outermost run with the full state. Interface-message parses are
-		// excluded from the tracker by `onParserClearState`, so they pass
-		// through here untouched.
+		// parse fires its own `ParserAfterTidy`, which only sees a partial
+		// `ParserOutput`. Skip processing for inner fires and let the outermost
+		// run with the full state. Interface-message parses are excluded from the
+		// tracker by `onParserClearState`, so they pass through here untouched.
 		$isNestedParse = $key !== ''
 			&& self::countActiveParsesForTitle( $key, $parser ) > 0;
 

@@ -113,6 +113,9 @@ class PropertyTableRowDiffer {
 		$propertyTables = $this->store->getPropertyTables();
 		$connection = $this->store->getConnection( 'mw.db' );
 
+		$checkRemnantEntities = $this->checkRemnantEntities
+			|| $semanticData->getOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES );
+
 		$fixedProperties = [];
 
 		foreach ( $propertyTables as $propertyTable ) {
@@ -189,7 +192,7 @@ class PropertyTableRowDiffer {
 					$sid,
 					$propertyTable
 				);
-			} elseif ( $this->checkRemnantEntities ) {
+			} elseif ( $checkRemnantEntities ) {
 
 				// #3849
 				// Check the table that wasn't part of the old and new hash

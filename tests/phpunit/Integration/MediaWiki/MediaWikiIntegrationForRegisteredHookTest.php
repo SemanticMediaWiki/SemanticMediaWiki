@@ -5,7 +5,6 @@ namespace SMW\Tests\Integration\MediaWiki;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
 use SMW\DataItems\WikiPage;
-use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\ParserData;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
@@ -64,31 +63,6 @@ class MediaWikiIntegrationForRegisteredHookTest extends SMWIntegrationTestCase {
 		) )->reseatDeclarativeHandlers();
 
 		parent::tearDown();
-	}
-
-	public function testPagePurge() {
-		// ArticlePurge writes the purge marker through SMW.ObjectCache, i.e.
-		// ServicesFactory::getObjectCache(); read it back from that same
-		// instance rather than an injected Cache override.
-		$cache = $this->applicationFactory->getObjectCache();
-
-		$this->title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ );
-
-		$pageCreator = new PageCreator();
-
-		$pageCreator
-			->createPage( $this->title )
-			->doEdit( '[[Has function hook test::page purge]]' );
-
-		$key = smwfCacheKey( ArticlePurge::CACHE_NAMESPACE, $this->title->getArticleID() );
-
-		$pageCreator
-			->getPage()
-			->doPurge();
-
-		$this->assertTrue(
-			$cache->get( $key )
-		);
 	}
 
 	public function testPageDelete() {

@@ -85,8 +85,6 @@ When `true`, refreshes semantic data in the store when a page is moved.
 
 When `true`, refreshes semantic data in the store when a page is manually purged.
 
-**Requires:** `$smwgMainCacheType` to be set.
-
 **Since:** 1.9
 **Default:** `true`
 

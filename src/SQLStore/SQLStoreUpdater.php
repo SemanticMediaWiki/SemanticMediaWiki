@@ -221,10 +221,6 @@ class SQLStoreUpdater {
 				$propertyChangeListener
 			);
 
-			if ( $semanticData->getOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES ) ) {
-				$this->propertyTableRowDiffer->checkRemnantEntities( true );
-			}
-
 			// Update data about our main subject
 			$this->doFlatDataUpdate( $semanticData );
 			$sid = $subject->getId();
@@ -233,13 +229,18 @@ class SQLStoreUpdater {
 			$subSemanticData = $semanticData->getSubSemanticData();
 			$connection = $this->store->getConnection( 'mw.db' );
 			$isForcedUpdate = $semanticData->getOption( Enum::FORCED_UPDATE, false );
+			$checkRemnantEntities = (bool)$semanticData->getOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES );
 
 			foreach ( $subSemanticData as $subobjectData ) {
 
-				// Inherit the option from the parent to ensure all associated
+				// Inherit the options from the parent to ensure all associated
 				// entities are going to be updated
 				if ( $isForcedUpdate ) {
 					$subobjectData->setOption( Enum::FORCED_UPDATE, $isForcedUpdate );
+				}
+
+				if ( $checkRemnantEntities ) {
+					$subobjectData->setOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES, true );
 				}
 
 				$this->doFlatDataUpdate( $subobjectData );
@@ -250,8 +251,10 @@ class SQLStoreUpdater {
 			// Mark subobjects without reference to be deleted
 			foreach ( $subobjectListFinder->find( $subject ) as $subobject ) {
 				if ( !$semanticData->hasSubSemanticData( $subobject->getSubobjectName() ) ) {
+					$deletedSubobjectData = new SemanticData( $subobject );
+					$deletedSubobjectData->setOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES, $checkRemnantEntities );
 
-					$this->doFlatDataUpdate( new SemanticData( $subobject ) );
+					$this->doFlatDataUpdate( $deletedSubobjectData );
 					$deleteList[] = $subobject->getId();
 
 					$this->store->getObjectIds()->updateInterwikiField(
