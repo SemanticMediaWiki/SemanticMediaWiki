@@ -256,9 +256,10 @@ class TableSchemaManager {
 		$table->addColumn( 's_id', [ FieldType::FIELD_ID, 'NOT NULL' ] );
 		$table->addColumn( 'o_id', [ FieldType::FIELD_ID, 'NOT NULL' ] );
 
+		// No index on `s_id,o_id`: it sorts a query's links by `o_id`, which lets two requests that
+		// replace the links of neighbouring queries deadlock on its gap locks (#7257)
 		$table->addIndex( 's_id' );
 		$table->addIndex( 'o_id' );
-		$table->addIndex( 's_id,o_id' );
 
 		return $table;
 	}
