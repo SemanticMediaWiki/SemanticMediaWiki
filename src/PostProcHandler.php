@@ -39,9 +39,10 @@ class PostProcHandler {
 
 	/**
 	 * Check registered queries and its results on wether the result_hash before
-	 * and after is different or not.
+	 * and after is different or not: JSON-encoded [ hash, query ] pairs. Before
+	 * 7.5.0, a map under smw-postedit-check.
 	 */
-	const POST_EDIT_CHECK = 'smw-postedit-check';
+	const POST_EDIT_CHECK = 'smw-postedit-checks';
 
 	/**
 	 * Specifies the TTL for the temporary tracking of a post edit
@@ -243,12 +244,8 @@ class PostProcHandler {
 		$queries = [];
 
 		foreach ( array_keys( $this->parserOutput->getExtensionData( self::POST_EDIT_CHECK ) ?? [] ) as $entry ) {
-			$query = json_decode( (string)$entry, true );
-
-			// An edit saved before SMW 7.5.0 stored them otherwise; it gets no check
-			if ( is_array( $query ) ) {
-				$queries[$query[0]] = $query[1];
-			}
+			[ $hash, $query ] = json_decode( $entry, true );
+			$queries[$hash] = $query;
 		}
 
 		return $queries;

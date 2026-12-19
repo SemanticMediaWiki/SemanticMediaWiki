@@ -113,7 +113,9 @@ class ExpensiveFuncExecutionWatcher {
 	private function countKey(): object {
 		$parserOptions = $this->parserData->getParserOptions();
 
-		if ( $parserOptions !== null && $parserOptions->getUseParsoid() ) {
+		// Only from MediaWiki 1.47 on, where onParseStart() starts each Parsoid
+		// parse from zero
+		if ( $parserOptions !== null && $parserOptions->getUseParsoid() && method_exists( Parser::class, 'useParsoidFragments' ) ) {
 			return $parserOptions;
 		}
 
