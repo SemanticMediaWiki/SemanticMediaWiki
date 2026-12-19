@@ -176,10 +176,7 @@ class PropertyValueParser implements ValueParser {
 			return $text;
 		}
 
-		// https://www.mediawiki.org/wiki/Manual:Page_title
-		// Titles beginning or ending with a space (underscore), or containing two
-		// or more consecutive spaces (underscores).
-		return str_replace( [ '__', '_', '  ' ], ' ', $text );
+		return Localizer::normalizeTitleSpaces( $text );
 	}
 
 }

@@ -4,6 +4,7 @@ namespace SMW\MediaWiki;
 
 use MediaWiki\Cache\LinkBatch as MwLinkBatch;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Title\TitleValue;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 
@@ -56,18 +57,16 @@ class LinkBatch {
 			return;
 		}
 
-		// PHP 5.6! -> PHP 7 $dataItem->getDBKey()[0]
-		$dbkey = $dataItem->getDBKey();
+		// MediaWiki\Cache\LinkBatch doesn't track what was already added. Names
+		// refused below are tracked too, so that each is checked only once.
+		$this->log[$dataItem->getSha1()] = true;
 
-		// Avoid "... ParameterAssertionException: Bad value for parameter
-		// $dbkey: invalid DB key '_ASK'"
-		if ( $dbkey !== '' && $dbkey[0] === '_' ) {
+		// Names that cannot be page names, such as the predefined property key
+		// `_ASK`, make MediaWiki's LinkBatch log "Encountered invalid title"
+		if ( TitleValue::tryNew( $dataItem->getNamespace(), $dataItem->getDBKey() ) === null ) {
 			return;
 		}
 
-		// Track which have already been registered because
-		// MediaWiki\Cache\LinkBatch doesn't check for it
-		$this->log[$dataItem->getSha1()] = true;
 		$this->batch[] = $dataItem;
 	}
 

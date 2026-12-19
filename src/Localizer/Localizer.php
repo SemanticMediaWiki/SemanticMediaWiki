@@ -475,10 +475,19 @@ class Localizer {
 			$text = $this->contentLanguage->ucfirst( $text );
 		}
 
+		return self::normalizeTitleSpaces( $text );
+	}
+
+	/**
+	 * @since 7.5.0
+	 */
+	public static function normalizeTitleSpaces( string $text ): string {
 		// https://www.mediawiki.org/wiki/Manual:Page_title
 		// Titles beginning or ending with a space (underscore), or containing two
-		// or more consecutive spaces (underscores).
-		return str_replace( [ '__', '_', '  ' ], ' ', $text );
+		// or more consecutive spaces (underscores). A leading underscore is kept
+		// as a space, so that a record's field list can name a predefined
+		// property by its key, such as `_MDAT`.
+		return rtrim( preg_replace( '/[ _]+/', ' ', $text ) );
 	}
 
 	/**
