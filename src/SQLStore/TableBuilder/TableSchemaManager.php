@@ -257,9 +257,10 @@ class TableSchemaManager {
 		$table->addColumn( 'o_id', [ FieldType::FIELD_ID, 'NOT NULL' ] );
 
 		// No index on `s_id,o_id`: it sorts a query's links by `o_id`, which lets two requests that
-		// replace the links of neighbouring queries deadlock on its gap locks (#7257)
+		// replace the links of neighbouring queries deadlock on its gap locks (#7257). `o_id,s_id`
+		// keeps DependencyLinksValidator's lookup of a query's link to an entity to one row.
 		$table->addIndex( 's_id' );
-		$table->addIndex( 'o_id' );
+		$table->addIndex( 'o_id,s_id' );
 
 		return $table;
 	}
