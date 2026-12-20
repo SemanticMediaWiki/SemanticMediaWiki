@@ -175,6 +175,15 @@ class DataValueFactoryTest extends TestCase {
 		);
 	}
 
+	public function testValueOfUnknownTypeHasNoInfolinks() {
+		$dataValue = DataValueFactory::getInstance()->newDataValueByType( '_unknown', 'Foo' );
+
+		$this->assertSame(
+			'',
+			$dataValue->getInfolinkText( SMW_OUTPUT_HTML )
+		);
+	}
+
 	public function testTryToCreateDataValueUsingRestrictedPropertyValue() {
 		$dataValue = DataValueFactory::getInstance()->newDataValueByText( 'Has subobject', 'Foo' );
 
