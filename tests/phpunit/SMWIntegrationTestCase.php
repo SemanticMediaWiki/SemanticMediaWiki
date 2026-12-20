@@ -6,6 +6,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWikiIntegrationTestCase;
 use SMW\DataValueFactory;
 use SMW\Export\Exporter;
+use SMW\Localizer\Localizer;
 use SMW\PropertyRegistry;
 use SMW\Query\QueryProcessor;
 use SMW\Services\ServicesFactory;
@@ -115,6 +116,7 @@ abstract class SMWIntegrationTestCase extends MediaWikiIntegrationTestCase {
 		DataValueFactory::getInstance()->clear();
 		Exporter::clear();
 		CachingSemanticDataLookup::clear();
+		Localizer::clear();
 		StoreFactory::clear();
 		ServicesFactory::clear();
 		QueryProcessor::setRecursiveTextProcessor();
