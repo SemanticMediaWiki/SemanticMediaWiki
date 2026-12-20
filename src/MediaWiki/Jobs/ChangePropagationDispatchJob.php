@@ -416,6 +416,8 @@ class ChangePropagationDispatchJob extends Job {
 			]
 		);
 
+		$changePropagationUpdateJobs = [];
+
 		foreach ( $dataItems as $dataItem ) {
 
 			if ( $dataItem === '' ) {
@@ -424,15 +426,19 @@ class ChangePropagationDispatchJob extends Job {
 
 			$title = WikiPage::doUnserialize( $dataItem )->getTitle();
 
-			$changePropagationUpdateJob = $this->newChangePropagationUpdateJob(
+			if ( $title === null ) {
+				continue;
+			}
+
+			$changePropagationUpdateJobs[] = $this->newChangePropagationUpdateJob(
 				$title,
 				[
 					$strategy => true
 				]
 			);
-
-			$changePropagationUpdateJob->insert();
 		}
+
+		$this->jobFactory->batchInsert( $changePropagationUpdateJobs );
 	}
 
 	/**

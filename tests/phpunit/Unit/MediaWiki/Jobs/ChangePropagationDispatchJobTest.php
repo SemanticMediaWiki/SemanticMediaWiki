@@ -9,6 +9,7 @@ use SMW\DataItems\WikiPage;
 use SMW\IteratorFactory;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
+use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\Jobs\ChangePropagationDispatchJob;
 use SMW\MediaWiki\Jobs\ChangePropagationUpdateJob;
 use SMW\MediaWiki\Jobs\UpdateJob;
@@ -29,6 +30,8 @@ use Wikimedia\ObjectCache\BagOStuff;
  * @author mwjames
  */
 class ChangePropagationDispatchJobTest extends TestCase {
+
+	private const UNREGISTERED_NAMESPACE = 3000;
 
 	private TestEnvironment $testEnvironment;
 
@@ -339,21 +342,9 @@ class ChangePropagationDispatchJobTest extends TestCase {
 		// path to apply.
 		$subject = WikiPage::newFromText( 'Foo', SMW_NS_PROPERTY );
 
-		$cache = $this->getMockBuilder( BagOStuff::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		// Return a non-false value so dispatchFromData() passes the cache check.
-		$cache->expects( $this->any() )
-			->method( 'get' )
-			->willReturn( 3 );
-
 		$updateJob = $this->getMockBuilder( ChangePropagationUpdateJob::class )
 			->disableOriginalConstructor()
 			->getMock();
-
-		$updateJob->expects( $this->once() )
-			->method( 'insert' );
 
 		$capturedParams = null;
 		$jobFactory = $this->newJobFactory();
@@ -369,6 +360,10 @@ class ChangePropagationDispatchJobTest extends TestCase {
 			)
 			->willReturn( $updateJob );
 
+		$jobFactory->expects( $this->once() )
+			->method( 'batchInsert' )
+			->with( [ $updateJob ] );
+
 		// Subject serialisation must round-trip through WikiPage::doUnserialize.
 		$dataItem = WikiPage::newFromTitle( $subject->getTitle() );
 		$instance = $this->newJob(
@@ -378,7 +373,7 @@ class ChangePropagationDispatchJobTest extends TestCase {
 				'diffKeys' => [ '_SUBC' ],
 			],
 			null,
-			$cache,
+			$this->newCacheWithUpdateMarker(),
 			null,
 			null,
 			$jobFactory
@@ -398,6 +393,82 @@ class ChangePropagationDispatchJobTest extends TestCase {
 			$capturedParams,
 			'Per-entity job must NOT carry forcedUpdate when diffKeys is all-shallow'
 		);
+	}
+
+	private function newCacheWithUpdateMarker(): BagOStuff {
+		$cache = $this->newCache();
+		$cache->method( 'get' )->willReturn( 3 );
+
+		return $cache;
+	}
+
+	public function testQueuesTheUpdateJobsOfAChunkInOneBatch(): void {
+		$batches = $this->batchesQueuedForChunk(
+			WikiPage::newFromText( 'Page A' ),
+			WikiPage::newFromText( 'Page B' ),
+			WikiPage::newFromText( 'Page C' )
+		);
+
+		$this->assertSame( [ [ 'Page A', 'Page B', 'Page C' ] ], $batches );
+	}
+
+	/**
+	 * @return string[][]
+	 */
+	private function batchesQueuedForChunk( WikiPage ...$pages ): array {
+		$jobQueue = $this->newJobQueueSpy();
+		$this->testEnvironment->registerObject( 'JobQueue', $jobQueue );
+
+		$instance = $this->newJob(
+			WikiPage::newFromText( 'Foo', SMW_NS_PROPERTY )->getTitle(),
+			[ 'data' => $this->newChunk( ...$pages ) ],
+			null,
+			$this->newCacheWithUpdateMarker(),
+			null,
+			null,
+			new JobFactory()
+		);
+
+		$instance->run();
+
+		return $jobQueue->batches;
+	}
+
+	private function newJobQueueSpy(): JobQueue {
+		return new class extends JobQueue {
+
+			public array $batches = [];
+
+			public function __construct() {
+			}
+
+			public function push( $jobs ): void {
+				$titles = [];
+
+				foreach ( $jobs as $job ) {
+					$titles[] = $job->getTitle()->getText();
+				}
+
+				$this->batches[] = $titles;
+			}
+		};
+	}
+
+	private function newChunk( WikiPage ...$pages ): string {
+		return implode(
+			"\n",
+			array_map( static fn ( WikiPage $page ) => $page->getHash(), $pages )
+		);
+	}
+
+	public function testSkipsAPageWhoseNamespaceIsNotRegistered(): void {
+		$batches = $this->batchesQueuedForChunk(
+			WikiPage::newFromText( 'Page A' ),
+			new WikiPage( 'Page_B', self::UNREGISTERED_NAMESPACE ),
+			WikiPage::newFromText( 'Page C' )
+		);
+
+		$this->assertSame( [ [ 'Page A', 'Page C' ] ], $batches );
 	}
 
 	public function testDispatchSchemaChangePropagation() {
