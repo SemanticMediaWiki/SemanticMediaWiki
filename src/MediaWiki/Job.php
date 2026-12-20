@@ -156,6 +156,7 @@ abstract class Job extends MediaWikiJob {
 	/**
 	 * @see Job::newRootJobParams
 	 * @since 3.0
+	 * @deprecated since 7.5.0, SMW jobs don't use root job deduplication
 	 *
 	 * @param string $key
 	 * @param string|Title $title
@@ -166,6 +167,15 @@ abstract class Job extends MediaWikiJob {
 		}
 
 		return parent::newRootJobParams( "job:{$key}:root:{$title}" );
+	}
+
+	/**
+	 * SMW jobs ignore root job parameters, including those of jobs queued by earlier versions: a newer job with the
+	 * same root job signature would turn a waiting one into a no-op, even when the queue dropped the newer one as its
+	 * duplicate or the two jobs differ.
+	 */
+	public function hasRootJobParams(): bool {
+		return false;
 	}
 
 	public function getDeduplicationInfo() {
@@ -186,8 +196,8 @@ abstract class Job extends MediaWikiJob {
 			return false;
 		}
 
-		// Jobs queued by older versions carry root job parameters. With them, a copy the queue drops as a
-		// duplicate would still make the copy it keeps pop as a no-op.
+		// Jobs queued by earlier versions carry root job parameters. Leave them out of the copy: they keep it from
+		// merging with a newly queued job, and EventBus reads them from the parameters.
 		$params = array_diff_key(
 			$this->params,
 			[ 'rootJobIsSelf' => true, 'rootJobSignature' => true, 'rootJobTimestamp' => true ]
