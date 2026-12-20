@@ -168,16 +168,13 @@ abstract class Job extends MediaWikiJob {
 		return parent::newRootJobParams( "job:{$key}:root:{$title}" );
 	}
 
-	/**
-	 * @see Job::ignoreDuplicates
-	 * @since 3.0
-	 */
-	public function ignoreDuplicates(): bool {
-		if ( isset( $this->params['waitOnCommandLine'] ) ) {
-			return $this->params['waitOnCommandLine'] > 1;
-		}
+	public function getDeduplicationInfo() {
+		$info = parent::getDeduplicationInfo();
 
-		return $this->removeDuplicates;
+		// 'origin' only names the caller for logging
+		unset( $info['params']['origin'] );
+
+		return $info;
 	}
 
 	/**
@@ -189,11 +186,12 @@ abstract class Job extends MediaWikiJob {
 			return false;
 		}
 
-		if ( $this->hasParameter( 'waitOnCommandLine' ) ) {
-			$this->params['waitOnCommandLine'] = $this->getParameter( 'waitOnCommandLine' ) + 1;
-		} else {
-			$this->params['waitOnCommandLine'] = 1;
-		}
+		// Jobs queued by older versions carry root job parameters. With them, a copy the queue drops as a
+		// duplicate would still make the copy it keeps pop as a no-op.
+		$params = array_diff_key(
+			$this->params,
+			[ 'rootJobIsSelf' => true, 'rootJobSignature' => true, 'rootJobTimestamp' => true ]
+		);
 
 		// Re-enqueue through MediaWiki's JobFactory so service dependencies
 		// declared in the JobClasses ObjectFactory spec are wired in. The
@@ -201,8 +199,7 @@ abstract class Job extends MediaWikiJob {
 		/** @var self $job */
 		$job = MediaWikiServices::getInstance()->getJobFactory()->newJob(
 			$this->command,
-			[ 'namespace' => $this->title->getNamespace(), 'title' => $this->title->getDBkey() ]
-				+ $this->params
+			[ 'namespace' => $this->title->getNamespace(), 'title' => $this->title->getDBkey() ] + $params
 		);
 		$job->insert();
 

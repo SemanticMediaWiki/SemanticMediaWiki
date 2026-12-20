@@ -118,13 +118,7 @@ class ConstraintSchemaValueValidator implements ConstraintValueValidator {
 
 		$title = $contextPage->getTitle();
 
-		$job = new DeferredConstraintCheckUpdateJob(
-			$title,
-			DeferredConstraintCheckUpdateJob::newRootJobParams(
-				DeferredConstraintCheckUpdateJob::JOB_COMMAND,
-				$title
-			) + [ 'waitOnCommandLine' => true ]
-		);
+		$job = new DeferredConstraintCheckUpdateJob( $title, [ 'waitOnCommandLine' => true ] );
 
 		$this->jobQueue->push( [ $job ] );
 	}

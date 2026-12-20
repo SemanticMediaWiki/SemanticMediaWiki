@@ -48,7 +48,7 @@ class DeferredConstraintCheckUpdateJob extends Job {
 	public static function pushJob( Title $title, $params = [] ): bool {
 		$deferredConstraintCheckUpdateJob = new self(
 			$title,
-			self::newRootJobParams( self::JOB_COMMAND, $title ) + [ 'waitOnCommandLine' => true ] + $params
+			[ 'waitOnCommandLine' => true ] + $params
 		);
 
 		$deferredConstraintCheckUpdateJob->insert();
