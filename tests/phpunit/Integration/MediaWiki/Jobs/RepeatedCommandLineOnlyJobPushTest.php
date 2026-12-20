@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\MediaWiki\Jobs;
 
 use JobQueueDB;
+use JobSpecification;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
@@ -85,6 +86,12 @@ class RepeatedCommandLineOnlyJobPushTest extends SMWIntegrationTestCase {
 		$this->assertOneCommandLineOnlyJob( FileIngestJob::class, 'smw.elasticFileIngest' );
 	}
 
+	public function testCommandLineOnlyJobQueuedBeforeTheUpgradeStillRuns(): void {
+		$this->pushTwice( fn () => $this->queueAsBeforeTheUpgrade( 'smw.entityIdDisposer' ) );
+
+		$this->assertOneCommandLineOnlyJob( EntityIdDisposerJob::class, 'smw.entityIdDisposer' );
+	}
+
 	public function testRepeatedFulltextRebuildRequestLeavesOneCommandLineOnlyJob(): void {
 		$this->pushTwice( fn () => $this->requestJobFromSpecialPage( 'smw.fulltextSearchTableRebuild' ) );
 
@@ -125,6 +132,23 @@ class RepeatedCommandLineOnlyJobPushTest extends SMWIntegrationTestCase {
 		}
 
 		return $jobs;
+	}
+
+	/**
+	 * As earlier versions put a job back in the queue: with root job parameters and a count of put-backs
+	 */
+	private function queueAsBeforeTheUpgrade( string $type ): void {
+		MediaWikiServices::getInstance()->getJobQueueGroup()->push( new JobSpecification(
+			$type,
+			[
+				'waitOnCommandLine' => 2,
+				'rootJobIsSelf' => true,
+				'rootJobSignature' => sha1( $type ),
+				'rootJobTimestamp' => wfTimestampNow(),
+			],
+			[ 'removeDuplicates' => true ],
+			Title::makeTitle( NS_MAIN, 'SMW\\SQLStore\\Installer' )
+		) );
 	}
 
 	private function runInstallerWithSupplementJobs(): void {
