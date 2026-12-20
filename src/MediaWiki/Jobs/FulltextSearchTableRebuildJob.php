@@ -28,6 +28,7 @@ class FulltextSearchTableRebuildJob extends Job {
 	) {
 		parent::__construct( 'smw.fulltextSearchTableRebuild', $title, $params );
 		$this->setStore( $store );
+		$this->removeDuplicates = true;
 	}
 
 	/**
