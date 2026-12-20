@@ -13,7 +13,6 @@ use SMW\ParserData;
 use SMW\Property\AnnotatorFactory as PropertyAnnotatorFactory;
 use SMW\Schema\Schema;
 use SMW\Schema\SchemaFactory;
-use SMW\Store;
 
 /**
  * Hook: RevisionFromEditComplete called when a revision was inserted
@@ -40,7 +39,6 @@ class RevisionFromEditComplete implements RevisionFromEditCompleteHook {
 	public function __construct(
 		private readonly PropertyAnnotatorFactory $propertyAnnotatorFactory,
 		private readonly SchemaFactory $schemaFactory,
-		private readonly Store $store,
 		private readonly EventDispatcher $eventDispatcher,
 		private readonly MwCollaboratorFactory $mwCollaboratorFactory,
 		private readonly UserFactory $userFactory,
@@ -93,11 +91,6 @@ class RevisionFromEditComplete implements RevisionFromEditCompleteHook {
 		];
 
 		$this->eventDispatcher->dispatch( 'InvalidateResultCache', $context );
-
-		// If the concept was altered make sure to delete the cache
-		if ( $title->getNamespace() === SMW_NS_CONCEPT ) {
-			$this->store->deleteConceptCache( $title );
-		}
 
 		$parserData->copyToParserOutput();
 

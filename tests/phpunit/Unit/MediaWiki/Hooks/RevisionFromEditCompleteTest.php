@@ -19,8 +19,6 @@ use SMW\Property\Annotators\NullPropertyAnnotator;
 use SMW\Property\Annotators\PredefinedPropertyAnnotator;
 use SMW\Property\Annotators\SchemaPropertyAnnotator;
 use SMW\Schema\SchemaFactory;
-use SMW\SQLStore\SQLStore;
-use SMW\Store;
 use SMW\Tests\TestEnvironment;
 use WikiPage;
 
@@ -39,7 +37,6 @@ class RevisionFromEditCompleteTest extends TestCase {
 	private $eventDispatcher;
 	private $propertyAnnotatorFactory;
 	private $schemaFactory;
-	private $store;
 	private $mwCollaboratorFactory;
 	private $userFactory;
 	private $editInfo;
@@ -49,10 +46,6 @@ class RevisionFromEditCompleteTest extends TestCase {
 		parent::setUp();
 
 		$this->testEnvironment = new TestEnvironment();
-
-		$this->store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->getMockForAbstractClass();
 
 		$this->eventDispatcher = $this->createMock( EventDispatcher::class );
 		$this->schemaFactory = $this->createMock( SchemaFactory::class );
@@ -82,11 +75,10 @@ class RevisionFromEditCompleteTest extends TestCase {
 		parent::tearDown();
 	}
 
-	private function newInstance( ?Store $store = null ): RevisionFromEditComplete {
+	private function newInstance(): RevisionFromEditComplete {
 		return new RevisionFromEditComplete(
 			$this->propertyAnnotatorFactory,
 			$this->schemaFactory,
-			$store ?? $this->store,
 			$this->eventDispatcher,
 			$this->mwCollaboratorFactory,
 			$this->userFactory
@@ -176,37 +168,6 @@ class RevisionFromEditCompleteTest extends TestCase {
 
 		$tags = [];
 		$this->newInstance()->onRevisionFromEditComplete(
-			$this->newWikiPageWithTitle( $title ),
-			null,
-			0,
-			$this->createMock( UserIdentity::class ),
-			$tags
-		);
-	}
-
-	public function testProcess_OnConceptNamespace() {
-		$store = $this->createMock( SQLStore::class );
-		$store->expects( $this->once() )->method( 'deleteConceptCache' );
-
-		$parserOutput = $this->createMock( ParserOutput::class );
-
-		$title = $this->createMock( Title::class );
-		$title->method( 'getDBKey' )->willReturn( 'Foo' );
-		$title->method( 'getNamespace' )->willReturn( SMW_NS_CONCEPT );
-
-		$this->editInfo->method( 'getOutput' )->willReturn( $parserOutput );
-
-		$this->schemaFactory->expects( $this->never() )->method( 'newSchema' );
-
-		$this->eventDispatcher->expects( $this->atLeastOnce() )
-			->method( 'dispatch' )
-			->withConsecutive(
-				[ $this->equalTo( 'InvalidateResultCache' ) ],
-				[ $this->equalTo( 'InvalidateEntityCache' ) ]
-			);
-
-		$tags = [];
-		$this->newInstance( $store )->onRevisionFromEditComplete(
 			$this->newWikiPageWithTitle( $title ),
 			null,
 			0,

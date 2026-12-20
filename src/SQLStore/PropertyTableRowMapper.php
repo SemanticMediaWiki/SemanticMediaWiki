@@ -280,11 +280,11 @@ class PropertyTableRowMapper {
 			];
 		}
 
-		// Add existing cache status data to this row:
+		// Keep the cache status only while the cache was built from the definition being stored
 		$row = $connection->newSelectQueryBuilder()
 			->select( [ 'cache_date', 'cache_count' ] )
 			->from( 'smw_fpt_conc' )
-			->where( [ 's_id' => $sid ] )
+			->where( [ 's_id' => $sid, 'concept_txt' => $insertValues['concept_txt'] ] )
 			->caller( __METHOD__ )
 			->fetchRow();
 
