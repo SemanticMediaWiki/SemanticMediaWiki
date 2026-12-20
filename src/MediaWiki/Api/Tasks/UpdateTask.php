@@ -16,6 +16,11 @@ use SMW\MediaWiki\Jobs\UpdateJob;
 class UpdateTask extends Task {
 
 	/**
+	 * One request settles chains of `@annotation` queries up to this deep.
+	 */
+	private const MAX_UPDATES = 10;
+
+	/**
 	 * @since 3.1
 	 */
 	public function __construct( private readonly JobFactory $jobFactory ) {
@@ -52,9 +57,7 @@ class UpdateTask extends Task {
 		// where one query follows another to ensure that results are updated
 		// according to the value dependency of the referenced annotations that
 		// rely on a computed (#ask) value
-		if ( !isset( $parameters['ref'] ) ) {
-			$parameters['ref'] = [ $subject->getHash() ];
-		}
+		$refs = (array)( $parameters['ref'] ?? [ $subject->getHash() ] );
 
 		$isPost = $parameters['post'] ?? false;
 		$origin = [];
@@ -63,7 +66,7 @@ class UpdateTask extends Task {
 			$origin = [ 'origin' => $parameters['origin'] ];
 		}
 
-		foreach ( $parameters['ref'] as $ref ) {
+		foreach ( array_slice( $refs, 0, self::MAX_UPDATES ) as $ref ) {
 			$updateJob = $this->jobFactory->newUpdateJob(
 				$title,
 				[

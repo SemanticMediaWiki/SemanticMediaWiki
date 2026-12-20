@@ -471,7 +471,7 @@ class TaskTest extends TestCase {
 		$settings->method( 'get' )
 			->willReturnCallback( static fn ( string $key ) => match ( $key ) {
 				'smwgCacheUsage' => [],
-				'smwgPostEditUpdate' => [ 'run-jobs' => [ 'FooJob' => 1 ] ],
+				'smwgPostEditUpdate' => [ 'run-jobs' => [ 'FooJob' => 1 ], 'check-query' => true ],
 				default => null,
 			} );
 

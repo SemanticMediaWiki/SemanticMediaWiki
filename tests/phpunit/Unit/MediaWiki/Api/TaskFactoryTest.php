@@ -120,6 +120,14 @@ class TaskFactoryTest extends TestCase {
 		yield 'insert-job' => [ 'insert-job', false ];
 	}
 
+	public function testCheckQueryTaskIsNotPermittedWhileThePostEditCheckIsOff() {
+		$instance = $this->newTaskFactory();
+
+		$this->assertFalse(
+			$instance->newByType( 'check-query' )->requestedWorkIsPermitted( [ 'subject' => 'Foo#0##' ] )
+		);
+	}
+
 	public function testNewByTypeOnUnknownTypeThrowsException() {
 		$instance = $this->newTaskFactory();
 
@@ -151,7 +159,11 @@ class TaskFactoryTest extends TestCase {
 			->getMock();
 
 		$settings->method( 'get' )
-			->willReturnCallback( static fn ( string $key ) => $key === 'smwgCacheUsage' ? [] : null );
+			->willReturnCallback( static fn ( string $key ) => match ( $key ) {
+				'smwgCacheUsage' => [],
+				'smwgPostEditUpdate' => [ 'check-query' => false ],
+				default => null,
+			} );
 
 		$hookContainer = $this->getMockBuilder( HookContainer::class )
 			->disableOriginalConstructor()

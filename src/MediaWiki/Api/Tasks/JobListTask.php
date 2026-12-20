@@ -14,8 +14,8 @@ use SMW\MediaWiki\JobQueue;
 class JobListTask extends Task {
 
 	/**
-	 * $allowedJobs lists the job types the post-edit process may run, keyed by
-	 * type; a caller cannot run any type outside this set.
+	 * $allowedJobs maps each job type the post-edit process may run to the
+	 * amount it requests; a caller can run only these types, in these amounts.
 	 *
 	 * @since 3.1
 	 */
@@ -38,8 +38,9 @@ class JobListTask extends Task {
 	}
 
 	/**
-	 * Only the job types the post-edit process itself emits may be run, so a
-	 * caller cannot pop and run arbitrary queued jobs of its own choosing.
+	 * Only the jobs the post-edit process itself requests may be run, in the
+	 * amounts it requests, so a caller cannot pop and run arbitrary queued jobs
+	 * of its own choosing or size the run at will.
 	 *
 	 * @since 7.3.1
 	 */
@@ -50,7 +51,17 @@ class JobListTask extends Task {
 			return true;
 		}
 
-		return array_diff_key( $requested, $this->allowedJobs ) === [];
+		foreach ( $requested as $type => $amount ) {
+			if ( !$this->isPostEditRequest( $type, $amount ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private function isPostEditRequest( int|string $type, mixed $amount ): bool {
+		return array_key_exists( $type, $this->allowedJobs ) && $amount === $this->allowedJobs[$type];
 	}
 
 	/**

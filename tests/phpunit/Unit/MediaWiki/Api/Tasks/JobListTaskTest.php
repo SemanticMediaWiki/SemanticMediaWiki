@@ -75,6 +75,19 @@ class JobListTaskTest extends TestCase {
 		);
 	}
 
+	public function testAmountAboveTheAllowlistedAmountIsNotPermitted() {
+		$instance = new JobListTask(
+			$this->jobQueue,
+			[ 'smw.fulltextSearchTableUpdate' => 1 ]
+		);
+
+		$this->assertFalse(
+			$instance->requestedWorkIsPermitted( [
+				'jobs' => [ 'smw.fulltextSearchTableUpdate' => 2 ]
+			] )
+		);
+	}
+
 	public function testJobOutsidePostEditAllowlistIsNotPermitted() {
 		$instance = new JobListTask(
 			$this->jobQueue,
@@ -91,14 +104,15 @@ class JobListTaskTest extends TestCase {
 	public function testListContainingAJobOutsideTheAllowlistIsNotPermitted() {
 		$instance = new JobListTask(
 			$this->jobQueue,
-			[ 'smw.fulltextSearchTableUpdate' => 1 ]
+			[ 'smw.fulltextSearchTableUpdate' => 1, 'smw.parserCachePurge' => 1 ]
 		);
 
 		$this->assertFalse(
 			$instance->requestedWorkIsPermitted( [
 				'jobs' => [
 					'smw.fulltextSearchTableUpdate' => 1,
-					'smw.parserCachePurgeJob' => 1
+					'smw.update' => 1,
+					'smw.parserCachePurge' => 1
 				]
 			] )
 		);

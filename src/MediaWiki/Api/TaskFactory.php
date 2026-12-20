@@ -99,7 +99,10 @@ class TaskFactory {
 			case 'update':
 				return new UpdateTask( $this->jobFactory );
 			case 'check-query':
-				return new CheckQueryTask( $this->store );
+				return new CheckQueryTask(
+					$this->store,
+					( $this->postEditUpdate()['check-query'] ?? false ) !== false
+				);
 			case 'run-entity-examiner':
 				return $this->newEntityExaminerTask( $user );
 			case 'duplicate-lookup':
@@ -109,10 +112,9 @@ class TaskFactory {
 			case 'insert-job':
 				return new InsertJobTask( $this->jobFactory );
 			case 'run-joblist':
-				$postEditUpdate = $this->settings->get( 'smwgPostEditUpdate' );
 				return new JobListTask(
 					$this->jobQueue,
-					is_array( $postEditUpdate ) ? ( $postEditUpdate['run-jobs'] ?? [] ) : []
+					$this->postEditUpdate()['run-jobs'] ?? []
 				);
 		}
 
@@ -127,6 +129,12 @@ class TaskFactory {
 		}
 
 		throw new RuntimeException( "$type is an unknown task type!" );
+	}
+
+	private function postEditUpdate(): array {
+		$postEditUpdate = $this->settings->get( 'smwgPostEditUpdate' );
+
+		return is_array( $postEditUpdate ) ? $postEditUpdate : [];
 	}
 
 	/**
