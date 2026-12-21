@@ -25,6 +25,7 @@ use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\Property\ChangePropagationNotifier;
 use SMW\Property\SpecificationLookup;
+use SMW\Protection\SavedRevisions;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
@@ -164,44 +165,51 @@ class DataUpdaterTest extends TestCase {
 		);
 	}
 
-	public function testEditProtectionIsAuthorizedAgainstTheActingUserNotTheRevisionAuthor() {
-		// The acting user lacks the right, so the annotation-driven protection must
-		// not be applied even though the revision author (who holds it) authored
-		// the page's latest revision.
-		$this->runEditProtectionUpdate(
-			'TriageActingUser',
-			static fn ( string $name ): bool => $name === 'TriageProtectionAuthor',
-			false
-		);
+	public function testEditProtectionIsNotChangedWithoutASaveOfTheStoredRevisionInThisRequest() {
+		$this->runEditProtectionUpdate( [], [ 'RequestUser', 'ProtectionAuthor' ], false );
 	}
 
-	public function testEditProtectionIsAppliedWhenTheActingUserHoldsTheRight() {
-		// The acting user holds the right, so the annotation-driven protection is
-		// applied. Guards the negative case above against a vacuous pass and
-		// against an over-correction that stops applying protection entirely.
-		$this->runEditProtectionUpdate(
-			'TriageActingUser',
-			static fn ( string $name ): bool => $name === 'TriageActingUser',
-			true
-		);
+	public function testEditProtectionIsChangedWhenTheUserWhoSavedTheStoredRevisionHoldsTheRight() {
+		$this->runEditProtectionUpdate( [ 42 => 'SavingUser' ], [ 'SavingUser' ], true );
 	}
 
-	private function runEditProtectionUpdate( string $actingUserName, callable $holdsRight, bool $expectProtectionApplied ): void {
+	public function testEditProtectionIsNotChangedWhenTheUserWhoSavedTheStoredRevisionLacksTheRight() {
+		$this->runEditProtectionUpdate( [ 42 => 'SavingUser' ], [ 'RequestUser', 'ProtectionAuthor' ], false );
+	}
+
+	public function testEditProtectionIsNotChangedWhenAUserWithTheRightSavedAnotherRevision() {
+		$this->runEditProtectionUpdate( [ 41 => 'SavingUser', 43 => 'SavingUser' ], [ 'SavingUser' ], false );
+	}
+
+	/**
+	 * @param string[] $savesInThisRequest user names by revision ID; the stored revision is 42
+	 * @param string[] $usersWithTheRight
+	 */
+	private function runEditProtectionUpdate(
+		array $savesInThisRequest,
+		array $usersWithTheRight,
+		bool $expectProtectionApplied
+	): void {
 		$this->testEnvironment->addConfiguration( 'smwgEditProtectionRight', 'smw-pageedit' );
 
-		// The page's latest revision was authored by TriageProtectionAuthor.
-		$this->revision->method( 'getUser' )->willReturn( User::newFromName( 'TriageProtectionAuthor' ) );
+		$this->revision->method( 'getId' )->willReturn( 42 );
+		$this->revision->method( 'getUser' )->willReturn( User::newFromName( 'ProtectionAuthor' ) );
 		$this->revisionGuard->method( 'getRevision' )->willReturn( $this->revision );
 
-		// The user performing the current action (restored in tearDown). Setting it
-		// resets MediaWiki's service instances, so the service overrides below must
-		// follow this call.
-		RequestContext::getMain()->setUser( User::newFromName( $actingUserName ) );
+		// Setting the request user resets MediaWiki's service instances, so the
+		// service overrides below must follow it.
+		RequestContext::getMain()->setUser( User::newFromName( 'RequestUser' ) );
 
-		$this->testEnvironment->redefineMediaWikiService( 'PermissionManager', function () use ( $holdsRight ) {
+		$savedRevisions = new SavedRevisions();
+		foreach ( $savesInThisRequest as $revisionId => $userName ) {
+			$savedRevisions->add( $revisionId, User::newFromName( $userName ) );
+		}
+		$this->testEnvironment->redefineMediaWikiService( 'SMW.SavedRevisions', static fn () => $savedRevisions );
+
+		$this->testEnvironment->redefineMediaWikiService( 'PermissionManager', function () use ( $usersWithTheRight ) {
 			$permissionManager = $this->createMock( PermissionManager::class );
 			$permissionManager->method( 'userHasRight' )->willReturnCallback(
-				static fn ( $user, $right ): bool => $holdsRight( $user->getName() )
+				static fn ( $user, $right ): bool => in_array( $user->getName(), $usersWithTheRight, true )
 			);
 			return $permissionManager;
 		} );
@@ -217,14 +225,14 @@ class DataUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$wikiPage->method( 'getTitle' )->willReturn( Title::newFromText( 'TriageProtectedPage' ) );
+		$wikiPage->method( 'getTitle' )->willReturn( Title::newFromText( 'ProtectedPage' ) );
 		$wikiPage->expects( $expectProtectionApplied ? $this->once() : $this->never() )
 			->method( 'doUpdateRestrictions' );
 
 		$this->pageCreator->method( 'createPage' )->willReturn( $wikiPage );
 
 		$dataItemFactory = new DataItemFactory();
-		$semanticData = $this->semanticDataFactory->newEmptySemanticData( 'TriageProtectedPage' );
+		$semanticData = $this->semanticDataFactory->newEmptySemanticData( 'ProtectedPage' );
 		$semanticData->addPropertyObjectValue(
 			new Property( '_EDIP' ),
 			$dataItemFactory->newDIBoolean( true )

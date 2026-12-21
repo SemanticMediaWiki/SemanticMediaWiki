@@ -2,9 +2,8 @@
 
 namespace SMW\Protection;
 
-use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
-use MediaWiki\User\User;
+use MediaWiki\User\UserIdentity;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use SMW\DataItems\Property;
@@ -35,15 +34,14 @@ class EditProtectionUpdater implements LoggerAwareInterface {
 	private ?LoggerInterface $logger = null;
 
 	/**
+	 * $user is the user whose save may change the page's protection; with null, no one may.
+	 *
 	 * @since 2.5
 	 */
 	public function __construct(
 		private readonly WikiPage $wikiPage,
-		private ?User $user = null,
+		private readonly ?UserIdentity $user,
 	) {
-		if ( $this->user === null ) {
-			$this->user = RequestContext::getMain()->getUser();
-		}
 	}
 
 	/**
@@ -152,7 +150,7 @@ class EditProtectionUpdater implements LoggerAwareInterface {
 		// able to add `[[Is edit protected::true]]` could impose indefinite
 		// protection at a right they do not hold.
 		if ( !$this->userMayChangeProtection() ) {
-			$this->log( __METHOD__ . ' skipped, author lacks the required right' );
+			$this->log( __METHOD__ . ' skipped, not saved in this request by a user with the required right' );
 			return;
 		}
 

@@ -53,6 +53,7 @@ use SMW\Property\AnnotatorFactory;
 use SMW\Property\SpecificationLookup;
 use SMW\PropertyLabelFinder;
 use SMW\Protection\ProtectionValidator;
+use SMW\Protection\SavedRevisions;
 use SMW\Query\Cache\ResultCache;
 use SMW\Query\Processor\ParamListProcessor;
 use SMW\Query\Processor\QueryCreator;
@@ -864,6 +865,10 @@ return [
 		);
 
 		return $hierarchyLookup;
+	},
+
+	'SMW.SavedRevisions' => static function ( MediaWikiServices $services ): SavedRevisions {
+		return new SavedRevisions();
 	},
 
 	'SMW.EventDispatcher' => static function ( MediaWikiServices $services ): EventDispatcher {

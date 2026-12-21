@@ -55,6 +55,7 @@
 		"ArticleProtectComplete": "SemanticMediaWiki.ArticleProtectComplete",
 		"ArticleViewHeader": "SemanticMediaWiki.ArticleViewHeader",
 		"RevisionFromEditComplete": "SemanticMediaWiki.RevisionFromEditComplete",
+		"PageSaveComplete": "SemanticMediaWiki.PageSaveComplete",
 		"LinksUpdateComplete": "SemanticMediaWiki.LinksUpdateComplete",
 		"ContentAlterParserOutput": "SemanticMediaWiki.ContentAlterParserOutput",
 		"GetDoubleUnderscoreIDs": "SemanticMediaWiki.GetDoubleUnderscoreIDs",
@@ -261,6 +262,12 @@
 				"SMW.EventDispatcher",
 				"SMW.MwCollaboratorFactory",
 				"UserFactory"
+			]
+		},
+		"SemanticMediaWiki.PageSaveComplete": {
+			"class": "SMW\\MediaWiki\\Hooks\\PageSaveComplete",
+			"services": [
+				"SMW.SavedRevisions"
 			]
 		},
 		"SemanticMediaWiki.LinksUpdateComplete": {

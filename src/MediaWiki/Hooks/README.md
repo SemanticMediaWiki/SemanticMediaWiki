@@ -12,6 +12,9 @@ InternalParseBeforeLinks is used to process and expand text content, and in case
 #### LinksUpdateComplete
 LinksUpdateComplete is called at the end of LinksUpdate and is being used to initiate a store update for data that were held by the ParserOutput object.
 
+#### PageSaveComplete
+PageSaveComplete is called after a page is saved, null edits included, and records who saved the revision, so that only the store update of that save may change the page's protection from an `Is edit protected` annotation.
+
 #### RevisionFromEditComplete
 RevisionFromEditComplete called when a new revision was inserted due to an edit and used to update the ParserOuput with the latests special property annotation.
 

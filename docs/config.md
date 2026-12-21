@@ -453,11 +453,11 @@ Deprecated in 7.x, removed in 8.0:
 
 ## $smwgEditProtectionRight
 
-User right required to edit pages protected via `Is edit protected`; `false`
-disables the feature. Once a page is annotated with
-`[[Is edit protected::true]]`, only users with the named right can edit or
-revoke the restriction. The dedicated right `smw-pageedit` is available to
-keep this distinct from standard MediaWiki edit protections.
+User right required to edit pages protected via `Is edit protected`; `false` disables the feature. Once a page is
+annotated with `[[Is edit protected::true]]`, only users with the named right can edit or revoke the restriction. The
+annotation changes a page's protection when a user with the named right or `protect` saves the page; an annotation
+from a template applies to each page that uses it when that page is saved, null edits included. The dedicated right
+`smw-pageedit` is available to keep this distinct from standard MediaWiki edit protections.
 
 **Since:** 2.5
 **Default:** `false`

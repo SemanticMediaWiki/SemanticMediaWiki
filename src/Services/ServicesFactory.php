@@ -12,6 +12,7 @@ use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
+use MediaWiki\User\UserIdentity;
 use RuntimeException;
 use SMW\CacheFactory;
 use SMW\Connection\ConnectionManager;
@@ -1047,7 +1048,7 @@ class ServicesFactory {
 	/**
 	 * @since 7.0.0
 	 */
-	public function newEditProtectionUpdater( WikiPage $wikiPage, ?User $user = null ): EditProtectionUpdater {
+	public function newEditProtectionUpdater( WikiPage $wikiPage, ?UserIdentity $user ): EditProtectionUpdater {
 		if ( array_key_exists( 'EditProtectionUpdater', $this->testOverrides ) ) {
 			return $this->testOverrides['EditProtectionUpdater'];
 		}
