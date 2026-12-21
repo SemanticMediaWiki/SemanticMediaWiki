@@ -8,13 +8,13 @@ use MediaWiki\Deferred\DeferrableUpdate;
 use MediaWiki\Deferred\DeferredUpdates;
 use Psr\Log\LoggerAwareTrait;
 use Throwable;
-use Wikimedia\Assert\Assert;
 
 /**
  * @see MWCallableUpdate
  *
  * @license GPL-2.0-or-later
  * @since 2.4
+ * @deprecated since 7.5.0, use MediaWiki's DeferredUpdates::addCallableUpdate()
  */
 class CallableUpdate implements DeferrableUpdate {
 
@@ -29,11 +29,7 @@ class CallableUpdate implements DeferrableUpdate {
 
 	protected bool $isCommandLineMode = false;
 
-	private bool $isPending = false;
-
 	private string|array $origin = '';
-
-	private static array $pendingUpdates = [];
 
 	private bool $catchExceptionAndRethrow = false;
 
@@ -88,15 +84,10 @@ class CallableUpdate implements DeferrableUpdate {
 	}
 
 	/**
-	 * @note If wgCommandLineMode = true (e.g. MW is in CLI mode) then
-	 * DeferredUpdates::addUpdate pushes updates directly into execution mode
-	 * which may not be desirable for all update processes therefore hold on to it
-	 * by using an internal waitableUpdate list and release them at convenience.
-	 *
 	 * @since 2.4
+	 * @deprecated since 7.5.0, does nothing: pushUpdate() no longer holds an update back
 	 */
 	public function markAsPending( bool $isPending = false ): void {
-		$this->isPending = $isPending;
 	}
 
 	/**
@@ -120,24 +111,17 @@ class CallableUpdate implements DeferrableUpdate {
 	}
 
 	/**
-	 * Release all pending updates into MediaWiki's DeferredUpdates stack.
 	 * @since 2.4
+	 * @deprecated since 7.5.0, does nothing, see markAsPending()
 	 */
 	public static function releasePendingUpdates(): void {
-		foreach ( self::$pendingUpdates as $update ) {
-			DeferredUpdates::addUpdate( $update );
-		}
-
-		self::$pendingUpdates = [];
 	}
 
 	/**
-	 * Clear all pending updates without executing them. Useful for tests.
 	 * @since 4.2
+	 * @deprecated since 7.5.0, does nothing, see markAsPending()
 	 */
 	public static function clearPendingUpdates(): void {
-		Assert::precondition( defined( 'MW_PHPUNIT_TEST' ), 'This method should only be called in tests' );
-		self::$pendingUpdates = [];
 	}
 
 	/**
@@ -166,20 +150,6 @@ class CallableUpdate implements DeferrableUpdate {
 	 * @since 2.5
 	 */
 	public function pushUpdate(): void {
-		if ( $this->isPending && $this->isDeferrableUpdate ) {
-			$this->logger->info(
-				'DeferrableUpdate Push: {origin} (as pending DeferredCallableUpdate)',
-				[
-					'method' => __METHOD__,
-					'role' => 'developer',
-					'origin' => $this->getOrigin(),
-				]
-			);
-
-			self::$pendingUpdates[] = $this;
-			return;
-		}
-
 		if ( !$this->isCommandLineMode && $this->isDeferrableUpdate ) {
 			$this->registerUpdate( $this );
 			return;

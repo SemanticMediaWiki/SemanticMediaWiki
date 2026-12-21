@@ -2,6 +2,8 @@
 
 namespace SMW\MediaWiki\Jobs;
 
+use MediaWiki\Deferred\AutoCommitUpdate;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use SMW\MediaWiki\Job;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -39,13 +41,13 @@ class PropertyStatisticsRebuildJob extends Job {
 			return true;
 		}
 
-		$deferredCallableUpdate = ApplicationFactory::getInstance()->newDeferredTransactionalCallableUpdate(
+		// Run within the job, so that a failed rebuild fails the job and the queue retries it
+		$update = new AutoCommitUpdate(
+			MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase(),
+			__METHOD__,
 			[ $this, 'rebuild' ]
 		);
-
-		$deferredCallableUpdate->setOrigin( __METHOD__ );
-		$deferredCallableUpdate->runAsAutoCommit();
-		$deferredCallableUpdate->pushUpdate();
+		$update->doUpdate();
 
 		return true;
 	}

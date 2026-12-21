@@ -4,6 +4,9 @@ namespace SMW\Tests\Unit\Updater;
 
 use MediaWiki\Content\Content;
 use MediaWiki\Context\RequestContext;
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\Deferred\DeferredUpdatesScopeMediaWikiStack;
+use MediaWiki\Deferred\DeferredUpdatesScopeStack;
 use MediaWiki\Permissions\PermissionManager;
 use MediaWiki\Permissions\RestrictionStore;
 use MediaWiki\Revision\RevisionRecord;
@@ -39,7 +42,6 @@ use SMW\Tests\TestEnvironment;
 class DataUpdaterTest extends TestCase {
 
 	private $testEnvironment;
-	private $transactionalCallableUpdate;
 	private $semanticDataFactory;
 	private $spyLogger;
 	private $store;
@@ -117,6 +119,7 @@ class DataUpdaterTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		DeferredUpdates::setScopeStack( new DeferredUpdatesScopeMediaWikiStack() );
 		RequestContext::getMain()->setUser( $this->restoreUser );
 		$this->testEnvironment->tearDown();
 		parent::tearDown();
@@ -239,33 +242,48 @@ class DataUpdaterTest extends TestCase {
 		$instance->doUpdate();
 	}
 
-	public function testDeferredUpdate() {
-		$this->revisionGuard->expects( $this->any() )
-			->method( 'getRevision' )
-			->willReturn( $this->revision );
+	public function testDeferredUpdateStoresTheDataWhenDeferredUpdatesRun() {
+		$updates = 0;
+		$instance = $this->newDeferrableDataUpdaterCounting( $updates );
 
-		$semanticData = $this->semanticDataFactory->newEmptySemanticData( __METHOD__ );
+		$instance->doUpdate();
+		$updatesBeforeDeferredUpdatesRun = $updates;
+		DeferredUpdates::doUpdates();
+
+		$this->assertSame( [ 0, 1 ], [ $updatesBeforeDeferredUpdatesRun, $updates ] );
+	}
+
+	public function testUpdateOnTheCommandLineIsNotDeferred(): void {
+		$updates = 0;
+		$instance = $this->newDeferrableDataUpdaterCounting( $updates );
+		$instance->isCommandLineMode( true );
+
+		$instance->doUpdate();
+
+		$this->assertSame( 1, $updates );
+	}
+
+	/**
+	 * Its deferred updates run without transaction rounds, and never at once.
+	 */
+	private function newDeferrableDataUpdaterCounting( int &$updates ): DataUpdater {
+		$this->revisionGuard->method( 'getRevision' )->willReturn( $this->revision );
+		$this->store->method( 'updateData' )->willReturnCallback( static function () use ( &$updates ): void {
+			$updates++;
+		} );
+		DeferredUpdates::setScopeStack( new DeferredUpdatesScopeStack() );
 
 		$instance = new DataUpdater(
 			$this->store,
-			$semanticData,
+			$this->semanticDataFactory->newEmptySemanticData( __METHOD__ ),
 			$this->changePropagationNotifier,
 			$this->pageCreator,
 			$this->eventDispatcher
 		);
-
-		$instance->setRevisionGuard(
-			$this->revisionGuard
-		);
-
-		$instance->setLogger( $this->spyLogger );
+		$instance->setRevisionGuard( $this->revisionGuard );
 		$instance->isDeferrableUpdate( true );
-		$instance->doUpdate();
 
-		$this->assertStringContainsString(
-			'DeferrableUpdate',
-			$this->spyLogger->getMessagesAsString()
-		);
+		return $instance;
 	}
 
 	/**

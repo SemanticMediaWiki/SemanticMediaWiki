@@ -2,6 +2,7 @@
 
 namespace SMW\SQLStore;
 
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use RuntimeException;
@@ -332,10 +333,7 @@ class SQLStore extends Store {
 			return;
 		}
 
-		$deferredCallableUpdate = $this->factory->newDeferredCallableCachedListLookupUpdate();
-		$deferredCallableUpdate->setOrigin( __METHOD__ );
-		$deferredCallableUpdate->waitOnTransactionIdle();
-		$deferredCallableUpdate->pushUpdate();
+		DeferredUpdates::addCallableUpdate( [ $this, 'deleteListLookupCaches' ] );
 	}
 
 ///// Query answering /////

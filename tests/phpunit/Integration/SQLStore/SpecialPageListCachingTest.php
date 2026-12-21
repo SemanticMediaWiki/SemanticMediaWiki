@@ -3,6 +3,8 @@
 namespace SMW\Tests\Integration\SQLStore;
 
 use Closure;
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MediaWikiServices;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
@@ -69,6 +71,23 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 		$this->getStore()->updateData( new SemanticData( new WikiPage( 'Edited_property', SMW_NS_PROPERTY ) ) );
 
 		$this->assertFalse( $this->fetchFirstPage( $getListLookup )->isFromCache() );
+	}
+
+	public function testCachedListIsKeptUntilTheEditOfAPropertyPageIsCommitted(): void {
+		$this->setCacheUsage( 'special.properties', 3600 );
+		$this->fetchFirstPage( self::propertyListLookup() );
+		$dbw = MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase();
+
+		$dbw->begin( __METHOD__ );
+		$this->getStore()->updateData( new SemanticData( new WikiPage( 'Edited_property', SMW_NS_PROPERTY ) ) );
+		$isCachedBeforeTheCommit = $this->fetchFirstPage( self::propertyListLookup() )->isFromCache();
+		$dbw->commit( __METHOD__ );
+		DeferredUpdates::doUpdates();
+
+		$this->assertSame(
+			[ true, false ],
+			[ $isCachedBeforeTheCommit, $this->fetchFirstPage( self::propertyListLookup() )->isFromCache() ]
+		);
 	}
 
 	public function testListIsFetchedAgainWhenItsCacheIsOff() {

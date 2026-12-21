@@ -145,7 +145,7 @@ class UpdateJob extends Job {
 
 		$pageUpdater = $this->pageUpdaterFactory->newPageUpdater();
 		$pageUpdater->addPage( $title );
-		$pageUpdater->waitOnTransactionIdle();
+		$pageUpdater->markAsPending();
 		$pageUpdater->doPurgeParserCache();
 
 		return true;

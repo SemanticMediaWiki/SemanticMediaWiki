@@ -58,11 +58,6 @@ class PageMoveCompleteIntegrationTest extends SMWIntegrationTestCase {
 
 		$this->pageCreator = $utilityFactory->newPageCreator();
 
-		$this->testEnvironment->addConfiguration(
-			'smwgEnabledDeferredUpdate',
-			false
-		);
-
 		$this->revisionGuard = $this->applicationFactory->singleton( 'RevisionGuard' );
 	}
 

@@ -85,6 +85,10 @@ class FileAttachmentTest extends TestCase {
 			->method( 'getSemanticData' )
 			->willReturn( $semanticData );
 
+		$this->store->expects( $this->once() )
+			->method( 'updateData' )
+			->with( $semanticData );
+
 		$this->client->expects( $this->once() )
 			->method( 'exists' )
 			->willReturn( true );

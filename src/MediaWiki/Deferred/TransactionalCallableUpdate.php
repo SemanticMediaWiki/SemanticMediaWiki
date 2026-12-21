@@ -13,6 +13,7 @@ use SMW\Site;
  *
  * @license GPL-2.0-or-later
  * @since 3.0
+ * @deprecated since 7.5.0, use MediaWiki's DeferredUpdates::addCallableUpdate() or AutoCommitUpdate
  *
  * @author mwjames
  */

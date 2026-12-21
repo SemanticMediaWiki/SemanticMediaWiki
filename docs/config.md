@@ -555,12 +555,10 @@ override) the defaults in `smwgElasticsearchConfig`.
 
 ## $smwgEnabledDeferredUpdate
 
-When `true`, defers store updates via MediaWiki's `DeferredUpdates`
-mechanism, improving page responsiveness for purge and move actions
-significantly. Introduced to align with MediaWiki 1.26+ behaviour where
-many update operations already use `DeferredUpdates`.
+Has no effect on Semantic MediaWiki's own updates.
 
 **Since:** 2.4
+**Deprecated since:** 7.5.0; will be removed in 8.0.0.
 **Default:** `true`
 
 ## $smwgEnabledEditPageHelp

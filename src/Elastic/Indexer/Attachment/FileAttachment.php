@@ -12,7 +12,6 @@ use SMW\Elastic\Connection\Client as ElasticClient;
 use SMW\Elastic\Indexer\Bulk;
 use SMW\Elastic\Indexer\Indexer;
 use SMW\Elastic\QueryEngine\FieldMapper;
-use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Store;
 
 /**
@@ -132,19 +131,13 @@ class FileAttachment {
 			$attachmentAnnotator->getContainer()
 		);
 
-		$callableUpdate = ApplicationFactory::getInstance()->newDeferredTransactionalCallableUpdate( function () use( $semanticData, $attachmentAnnotator ): void {
-			// Update the SQLStore with the annotated information which will NOT
-			// trigger another ES index update BUT ...
-			$this->store->updateData( $semanticData );
+		// Update the SQLStore with the annotated information which will NOT
+		// trigger another ES index update BUT ...
+		$this->store->updateData( $semanticData );
 
-			// ... we need to replicate the container data (subobject) in order to
-			// make them usable via query engine therefore ...
-			$this->indexAttachmentInfo( $attachmentAnnotator );
-		} );
-
-		$callableUpdate->setOrigin( __METHOD__ );
-		$callableUpdate->waitOnTransactionIdle();
-		$callableUpdate->pushUpdate();
+		// ... we need to replicate the container data (subobject) in order to
+		// make them usable via query engine therefore ...
+		$this->indexAttachmentInfo( $attachmentAnnotator );
 
 		$context['procTime'] = microtime( true ) + $time;
 

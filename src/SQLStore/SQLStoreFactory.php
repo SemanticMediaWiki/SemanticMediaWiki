@@ -320,6 +320,7 @@ class SQLStoreFactory {
 
 	/**
 	 * @since 2.4
+	 * @deprecated since 7.5.0, run deleteListLookupCaches() in a MediaWiki deferred update
 	 *
 	 * @return TransactionalCallableUpdate
 	 */
