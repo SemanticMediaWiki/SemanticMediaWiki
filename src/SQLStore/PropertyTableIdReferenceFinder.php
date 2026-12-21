@@ -146,8 +146,6 @@ class PropertyTableIdReferenceFinder {
 	 * @return DataItem|false
 	 */
 	public function findAtLeastOneActiveReferenceById( $id, $secondary_ref = true ): DataItem|false {
-		$reference = false;
-
 		foreach ( $this->store->getPropertyTables() as $proptable ) {
 
 			$reference = $this->findReferenceByPropertyTable( $proptable, $id );
@@ -171,19 +169,17 @@ class PropertyTableIdReferenceFinder {
 			}
 		}
 
-		if ( $secondary_ref && is_object( $reference ) && !isset( $reference->s_id ) ) {
-			$reference = $this->findQueryLinksTableReferenceById( $id );
-		}
-
-		if ( is_object( $reference ) && isset( $reference->s_id ) ) {
-			$reference = $this->store->getObjectIds()->getDataItemById( $reference->s_id );
-		}
-
-		if ( $reference === false || $reference === null ) {
+		if ( !$secondary_ref ) {
 			return false;
 		}
 
-		return $reference;
+		$row = $this->findQueryLinksTableReferenceById( $id );
+
+		if ( $row === false ) {
+			return false;
+		}
+
+		return $this->store->getObjectIds()->getDataItemById( $row->s_id ) ?? false;
 	}
 
 	private function findReferenceByPropertyTable( $proptable, $id ) {
