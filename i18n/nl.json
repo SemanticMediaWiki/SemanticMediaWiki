@@ -659,6 +659,8 @@
 	"smw-admin-maintenance-script-section-intro": "Voor de volgende onderhoudsscripts zijn een beheerder en toegang tot de opdrachtregel vereist om de genoemde scripts uit te kunnen voeren.",
 	"smw-admin-maintenance-script-description-disposeoutdatedentities": "Ruimt verouderde entiteiten en zoekopdrachtkoppelingen op.",
 	"smw-admin-maintenance-script-description-dumprdf": "Exporteert bestaande ''triples'' in RDF.",
+	"smw-admin-maintenance-script-description-keepportugueseuritypes": "Herschrijft eigenschapsdeclaraties op Portugese wiki’s waarop de gegevenstypenamen “URI” en “Anotação de URI” worden gebruikt, waarvan de betekenis is veranderd, zodat de eigenschappen hun type behouden.",
+	"smw-keepportugueseuritypes-edit-summary": "Behoud het gegevenstype van deze eigenschap: de Portugese gegevenstypenamen “URI” en “Anotação de URI” zijn van betekenis veranderd",
 	"smw-admin-maintenance-script-description-optimizestore": "Optimaliseert de tabellen van het achterliggende opslagsysteem.",
 	"smw-admin-maintenance-script-description-populatehashfield": "Vult het veld <code>smw_hash</code> in voor rijen waarin de waarde ontbreekt.",
 	"smw-admin-maintenance-script-description-purgeentitycache": "Wist cache-vermeldingen voor bekende entiteiten en de bijbehorende gegevens.",

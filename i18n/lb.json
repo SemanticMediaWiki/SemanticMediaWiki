@@ -79,6 +79,7 @@
 	"smw-validator-type-float": "Zuel",
 	"smw-validator-type-boolean": "Jo/Neen",
 	"smw-validator-type-string-list": "Lëscht vun den Texter",
+	"smw-validator-type-integer-list": "Lëscht vu ganzen Zuelen",
 	"smw-validator-type-float-list": "Lëscht vun Zuelen",
 	"smw-validator-type-boolean-list": "Jo/Neen Lëscht",
 	"smw-paramdesc-searchlabel": "Den Text fir mam Siche virunzefueren",
