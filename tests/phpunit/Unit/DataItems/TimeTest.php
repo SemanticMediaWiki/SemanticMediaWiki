@@ -101,6 +101,23 @@ class TimeTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider yearAfter9999Provider
+	 */
+	public function testDateTimeWithYearAfter9999( int $year, string $expected ) {
+		$instance = new Time( Time::CM_GREGORIAN, $year, 2, 3, 4, 5, 6 );
+
+		$this->assertSame(
+			$expected,
+			$instance->asDateTime()->format( 'Y-m-d H:i:s' )
+		);
+	}
+
+	public static function yearAfter9999Provider(): iterable {
+		yield 'year the PHP date parser rejects' => [ 12000, '12000-02-03 04:05:06' ];
+		yield 'year the PHP date parser reads as another year' => [ 50000, '50000-02-03 04:05:06' ];
+	}
+
 	public function testDeserializationOnIncompleteFormat() {
 		$instance = new Time(
 			1, 2013, 0, 2, 0
