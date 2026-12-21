@@ -2,7 +2,6 @@
 
 namespace SMW\DataValues\ValueFormatters;
 
-use Exception;
 use MediaWiki\Html\Html;
 use RuntimeException;
 use SMW\DataItems\Time;
@@ -396,32 +395,23 @@ class TimeValueFormatter extends DataValueFormatter {
 			$language
 		);
 
-		// Avoid an exception on "DateTime::__construct(): Failed to parse time
-		// string (2147483647-01-01 00:00:0.0000000) at position 17 (0): Double
-		// time specification" for an annotation like [[Date::Jan 10000000000]]
-		try {
-			$timeText = $intlTimeFormatter->getLocalizedFormat( $formatFlag );
+		$timeText = $intlTimeFormatter->getLocalizedFormat( $formatFlag );
 
-			if ( $deferLocalTime ) {
-				Outputs::requireResource( 'ext.smw.localtime' );
-				$timeText = Html::rawElement(
-					'time',
-					[
-						'datetime' => $this->getISO8601Date() . 'Z',
-						'class' => 'smw-localtime',
-					],
-					$timeText
-				);
-			}
-
-			$localizedFormat = $timeText .
-				$this->hintTimeCorrection( $intlTimeFormatter->hasLocalTimeCorrection() ) .
-				$this->hintCalendarModel( $dataItem );
-		} catch ( Exception ) {
-			$localizedFormat = $this->getISO8601Date();
+		if ( $deferLocalTime ) {
+			Outputs::requireResource( 'ext.smw.localtime' );
+			$timeText = Html::rawElement(
+				'time',
+				[
+					'datetime' => $this->getISO8601Date() . 'Z',
+					'class' => 'smw-localtime',
+				],
+				$timeText
+			);
 		}
 
-		return $localizedFormat;
+		return $timeText .
+			$this->hintTimeCorrection( $intlTimeFormatter->hasLocalTimeCorrection() ) .
+			$this->hintCalendarModel( $dataItem );
 	}
 
 	/**

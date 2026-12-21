@@ -299,26 +299,16 @@ class Time extends DataItem implements CalendarModel {
 	 * @since 2.4
 	 */
 	public function asDateTime(): ExtendedDateTime {
-		$year = str_pad( (string)$this->m_year, 4, '0', STR_PAD_LEFT );
+		$seconds = (int)$this->m_seconds;
+		$microseconds = (int)round( ( $this->m_seconds - $seconds ) * 1000000 );
 
-		// Avoid "Failed to parse time string (-900-02-02 00:00:00) at
-		// position 7 (-): Double timezone specification"
-		if ( $this->m_year < 0 ) {
-			$year = '-' . str_pad( (string)( $this->m_year * -1 ), 4, '0', STR_PAD_LEFT );
-		}
+		// Set the parts instead of parsing a date string: PHP's date parser
+		// reads at most four year digits, so it fails on or misreads later years
+		$dateTime = new ExtendedDateTime();
+		$dateTime->setDate( $this->m_year, $this->m_month, $this->m_day );
+		$dateTime->setTime( $this->m_hours, $this->m_minutes, $seconds, $microseconds );
 
-		// Avoid "Failed to parse time string (1300-11-02 12:03:25.888499949) at
-		// at position 11 (1): The timezone could not ..."
-		$seconds = number_format( (float)$this->m_seconds, 7, '.', '' );
-
-		$time = $year . '-' .
-			str_pad( (string)$this->m_month, 2, '0', STR_PAD_LEFT ) . '-' .
-			str_pad( (string)$this->m_day, 2, '0', STR_PAD_LEFT ) . ' ' .
-			str_pad( (string)$this->m_hours, 2, '0', STR_PAD_LEFT ) . ':' .
-			str_pad( (string)$this->m_minutes, 2, '0', STR_PAD_LEFT ) . ':' .
-			$seconds;
-
-		return new ExtendedDateTime( $time );
+		return $dateTime;
 	}
 
 	/**
