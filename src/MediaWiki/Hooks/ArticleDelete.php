@@ -2,10 +2,14 @@
 
 namespace SMW\MediaWiki\Hooks;
 
+use ManualLogEntry;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
-use MediaWiki\Page\Hook\ArticleDeleteHook;
+use MediaWiki\Page\Hook\PageDeleteCompleteHook;
 use MediaWiki\Page\PageIdentityValue;
+use MediaWiki\Page\ProperPageIdentity;
+use MediaWiki\Permissions\Authority;
+use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
@@ -21,14 +25,14 @@ use SMW\Store;
 use WikiPage;
 
 /**
- * @see https://www.mediawiki.org/wiki/Manual:Hooks/ArticleDelete
+ * @see https://www.mediawiki.org/wiki/Manual:Hooks/PageDeleteComplete
  *
  * @license GPL-2.0-or-later
  * @since 2.0
  *
  * @author mwjames
  */
-class ArticleDelete implements ArticleDeleteHook {
+class ArticleDelete implements PageDeleteCompleteHook {
 
 	private string $origin = 'ArticleDelete';
 
@@ -54,7 +58,23 @@ class ArticleDelete implements ArticleDeleteHook {
 	}
 
 	/**
+	 * @since 7.6.0
+	 */
+	public function onPageDeleteComplete(
+		ProperPageIdentity $page,
+		Authority $deleter,
+		string $reason,
+		int $pageID,
+		RevisionRecord $deletedRev,
+		ManualLogEntry $logEntry,
+		int $archivedRevisionCount
+	) {
+		$this->scheduleDeleteFor( Title::newFromPageIdentity( $page ) );
+	}
+
+	/**
 	 * @since 7.0.0
+	 * @deprecated since 7.6.0, SMW handles PageDeleteComplete instead
 	 */
 	public function onArticleDelete( WikiPage $wikiPage, User $user, &$reason, &$error, Status &$status, $suppress ) {
 		$this->scheduleDeleteFor( $wikiPage->getTitle() );
@@ -73,12 +93,12 @@ class ArticleDelete implements ArticleDeleteHook {
 			return;
 		}
 
-		$deletedPageId = $this->findPageId( $title );
+		$scheduledPageId = $this->findPageId( $title );
 
 		// Given the connection, MediaWiki drops the update when the page deletion is rolled back
 		DeferredUpdates::addCallableUpdate(
-			function () use ( $title, $deletedPageId ): void {
-				if ( !$this->anotherPageReplacesTheData( $title, $deletedPageId ) ) {
+			function () use ( $title, $scheduledPageId ): void {
+				if ( !$this->anotherPageReplacesTheData( $title, $scheduledPageId ) ) {
 					$this->doDelete( $title );
 				}
 			},
@@ -87,11 +107,11 @@ class ArticleDelete implements ArticleDeleteHook {
 		);
 	}
 
-	private function anotherPageReplacesTheData( Title $title, int $deletedPageId ): bool {
+	private function anotherPageReplacesTheData( Title $title, int $scheduledPageId ): bool {
 		$pageId = $this->findPageId( $title );
 
-		// MediaWiki deletes a page with many revisions in a job, so the deleted page can still be there
-		if ( $pageId === 0 || $pageId === $deletedPageId ) {
+		// A page that already held the title loses its data too, like a user page UserMerge leaves before DeleteAccount
+		if ( $pageId === 0 || $pageId === $scheduledPageId ) {
 			return false;
 		}
 
