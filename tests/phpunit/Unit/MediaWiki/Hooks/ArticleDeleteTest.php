@@ -9,6 +9,7 @@ use SMW\EventDispatcher\EventDispatcher;
 use SMW\MediaWiki\Hooks\ArticleDelete;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\Jobs\UpdateDispatcherJob;
+use SMW\MediaWiki\RevisionGuard;
 use SMW\SerializerFactory;
 use SMW\Serializers\SemanticDataSerializer;
 use SMW\SQLStore\EntityStore\EntityIdManager;
@@ -67,7 +68,13 @@ class ArticleDeleteTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
-		$instance = new ArticleDelete( $store, $this->jobFactory, $this->eventDispatcher, $this->serializerFactory );
+		$instance = new ArticleDelete(
+			$store,
+			$this->jobFactory,
+			$this->eventDispatcher,
+			$this->serializerFactory,
+			$this->createMock( RevisionGuard::class )
+		);
 
 		$this->assertInstanceOf(
 			ArticleDelete::class,
@@ -115,7 +122,8 @@ class ArticleDeleteTest extends TestCase {
 			$store,
 			$this->jobFactory,
 			$this->eventDispatcher,
-			$this->serializerFactory
+			$this->serializerFactory,
+			$this->createMock( RevisionGuard::class )
 		);
 
 		$instance->doDelete( $subject->getTitle() );

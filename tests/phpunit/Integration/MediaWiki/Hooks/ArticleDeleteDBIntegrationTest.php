@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
@@ -10,6 +11,7 @@ use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Hooks\ArticleDelete;
 use SMW\Services\ServicesFactory;
 use SMW\Tests\SMWIntegrationTestCase;
+use Wikimedia\Rdbms\IDBAccessObject;
 use Wikimedia\ScopedCallback;
 
 /**
@@ -31,6 +33,120 @@ class ArticleDeleteDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->movePage( 'Moved away', 'Moved back' );
 
 		$this->assertSame( 'Kept', $this->storedValueOf( 'Moved_back', 'Moved_back_value' ) );
+	}
+
+	public function testPageMovedOverAnotherInAWebRequestKeepsItsData(): void {
+		$this->editPage( 'Moved page', '[[Moved page value::Kept]]' );
+		$this->editPage( 'Overwritten page', '[[Moved page value::Overwritten]]' );
+
+		$this->runAsWebRequest( function (): void {
+			$this->deletePage( Title::newFromText( 'Overwritten page' )->toPageIdentity() );
+			$this->movePage( 'Moved page', 'Overwritten page', false );
+		} );
+
+		$this->assertSame( 'Kept', $this->storedValueOf( 'Overwritten_page', 'Moved_page_value' ) );
+	}
+
+	public function testPageMovedOverAnotherInAWebRequestLosesTheDataOfTheOther(): void {
+		$this->editPage( 'Moved without the value', 'No annotation' );
+		$this->editPage( 'Overwritten with the value', '[[Overwritten value::Gone]]' );
+
+		$this->runAsWebRequest( function (): void {
+			$this->deletePage( Title::newFromText( 'Overwritten with the value' )->toPageIdentity() );
+			$this->movePage( 'Moved without the value', 'Overwritten with the value', false );
+		} );
+
+		$this->assertNull( $this->storedValueOf( 'Overwritten_with_the_value', 'Overwritten_value' ) );
+	}
+
+	/**
+	 * Approval extensions look approvals up by page ID.
+	 */
+	public function testPageReplacedByOneWithoutAnApprovedRevisionLosesItsData(): void {
+		$this->editPage( 'Moved unapproved', '[[Unapproved value::Unapproved]]' );
+		$this->editPage( 'Overwritten by unapproved', '[[Unapproved value::Gone]]' );
+		$unapprovedPageId = Title::newFromText( 'Moved unapproved' )->getArticleID();
+		$this->setTemporaryHook(
+			'SMW::RevisionGuard::IsApprovedRevision',
+			static fn ( Title $title ) => $title->getArticleID() !== $unapprovedPageId
+		);
+
+		$this->runAsWebRequest( function (): void {
+			$this->deletePage( Title::newFromText( 'Overwritten by unapproved' )->toPageIdentity() );
+			$this->movePage( 'Moved unapproved', 'Overwritten by unapproved', false );
+		} );
+
+		$this->assertNull( $this->storedValueOf( 'Overwritten_by_unapproved', 'Unapproved_value' ) );
+	}
+
+	public function testPageMovedOverItsRedirectInAWebRequestKeepsItsData(): void {
+		$this->editPage( 'Moved back on the web', '[[Moved back value::Kept]]' );
+		$this->movePage( 'Moved back on the web', 'Moved away on the web' );
+
+		$this->runAsWebRequest( function (): void {
+			$this->movePage( 'Moved away on the web', 'Moved back on the web' );
+		} );
+
+		$this->assertSame( 'Kept', $this->storedValueOf( 'Moved_back_on_the_web', 'Moved_back_value' ) );
+	}
+
+	public function testPageRecreatedInTheWebRequestThatDeletedItStoresItsData(): void {
+		$this->editPage( 'Recreated on the web', '[[Recreated value::Old]]' );
+
+		$this->runAsWebRequest( function (): void {
+			$this->deletePage( Title::newFromText( 'Recreated on the web' )->toPageIdentity() );
+			$this->editPage( 'Recreated on the web', '[[Recreated value::New]]' );
+		} );
+
+		$this->assertSame( 'New', $this->storedValueOf( 'Recreated_on_the_web', 'Recreated_value' ) );
+	}
+
+	public function testPageRecreatedInTheJobThatDeletedItStoresItsData(): void {
+		$this->editPage( 'Recreated in a job', '[[Recreated value::Old]]' );
+
+		$this->deletePage( Title::newFromText( 'Recreated in a job' )->toPageIdentity() );
+		$this->editPage( 'Recreated in a job', '[[Recreated value::New]]' );
+
+		$this->assertSame( 'New', $this->storedValueOf( 'Recreated_in_a_job', 'Recreated_value' ) );
+	}
+
+	public function testPageDeletedAgainInTheSameJobLeavesNoEntity(): void {
+		$this->editPage( 'Deleted again', '[[Deleted again value::Old]]' );
+		$this->deletePage( Title::newFromText( 'Deleted again' )->toPageIdentity() );
+		$this->editPage( 'Deleted again', '[[Deleted again value::New]]' );
+
+		$this->deletePage( Title::newFromText( 'Deleted again' )->toPageIdentity() );
+
+		$this->assertFalse( $this->getStore()->getObjectIds()->exists( new WikiPage( 'Deleted_again', NS_MAIN ) ) );
+	}
+
+	public function testSecondCleanupOfADeletedPageLeavesNoEntity(): void {
+		$this->editPage( 'Cleaned up twice', '[[Cleaned up twice value::Gone]]' );
+		$this->deletePage( Title::newFromText( 'Cleaned up twice' )->toPageIdentity() );
+
+		$this->getServiceContainer()->getService( 'SMW.ArticleDelete' )
+			->scheduleDeleteFor( Title::newFromText( 'Cleaned up twice' ) );
+
+		$this->assertFalse( $this->getStore()->getObjectIds()->exists( new WikiPage( 'Cleaned_up_twice', NS_MAIN ) ) );
+	}
+
+	public function testDeletedRedirectNoLongerRedirects(): void {
+		$this->editPage( 'Deleted redirect', '#REDIRECT [[Redirect target]]' );
+
+		$this->deletePage( Title::newFromText( 'Deleted redirect' )->toPageIdentity() );
+
+		$this->assertEquals(
+			new WikiPage( 'Deleted_redirect', NS_MAIN ),
+			$this->getStore()->getRedirectTarget( new WikiPage( 'Deleted_redirect', NS_MAIN ) )
+		);
+	}
+
+	public function testDeletedPageThatHadNoEntityGetsNone(): void {
+		$this->editPage( 'Page without data', 'Text', '', NS_TALK );
+
+		$this->deletePage( Title::makeTitle( NS_TALK, 'Page_without_data' )->toPageIdentity() );
+
+		$this->assertFalse( $this->getStore()->getObjectIds()->exists( new WikiPage( 'Page_without_data', NS_TALK ) ) );
 	}
 
 	public function testPageKeepsItsDataWhenItsDeletionInAWebRequestIsRolledBack(): void {
@@ -62,10 +178,47 @@ class ArticleDeleteDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
-	private function movePage( string $from, string $to ): void {
+	public function testPageDeletedInAWebRequestLeavesNoEntity(): void {
+		$this->editPage( 'Deleted on the web', '[[Deleted on the web value::Gone]]' );
+
+		$this->runAsWebRequest( function (): void {
+			$this->deletePage( Title::newFromText( 'Deleted on the web' )->toPageIdentity() );
+		} );
+
+		$this->assertFalse( $this->getStore()->getObjectIds()->exists( new WikiPage( 'Deleted_on_the_web', NS_MAIN ) ) );
+	}
+
+	public function testPageWhoseDeletionAJobFinishesLosesItsData(): void {
+		$this->overrideConfigValue( MainConfigNames::DeleteRevisionsBatchSize, 1 );
+		$this->editPage( 'Page with many revisions', 'First revision' );
+		$this->editPage( 'Page with many revisions', '[[Page with many revisions value::Gone]]' );
+		$title = Title::newFromText( 'Page with many revisions' );
+
+		$this->runAsWebRequest( function () use ( $title ): void {
+			$this->deletePage( $title->toPageIdentity() );
+		} );
+
+		$this->assertTrue( $title->exists( IDBAccessObject::READ_LATEST ) );
+		$this->assertNull( $this->storedValueOf( 'Page_with_many_revisions', 'Page_with_many_revisions_value' ) );
+	}
+
+	/**
+	 * MediaWiki runs a request's deferred updates once its main transaction has committed.
+	 */
+	private function runAsWebRequest( callable $request ): void {
+		$this->setTemporaryHook( 'ArticleDelete', [ $this->newArticleDeleteInAWebRequest(), 'onArticleDelete' ] );
+
+		$scope = DeferredUpdates::preventOpportunisticUpdates();
+		$request();
+		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
+		DeferredUpdates::doUpdates( DeferredUpdates::POSTSEND );
+		ScopedCallback::consume( $scope );
+	}
+
+	private function movePage( string $from, string $to, bool $leaveRedirect = true ): void {
 		$status = MediaWikiServices::getInstance()->getMovePageFactory()
 			->newMovePage( Title::newFromText( $from ), Title::newFromText( $to ) )
-			->move( $this->getTestSysop()->getUser() );
+			->move( $this->getTestSysop()->getUser(), null, $leaveRedirect );
 
 		$this->assertStatusGood( $status );
 	}
@@ -77,7 +230,8 @@ class ArticleDeleteDBIntegrationTest extends SMWIntegrationTestCase {
 			$servicesFactory->getStore(),
 			$servicesFactory->newJobFactory(),
 			$servicesFactory->getEventDispatcher(),
-			$servicesFactory->getSerializerFactory()
+			$servicesFactory->getSerializerFactory(),
+			$servicesFactory->getRevisionGuard()
 		) extends ArticleDelete {
 			protected function isCommandLineMode(): bool {
 				return false;

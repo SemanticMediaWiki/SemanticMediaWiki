@@ -757,6 +757,17 @@ class EntityIdManager {
 			$this->computeSha1( $hash )
 		);
 
+		if ( $interwiki === SMW_SQL3_SMWDELETEIW ) {
+			// The page may be created again in this process, and must not get the ID of its deleted entity
+			$this->deleteCache(
+				$subject->getDBKey(),
+				$subject->getNamespace(),
+				$subject->getInterWiki(),
+				$subject->getSubobjectName()
+			);
+			return;
+		}
+
 		$this->setCache(
 			$subject->getDBKey(),
 			$subject->getNamespace(),

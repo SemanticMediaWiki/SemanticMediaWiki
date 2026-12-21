@@ -223,7 +223,8 @@
 				"SMW.Store",
 				"SMW.JobFactory",
 				"SMW.EventDispatcher",
-				"SMW.SerializerFactory"
+				"SMW.SerializerFactory",
+				"SMW.RevisionGuard"
 			]
 		},
 		"SemanticMediaWiki.ArticleFromTitle": {

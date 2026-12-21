@@ -80,6 +80,20 @@ class SubSemanticDataDBIntegrationTest extends SMWIntegrationTestCase {
 		}
 	}
 
+	public function testSubobjectAddedBackInTheSameJobStoresItsData(): void {
+		$this->editPage( 'Subobject added back', '{{#subobject:returning|Returning value=Old}}' );
+		$this->editPage( 'Subobject added back', 'No subobject' );
+
+		$this->editPage( 'Subobject added back', '{{#subobject:returning|Returning value=New}}' );
+
+		$this->getStore()->clear();
+		$values = $this->getStore()->getPropertyValues(
+			new WikiPage( 'Subobject_added_back', NS_MAIN, '', 'returning' ),
+			new Property( 'Returning_value' )
+		);
+		$this->assertSame( [ 'New' ], array_map( static fn ( WikiPage $value ) => $value->getDBkey(), $values ) );
+	}
+
 	public function testPredefinedProperty_Canonical_MonolingualText() {
 		$this->title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Display_precision_of', SMW_NS_PROPERTY );
 
