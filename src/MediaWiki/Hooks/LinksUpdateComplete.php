@@ -2,6 +2,7 @@
 
 namespace SMW\MediaWiki\Hooks;
 
+use MediaWiki\Deferred\LinksUpdate\LinksDeletionUpdate;
 use MediaWiki\Hook\LinksUpdateCompleteHook;
 use MediaWiki\Parser\ParserOutputLinkTypes;
 use MediaWiki\Title\Title;
@@ -56,6 +57,12 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 
 		if ( !$this->siteReadiness->isReady() ) {
 			return $this->doAbort();
+		}
+
+		// ArticleDelete removes a deleted page's data. A parse here would read whichever page has the title by now,
+		// and could record it as stored before that page's own update runs
+		if ( $linksUpdate instanceof LinksDeletionUpdate ) {
+			return true;
 		}
 
 		$title = $linksUpdate->getTitle();

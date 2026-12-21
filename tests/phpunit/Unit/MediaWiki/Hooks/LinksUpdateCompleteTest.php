@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
+use MediaWiki\Deferred\LinksUpdate\LinksDeletionUpdate;
 use MediaWiki\Deferred\LinksUpdate\LinksUpdate;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOutput;
@@ -85,13 +86,7 @@ class LinksUpdateCompleteTest extends TestCase {
 	}
 
 	public function testProcess() {
-		$title = $this->createMock( Title::class );
-		$title->method( 'getArticleID' )->willReturn( 11001 );
-		$title->method( 'getLatestRevID' )->willReturn( 9999 );
-		$title->method( 'getDBKey' )->willReturn( __METHOD__ );
-		$title->method( 'getPrefixedText' )->willReturn( __METHOD__ );
-		$title->method( 'getNamespace' )->willReturn( NS_MAIN );
-		$title->method( 'isSpecialPage' )->willReturn( false );
+		$title = $this->newTitleOfAPage( __METHOD__ );
 
 		$parserOutput = new ParserOutput();
 		$parserOutput->setTitleText( $title->getPrefixedText() );
@@ -124,6 +119,44 @@ class LinksUpdateCompleteTest extends TestCase {
 		$this->assertTrue(
 			$instance->onLinksUpdateComplete( new LinksUpdate( $title, $parserOutput ), null )
 		);
+	}
+
+	public function testLinksUpdateOfADeletedPageLeavesTheStoredDataAlone() {
+		$idTable = $this->getMockBuilder( '\stdClass' )
+			->setMethods( [ 'exists', 'findAssociatedRev', 'initCache' ] )
+			->getMock();
+		$idTable->method( 'exists' )->willReturn( true );
+		$idTable->method( 'findAssociatedRev' )->willReturn( 42 );
+
+		$store = $this->getMockBuilder( SQLStore::class )
+			->disableOriginalConstructor()
+			->setMethods( [ 'clearData', 'updateData', 'getObjectIds' ] )
+			->getMock();
+		$store->method( 'getObjectIds' )->willReturn( $idTable );
+		$store->expects( $this->never() )->method( 'clearData' );
+		$store->expects( $this->never() )->method( 'updateData' );
+		$this->testEnvironment->registerObject( 'Store', $store );
+
+		$linksUpdate = $this->createMock( LinksDeletionUpdate::class );
+		$linksUpdate->method( 'getTitle' )->willReturn( $this->newTitleOfAPage( __METHOD__ ) );
+		$linksUpdate->method( 'getParserOutput' )->willReturn( new ParserOutput() );
+
+		$instance = $this->newInstance();
+		$instance->disableDeferredUpdate();
+
+		$this->assertTrue( $instance->onLinksUpdateComplete( $linksUpdate, null ) );
+	}
+
+	private function newTitleOfAPage( string $text ): Title {
+		$title = $this->createMock( Title::class );
+		$title->method( 'getArticleID' )->willReturn( 11001 );
+		$title->method( 'getLatestRevID' )->willReturn( 9999 );
+		$title->method( 'getDBKey' )->willReturn( $text );
+		$title->method( 'getPrefixedText' )->willReturn( $text );
+		$title->method( 'getNamespace' )->willReturn( NS_MAIN );
+		$title->method( 'isSpecialPage' )->willReturn( false );
+
+		return $title;
 	}
 
 	private function registerStoreWithEmptyIdTable(): void {

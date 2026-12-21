@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Hooks;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\Hook\ArticleDeleteHook;
+use MediaWiki\Page\PageIdentityValue;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
@@ -13,6 +14,7 @@ use SMW\DataModel\SemanticData;
 use SMW\EventDispatcher\EventDispatcher;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\Jobs\UpdateDispatcherJob;
+use SMW\MediaWiki\RevisionGuard;
 use SMW\SerializerFactory;
 use SMW\Site;
 use SMW\Store;
@@ -38,6 +40,7 @@ class ArticleDelete implements ArticleDeleteHook {
 		private readonly JobFactory $jobFactory,
 		private readonly EventDispatcher $eventDispatcher,
 		private readonly SerializerFactory $serializerFactory,
+		private readonly RevisionGuard $revisionGuard,
 	) {
 	}
 
@@ -65,21 +68,54 @@ class ArticleDelete implements ArticleDeleteHook {
 	 * @since 7.0.0
 	 */
 	public function scheduleDeleteFor( Title $title ): void {
-		// On the command line, MediaWiki would run a deferred delete after a page moved over this one has
-		// stored its data
 		if ( $this->isCommandLineMode() ) {
 			$this->doDelete( $title );
 			return;
 		}
 
+		$deletedPageId = $this->findPageId( $title );
+
 		// Given the connection, MediaWiki drops the update when the page deletion is rolled back
 		DeferredUpdates::addCallableUpdate(
-			function () use ( $title ): void {
-				$this->doDelete( $title );
+			function () use ( $title, $deletedPageId ): void {
+				if ( !$this->anotherPageReplacesTheData( $title, $deletedPageId ) ) {
+					$this->doDelete( $title );
+				}
 			},
 			DeferredUpdates::POSTSEND,
 			MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()
 		);
+	}
+
+	private function anotherPageReplacesTheData( Title $title, int $deletedPageId ): bool {
+		$pageId = $this->findPageId( $title );
+
+		// MediaWiki deletes a page with many revisions in a job, so the deleted page can still be there
+		if ( $pageId === 0 || $pageId === $deletedPageId ) {
+			return false;
+		}
+
+		// Approval extensions look the page up by its ID, and the deleted page's Title still holds the old one
+		$page = Title::newFromPageIdentity(
+			PageIdentityValue::localIdentity( $pageId, $title->getNamespace(), $title->getDBkey() )
+		);
+
+		return !$this->revisionGuard->isSkippableUpdate( $page );
+	}
+
+	/**
+	 * Reads the primary database: a replica or the link cache can still have the deleted page.
+	 *
+	 * @return int 0 if there is no page
+	 */
+	private function findPageId( Title $title ): int {
+		return (int)MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()
+			->newSelectQueryBuilder()
+			->select( 'page_id' )
+			->from( 'page' )
+			->where( [ 'page_namespace' => $title->getNamespace(), 'page_title' => $title->getDBkey() ] )
+			->caller( __METHOD__ )
+			->fetchField();
 	}
 
 	/**
