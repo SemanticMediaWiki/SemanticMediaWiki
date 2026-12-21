@@ -24,10 +24,8 @@ use SMW\Store;
  * it is detected that the content of other pages must be re-parsed as well (e.g.
  * due to some type change).
  *
- * @note This job does not update the page display or parser cache, so in general
- * it might happen that part of the wiki page still displays old data (e.g.
- * formatting in-page values based on a datatype thathas since been changed), whereas
- * the Factbox and query/browsing interfaces might already show the updated records.
+ * @note With $smwgAutoRefreshSubject enabled, a job that stores the page's data
+ * invalidates the page's parser cache.
  *
  * @license GPL-2.0-or-later
  * @since 1.9
@@ -206,11 +204,6 @@ class UpdateJob extends Job {
 
 		$parserData->setSemanticData( $semanticData );
 
-		$parserData->setOption(
-			Enum::OPT_SUSPEND_PURGE,
-			false
-		);
-
 		return $this->updateStore( $parserData );
 	}
 
@@ -228,13 +221,6 @@ class UpdateJob extends Job {
 		$parserData = $this->parserDataFactory->newParserData(
 			$this->getTitle(),
 			$contentParser->getOutput()
-		);
-
-		// Suspend the purge as any preceding parse process most likely has
-		// invalidated the cache for a selected subject
-		$parserData->setOption(
-			Enum::OPT_SUSPEND_PURGE,
-			true
 		);
 
 		return $this->updateStore( $parserData );
