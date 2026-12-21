@@ -71,6 +71,13 @@ class ChangePropagationUpdateJob extends Job {
 
 		$updateJob->run();
 
+		// The change leaves the page's stored data as it is, but not what the
+		// page shows, such as property labels and the results of its queries
+		if ( $this->getParameter( UpdateJob::SHALLOW_UPDATE ) ) {
+			$this->getTitle()->invalidateCache();
+			ApplicationFactory::getInstance()->getEntityCache()->invalidate( $this->getTitle() );
+		}
+
 		return true;
 	}
 
