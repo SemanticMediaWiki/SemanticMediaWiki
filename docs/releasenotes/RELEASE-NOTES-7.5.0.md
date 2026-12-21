@@ -7,7 +7,7 @@ reads and shows dates and namespace names in the wiki's language for many more l
 is not English need some steps before and after upgrading; see [Upgrading](#upgrading). Some dates that SMW used to
 store wrong now show an error, and some of the security fixes cut very large queries off with a warning.
 
-This version is compatible with MediaWiki 1.43.4 up to 1.47 and PHP 8.1 up to 8.5.
+This version is compatible with MediaWiki 1.43.4 up to 1.47.x and PHP 8.1 up to 8.5.
 For more detailed information, see the [compatibility matrix](../COMPATIBILITY.md#compatibility).
 
 ## New features and enhancements
@@ -80,7 +80,7 @@ After getting the new version as described below:
 1. Run [update.php](https://www.mediawiki.org/wiki/Manual:Update.php).
 2. If `$wgLocalisationCacheConf['manualRecache']` is set, run [rebuildLocalisationCache.php](https://www.mediawiki.org/wiki/Manual:RebuildLocalisationCache.php).
 3. If the wiki's content language is not English, run [namespaceDupes.php](https://www.mediawiki.org/wiki/Manual:NamespaceDupes.php). If it lists pages that the new namespace
-   names hide, such as `Attribut:X` on a Luxembourgish wiki, run `namespaceDupes.php --fix`.
+   names hide, such as `Attribut:X` on a Luxembourgish wiki, run `php maintenance/run.php namespaceDupes.php --fix`.
 4. If your wiki uses `pt` or `pt-br` and its properties should keep their current type, run
    `php maintenance/run.php SemanticMediaWiki:keepPortugueseUriTypes`, check the properties it lists, then run it again
    with `--apply`. Change the type of the properties it lists as "Edit manually" by hand. Do this before step 5.
