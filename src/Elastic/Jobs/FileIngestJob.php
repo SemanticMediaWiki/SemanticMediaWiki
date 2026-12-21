@@ -50,10 +50,7 @@ class FileIngestJob extends Job {
 
 		$params += [ 'waitOnCommandLine' => true ];
 
-		$fileIngestJob = ApplicationFactory::getInstance()->getJobFactory()->newFileIngestJob(
-			$title,
-			array_merge( $params, self::newRootJobParams( self::JOB_COMMAND, $title ) )
-		);
+		$fileIngestJob = ApplicationFactory::getInstance()->getJobFactory()->newFileIngestJob( $title, $params );
 
 		$fileIngestJob->lazyPush();
 	}

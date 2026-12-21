@@ -156,6 +156,7 @@ abstract class Job extends MediaWikiJob {
 	/**
 	 * @see Job::newRootJobParams
 	 * @since 3.0
+	 * @deprecated since 7.5.0, SMW jobs don't use root job deduplication
 	 *
 	 * @param string $key
 	 * @param string|Title $title
@@ -169,15 +170,21 @@ abstract class Job extends MediaWikiJob {
 	}
 
 	/**
-	 * @see Job::ignoreDuplicates
-	 * @since 3.0
+	 * SMW jobs ignore root job parameters, including those of jobs queued by earlier versions: a newer job with the
+	 * same root job signature would turn a waiting one into a no-op, even when the queue dropped the newer one as its
+	 * duplicate or the two jobs differ.
 	 */
-	public function ignoreDuplicates(): bool {
-		if ( isset( $this->params['waitOnCommandLine'] ) ) {
-			return $this->params['waitOnCommandLine'] > 1;
-		}
+	public function hasRootJobParams(): bool {
+		return false;
+	}
 
-		return $this->removeDuplicates;
+	public function getDeduplicationInfo() {
+		$info = parent::getDeduplicationInfo();
+
+		// 'origin' only names the caller for logging
+		unset( $info['params']['origin'] );
+
+		return $info;
 	}
 
 	/**
@@ -189,11 +196,12 @@ abstract class Job extends MediaWikiJob {
 			return false;
 		}
 
-		if ( $this->hasParameter( 'waitOnCommandLine' ) ) {
-			$this->params['waitOnCommandLine'] = $this->getParameter( 'waitOnCommandLine' ) + 1;
-		} else {
-			$this->params['waitOnCommandLine'] = 1;
-		}
+		// Jobs queued by earlier versions carry root job parameters. Leave them out of the copy: they keep it from
+		// merging with a newly queued job, and EventBus reads them from the parameters.
+		$params = array_diff_key(
+			$this->params,
+			[ 'rootJobIsSelf' => true, 'rootJobSignature' => true, 'rootJobTimestamp' => true ]
+		);
 
 		// Re-enqueue through MediaWiki's JobFactory so service dependencies
 		// declared in the JobClasses ObjectFactory spec are wired in. The
@@ -201,8 +209,7 @@ abstract class Job extends MediaWikiJob {
 		/** @var self $job */
 		$job = MediaWikiServices::getInstance()->getJobFactory()->newJob(
 			$this->command,
-			[ 'namespace' => $this->title->getNamespace(), 'title' => $this->title->getDBkey() ]
-				+ $this->params
+			[ 'namespace' => $this->title->getNamespace(), 'title' => $this->title->getDBkey() ] + $params
 		);
 		$job->insert();
 

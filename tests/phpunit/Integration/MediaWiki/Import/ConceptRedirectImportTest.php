@@ -13,6 +13,9 @@ use SMW\Tests\TestEnvironment;
 use WikiImporter;
 
 /**
+ * Turns the concept into a redirect through WikiImporter, which importDump.php also uses, because it
+ * does not run the RevisionFromEditComplete hook that deletes the cache of a concept saved by an edit.
+ *
  * @covers \SMW\SQLStore\RedirectUpdater
  * @group semantic-mediawiki
  * @group Database

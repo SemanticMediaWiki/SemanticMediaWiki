@@ -19,7 +19,7 @@ use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\RevisionGuardAwareTrait;
 use SMW\Property\ChangePropagationNotifier;
 use SMW\Services\ServicesFactory as ApplicationFactory;
-use Wikimedia\Rdbms\DBError;
+use Throwable;
 use WikiPage;
 
 /**
@@ -279,7 +279,7 @@ class DataUpdater {
 
 		try {
 			$this->updateData();
-		} catch ( DBError $e ) {
+		} catch ( Throwable $e ) {
 			$this->queueRetry( $e );
 			throw $e;
 		} finally {
@@ -429,7 +429,7 @@ class DataUpdater {
 	 * Nothing else stores the page's data again once its update failed. Update jobs cannot create
 	 * update jobs; one that fails in the job queue is retried by the queue.
 	 */
-	private function queueRetry( DBError $e ): void {
+	private function queueRetry( Throwable $e ): void {
 		$applicationFactory = ApplicationFactory::getInstance();
 
 		if ( !$this->canCreateUpdateJob || !$applicationFactory->getSettings()->get( 'smwgEnableUpdateJobs' ) ) {
@@ -443,7 +443,7 @@ class DataUpdater {
 				$title,
 				[ UpdateJob::FORCED_UPDATE => true, 'origin' => 'DataUpdater' ]
 			)->lazyPush();
-		} catch ( Exception $queueError ) {
+		} catch ( Throwable $queueError ) {
 			// The caller has to see why the update failed, not why queuing its retry failed
 			$this->logger->warning(
 				'Queuing an update job for {title} failed: {error}',

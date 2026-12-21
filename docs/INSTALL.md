@@ -118,6 +118,18 @@ If you would like to install a development version or release candidate then rep
 * legacy branch: `"mediawiki/semantic-media-wiki": "~7.0.0@dev"`
 * release candidate: `"mediawiki/semantic-media-wiki": "~7.0@rc"`
 
+### Jobs that need a command-line job runner
+
+When MediaWiki runs jobs during web requests ([`$wgJobRunRate`](https://www.mediawiki.org/wiki/Manual:$wgJobRunRate)),
+it leaves these SMW jobs in the job queue:
+
+* `smw.entityIdDisposer` and `smw.propertyStatisticsRebuild`, which `update.php` queues every time it runs
+* `smw.fulltextSearchTableRebuild`, when you start it from "Special:SemanticMediaWiki"
+* `smw.elasticFileIngest`, when you enable ElasticStore file ingestion
+
+To run them, start [`runJobs.php`](https://www.mediawiki.org/wiki/Manual:RunJobs.php) from the command line regularly,
+for example from cron.
+
 ## More instructions
 
 * [Verbose installation instructions](https://www.semantic-mediawiki.org/wiki/Help:Installation)
