@@ -11,7 +11,7 @@ use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Hooks\ArticleDelete;
 use SMW\Services\ServicesFactory;
 use SMW\Tests\SMWIntegrationTestCase;
-use Wikimedia\Rdbms\IDBAccessObject;
+use StatusValue;
 use Wikimedia\ScopedCallback;
 
 /**
@@ -163,6 +163,18 @@ class ArticleDeleteDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertSame( 'Kept', $this->storedValueOf( 'Rolled_back_deletion', 'Rolled_back_deletion_value' ) );
 	}
 
+	public function testPageKeepsItsDataWhenAnotherExtensionRefusesItsDeletion(): void {
+		$this->editPage( 'Refused deletion', '[[Refused deletion value::Kept]]' );
+		$this->refuseDeletions();
+
+		// From MediaWiki 1.46, deletePage() fails the test when the deletion is refused
+		$this->getServiceContainer()->getDeletePageFactory()
+			->newDeletePage( Title::newFromText( 'Refused deletion' )->toPageIdentity(), $this->getTestSysop()->getAuthority() )
+			->deleteUnsafe( '' );
+
+		$this->assertSame( 'Kept', $this->storedValueOf( 'Refused_deletion', 'Refused_deletion_value' ) );
+	}
+
 	public function testPageDeletedInAWebRequestLosesItsDataOnceDeferredUpdatesRun(): void {
 		$this->editPage( 'Page deleted on the web', '[[Page deleted on the web value::Gone]]' );
 
@@ -188,31 +200,47 @@ class ArticleDeleteDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertFalse( $this->getStore()->getObjectIds()->exists( new WikiPage( 'Deleted_on_the_web', NS_MAIN ) ) );
 	}
 
-	public function testPageWhoseDeletionAJobFinishesLosesItsData(): void {
+	public function testPageWhoseDeletionAJobFinishesLosesItsDataOnceTheJobRuns(): void {
 		$this->overrideConfigValue( MainConfigNames::DeleteRevisionsBatchSize, 1 );
 		$this->editPage( 'Page with many revisions', 'First revision' );
 		$this->editPage( 'Page with many revisions', '[[Page with many revisions value::Gone]]' );
-		$title = Title::newFromText( 'Page with many revisions' );
 
-		$this->runAsWebRequest( function () use ( $title ): void {
-			$this->deletePage( $title->toPageIdentity() );
-		} );
+		$this->deletePage(
+			Title::newFromText( 'Page with many revisions' )->toPageIdentity(),
+			'',
+			$this->getTestSysop()->getAuthority()
+		);
+		$valueBeforeTheJobRuns = $this->storedValueOf( 'Page_with_many_revisions', 'Page_with_many_revisions_value' );
+		$this->runJobs( [], [ 'type' => 'deletePage' ] );
 
-		$this->assertTrue( $title->exists( IDBAccessObject::READ_LATEST ) );
-		$this->assertNull( $this->storedValueOf( 'Page_with_many_revisions', 'Page_with_many_revisions_value' ) );
+		$this->assertSame(
+			[ 'Gone', null ],
+			[ $valueBeforeTheJobRuns, $this->storedValueOf( 'Page_with_many_revisions', 'Page_with_many_revisions_value' ) ]
+		);
 	}
 
 	/**
 	 * MediaWiki runs a request's deferred updates once its main transaction has committed.
 	 */
 	private function runAsWebRequest( callable $request ): void {
-		$this->setTemporaryHook( 'ArticleDelete', [ $this->newArticleDeleteInAWebRequest(), 'onArticleDelete' ] );
+		$this->setTemporaryHook( 'PageDeleteComplete', [ $this->newArticleDeleteInAWebRequest(), 'onPageDeleteComplete' ] );
 
 		$scope = DeferredUpdates::preventOpportunisticUpdates();
 		$request();
 		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
 		DeferredUpdates::doUpdates( DeferredUpdates::POSTSEND );
 		ScopedCallback::consume( $scope );
+	}
+
+	private function refuseDeletions(): void {
+		$this->setTemporaryHook(
+			'PageDelete',
+			static function ( $page, $deleter, $reason, StatusValue $status ): bool {
+				$status->fatal( 'delete-hook-aborted' );
+				return false;
+			},
+			false
+		);
 	}
 
 	private function movePage( string $from, string $to, bool $leaveRedirect = true ): void {

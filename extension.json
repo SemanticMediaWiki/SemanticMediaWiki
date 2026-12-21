@@ -50,7 +50,7 @@
 		"TitleQuickPermissions": "SemanticMediaWiki.TitleQuickPermissions",
 		"TitleIsMovable": "SemanticMediaWiki.TitleIsMovable",
 		"ArticlePurge": "SemanticMediaWiki.ArticlePurge",
-		"ArticleDelete": "SemanticMediaWiki.ArticleDelete",
+		"PageDeleteComplete": "SemanticMediaWiki.PageDeleteComplete",
 		"ArticleFromTitle": "SemanticMediaWiki.ArticleFromTitle",
 		"ArticleProtectComplete": "SemanticMediaWiki.ArticleProtectComplete",
 		"ArticleViewHeader": "SemanticMediaWiki.ArticleViewHeader",
@@ -219,7 +219,7 @@
 				"SMW.EventDispatcher"
 			]
 		},
-		"SemanticMediaWiki.ArticleDelete": {
+		"SemanticMediaWiki.PageDeleteComplete": {
 			"class": "SMW\\MediaWiki\\Hooks\\ArticleDelete",
 			"services": [
 				"SMW.Store",
