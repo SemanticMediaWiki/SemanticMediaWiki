@@ -4,6 +4,8 @@ namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\Page\Hook\ArticlePurgeHook;
+use MediaWiki\Parser\ParserOutput;
+use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -11,6 +13,8 @@ use SMW\DataModel\SemanticData;
 use SMW\EventDispatcher\EventDispatcher;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\Jobs\ParserDataFactory;
+use SMW\MediaWiki\PurgedPages;
+use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\ParserData;
 use SMW\Settings;
@@ -41,6 +45,8 @@ class ArticlePurge implements ArticlePurgeHook {
 		private readonly ContentParserFactory $contentParserFactory,
 		private readonly ParserDataFactory $parserDataFactory,
 		private readonly NamespaceExaminer $namespaceExaminer,
+		private readonly RevisionGuard $revisionGuard,
+		private readonly PurgedPages $purgedPages,
 		private readonly Settings $settings,
 		private readonly EventDispatcher $eventDispatcher,
 	) {
@@ -53,6 +59,8 @@ class ArticlePurge implements ArticlePurgeHook {
 		$title = $wikiPage->getTitle();
 
 		if ( $this->settings->get( 'smwgAutoRefreshOnPurge' ) && $this->hasRefreshableData( $title ) ) {
+			$this->purgedPages->add( $title );
+
 			// Not queued: the purging request expects the refreshed data, and a long-running job
 			// runner can keep selecting a revision approved before it (SemanticApprovedRevs)
 			DeferredUpdates::addCallableUpdate( fn () => $this->refreshData( $title ) );
@@ -85,13 +93,11 @@ class ArticlePurge implements ArticlePurgeHook {
 	 * is guaranteed to render
 	 */
 	private function refreshData( Title $title ): void {
-		$parserOutput = $this->contentParserFactory->newContentParser( $title )->parse()->getOutput();
+		$parserData = $this->newParserData( $title, $this->revisionGuard->getRevision( $title, null ) );
 
-		if ( $parserOutput === null ) {
+		if ( $parserData === null ) {
 			return;
 		}
-
-		$parserData = $this->parserDataFactory->newParserData( $title, $parserOutput );
 
 		// A new timestamp makes the property table row differ compare the data, without
 		// changing _MDAT
@@ -105,6 +111,23 @@ class ArticlePurge implements ArticlePurgeHook {
 		$parserData->setOption( ParserData::OPT_FORCED_UPDATE, true );
 		$parserData->setOrigin( 'ArticlePurge' );
 		$parserData->updateStore();
+	}
+
+	private function newParserData( Title $title, ?RevisionRecord $revision ): ?ParserData {
+		// The request can have rendered the revision since the purge, as a purge with forcelinkupdate and
+		// ParserCachePurgeJob do
+		$semanticData = $this->purgedPages->takeData( $title, $revision?->getId() );
+
+		if ( $semanticData !== null ) {
+			$parserData = $this->parserDataFactory->newParserData( $title, new ParserOutput() );
+			$parserData->setSemanticData( $semanticData );
+
+			return $parserData;
+		}
+
+		$parserOutput = $this->contentParserFactory->newContentParser( $title )->setRevision( $revision )->parse()->getOutput();
+
+		return $parserOutput === null ? null : $this->parserDataFactory->newParserData( $title, $parserOutput );
 	}
 
 	private function invalidateResultCache( Title $title ): void {

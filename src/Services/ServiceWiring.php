@@ -45,6 +45,7 @@ use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\Permission\TitlePermissions;
 use SMW\MediaWiki\PermissionManager;
 use SMW\MediaWiki\PostProcHandlerFactory;
+use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\Parser\InTextAnnotationParserFactory;
@@ -869,6 +870,10 @@ return [
 
 	'SMW.SavedRevisions' => static function ( MediaWikiServices $services ): SavedRevisions {
 		return new SavedRevisions();
+	},
+
+	'SMW.PurgedPages' => static function ( MediaWikiServices $services ): PurgedPages {
+		return new PurgedPages( $services->getJsonCodec() );
 	},
 
 	'SMW.EventDispatcher' => static function ( MediaWikiServices $services ): EventDispatcher {

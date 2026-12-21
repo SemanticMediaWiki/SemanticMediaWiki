@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\Json\JsonCodec;
 use MediaWiki\Parser\ParserOutput;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage as DIWikiPage;
@@ -11,6 +12,8 @@ use SMW\EventDispatcher\EventDispatcher;
 use SMW\MediaWiki\Hooks\ArticlePurge;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\Jobs\ParserDataFactory;
+use SMW\MediaWiki\PurgedPages;
+use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\Parser\ContentParser;
 use SMW\ParserData;
@@ -81,6 +84,7 @@ class ArticlePurgeTest extends TestCase {
 		$store = $this->createMock( Store::class );
 
 		$contentParser = $this->createStub( ContentParser::class );
+		$contentParser->method( 'setRevision' )->willReturnSelf();
 		$contentParser->method( 'parse' )->willReturnSelf();
 		$contentParser->method( 'getOutput' )->willReturn( new ParserOutput() );
 
@@ -109,6 +113,8 @@ class ArticlePurgeTest extends TestCase {
 			$contentParserFactory,
 			$parserDataFactory,
 			$namespaceExaminer,
+			$this->createStub( RevisionGuard::class ),
+			new PurgedPages( new JsonCodec() ),
 			$settings,
 			$this->eventDispatcher
 		);
