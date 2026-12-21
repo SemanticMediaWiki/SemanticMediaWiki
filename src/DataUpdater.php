@@ -4,6 +4,7 @@ namespace SMW;
 
 use Exception;
 use MediaWiki\Context\RequestContext;
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
@@ -13,7 +14,6 @@ use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage as DIWikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\EventDispatcher\EventDispatcher;
-use SMW\MediaWiki\Deferred\TransactionalCallableUpdate as DeferredUpdate;
 use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\RevisionGuardAwareTrait;
@@ -179,42 +179,17 @@ class DataUpdater {
 			return false;
 		}
 
-		DeferredUpdate::releasePendingUpdates();
-
 		if ( !$this->isDeferrableUpdate || $this->isCommandLineMode ) {
-			return $this->runUpdate();
+			return $this->update( null );
 		}
 
-		$hash = $this->getSubject()->getHash();
-
-		$deferredUpdate = DeferredUpdate::newUpdate(
-			[
-				$this,
-				'runUpdate'
-			],
-			$this->store->getConnection( 'mw.db' )
+		DeferredUpdates::addCallableUpdate(
+			function ( string $fname ): void {
+				$this->update( $this->store->getConnection( 'mw.db' )->getEmptyTransactionTicket( $fname ) );
+			},
+			DeferredUpdates::POSTSEND,
+			MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()
 		);
-
-		$deferredUpdate->catchExceptionAndRethrow( true );
-
-		$deferredUpdate->setOrigin(
-			[
-				__METHOD__,
-				$this->origin,
-				$hash
-			]
-		);
-
-		$deferredUpdate->setLogger(
-			$this->logger
-		);
-
-		$deferredUpdate->isDeferrableUpdate(
-			$this->isDeferrableUpdate
-		);
-
-		$deferredUpdate->commitWithTransactionTicket();
-		$deferredUpdate->pushUpdate();
 
 		return true;
 	}
@@ -231,11 +206,21 @@ class DataUpdater {
 	}
 
 	/**
+	 * @deprecated since 7.5.0, use doUpdate()
+	 */
+	public function runUpdate(): bool {
+		return $this->update( null );
+	}
+
+	/**
 	 * @note Make sure to have a valid revision (null means delete etc.) and
 	 * check if semantic data should be processed and displayed for a page in
 	 * the given namespace
+	 *
+	 * @param int|null $transactionTicket Null leaves the commit to the caller's transaction
 	 */
-	public function runUpdate(): bool {
+	private function update( ?int $transactionTicket ): bool {
+		$startTime = microtime( true );
 		$applicationFactory = ApplicationFactory::getInstance();
 
 		if ( $this->canCreateUpdateJob === null ) {
@@ -277,9 +262,17 @@ class DataUpdater {
 
 		$this->checkChangePropagation();
 
+		$connection = $this->store->getConnection( 'mw.db' );
+
+		// An update job doesn't repeat the steps only an edit runs, so a failed store update must not undo them
+		$connection->commitAndWaitForReplication( __METHOD__, $transactionTicket, [ 'ifWritesSince' => $startTime ] );
+
 		try {
 			$this->updateData();
+			$connection->commitAndWaitForReplication( __METHOD__, $transactionTicket );
 		} catch ( Throwable $e ) {
+			// The ID cache can hold IDs and hashes that the rollback removes, and the retry can run in this process
+			$this->store->getObjectIds()->initCache();
 			$this->queueRetry( $e );
 			throw $e;
 		} finally {
@@ -453,8 +446,13 @@ class DataUpdater {
 		}
 
 		$this->logger->info(
-			'Queued an update job for {title} because storing its semantic data failed: {error}',
-			[ 'role' => 'production', 'title' => $title->getPrefixedDBkey(), 'error' => $e->getMessage() ]
+			'Queued an update job for {title} ({origin}) because storing its semantic data failed: {error}',
+			[
+				'role' => 'production',
+				'title' => $title->getPrefixedDBkey(),
+				'origin' => implode( ', ', (array)$this->origin ),
+				'error' => $e->getMessage()
+			]
 		);
 	}
 

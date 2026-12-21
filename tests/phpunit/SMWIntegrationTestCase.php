@@ -127,7 +127,6 @@ abstract class SMWIntegrationTestCase extends MediaWikiIntegrationTestCase {
 	 */
 	private function initializeTestEnvironment(): void {
 		$this->testEnvironment = new TestEnvironment();
-		$this->testEnvironment->addConfiguration( 'smwgEnabledDeferredUpdate', false );
 		$this->testEnvironment->disableSoftwareChangeTags();
 		$this->testEnvironment->registerObject( 'Store', $this->getStore() );
 

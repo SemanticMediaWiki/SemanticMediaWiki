@@ -5,6 +5,7 @@ namespace SMW\Tests\Integration;
 use Error;
 use JobQueue;
 use LogicException;
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Number;
@@ -14,9 +15,11 @@ use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\Services\ServicesFactory;
 use SMW\SQLStore\SQLStore;
+use SMW\Store;
 use SMW\Tests\SMWIntegrationTestCase;
 use Throwable;
 use Wikimedia\Rdbms\DBError;
+use Wikimedia\ScopedCallback;
 
 /**
  * Needs the database and the job queue: the behaviour is what a page's stored data is once its
@@ -54,6 +57,75 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 	public static function failureProvider(): iterable {
 		yield 'database error' => [ 'Failed_update_retry', new DBError( null, 'Record has changed since last read' ) ];
 		yield 'other error' => [ 'Failed_update_retry_other', new Error( 'Store backend failed' ) ];
+	}
+
+	/**
+	 * The job runs in the process of the failed update, as it can in a web request that runs jobs.
+	 */
+	public function testDataOfANewPageWhoseDeferredUpdateFailedAfterTheStoreWriteIsStoredByTheQueuedJob(): void {
+		$failure = new Error( 'Hook handler failed' );
+		$this->createPageWithoutData( 'Failed_after_store_write' );
+		$this->failNextHookAfterTheStoreWriteOf( 'Failed_after_store_write', $failure );
+		$this->runDeferredUpdateThatFails( 'Failed_after_store_write', $failure );
+
+		$this->runJobs( [ 'minJobs' => 0 ], [ 'type' => 'smw.update' ] );
+
+		$this->assertSame( 'Value_of_Failed_after_store_write', $this->deferredValueOf( 'Failed_after_store_write' ) );
+	}
+
+	/**
+	 * The job runs in the process of the failed update, as it can in a web request that runs jobs.
+	 */
+	public function testDataOfANewPageWhoseDeferredCommitFailedIsStoredByTheQueuedJob(): void {
+		$failure = new DBError( null, 'Lost connection to server during query' );
+		$this->createPageWithoutData( 'Failed_deferred_commit' );
+		$this->failNextCommitOf( 'Failed_deferred_commit', $failure );
+		$this->runDeferredUpdateThatFails( 'Failed_deferred_commit', $failure );
+
+		$this->runJobs( [ 'minJobs' => 0 ], [ 'type' => 'smw.update' ] );
+
+		$this->assertSame( 'Value_of_Failed_deferred_commit', $this->deferredValueOf( 'Failed_deferred_commit' ) );
+	}
+
+	public function testDeferredPageUpdateThatFailedBeforeTheStoreWriteQueuesNoJob(): void {
+		$failure = new Error( 'Annotation handler failed' );
+		$this->createPageWithoutData( 'Failed_deferred_annotation' );
+		$this->failNextAnnotationOf( 'Failed_deferred_annotation', $failure );
+		$this->runDeferredUpdateThatFails( 'Failed_deferred_annotation', $failure );
+
+		$this->assertSame( 0, $this->updateJobQueue()->getSize() );
+	}
+
+	public function testWriteOfAContentProcessorHandlerSurvivesAFailedDeferredUpdate(): void {
+		$failure = new DBError( null, 'Record has changed since last read' );
+		$this->createPageWithoutData( 'Failed_after_handler_write' );
+		$this->setTemporaryHook( 'SMW::DataUpdater::ContentProcessor', function (): void {
+			$this->getDb()->newInsertQueryBuilder()
+				->insertInto( 'updatelog' )
+				->row( [ 'ul_key' => 'Written by a handler' ] )
+				->caller( self::class )
+				->execute();
+		}, false );
+		$this->failNextUpdateWith( 'Failed_after_handler_write', $failure );
+		$this->runDeferredUpdateThatFails( 'Failed_after_handler_write', $failure );
+
+		$this->newSelectQueryBuilder()
+			->select( 'ul_key' )
+			->from( 'updatelog' )
+			->where( [ 'ul_key' => 'Written by a handler' ] )
+			->assertFieldValue( 'Written by a handler' );
+	}
+
+	public function testDeferredPageUpdateOfARolledBackTransactionStoresNothing(): void {
+		$this->createPageWithoutData( 'Rolled_back_deferred_update' );
+		$dbw = MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase();
+
+		$dbw->begin( __METHOD__ );
+		$this->deferUpdateOf( 'Rolled_back_deferred_update' );
+		$dbw->rollback( __METHOD__ );
+		DeferredUpdates::doUpdates();
+
+		$this->assertNull( $this->deferredValueOf( 'Rolled_back_deferred_update' ) );
 	}
 
 	public function testTypeChangeOfAPropertyWhoseUpdateFailedBeforeTheStoreWriteReachesItsValuesWithTheNextEdit(): void {
@@ -121,6 +193,45 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	private function failNextHookAfterTheStoreWriteOf( string $page, Throwable $failure ): void {
+		$failed = false;
+
+		$this->setTemporaryHook(
+			'SMW::Store::AfterDataUpdateComplete',
+			static function ( Store $store, SemanticData $semanticData ) use ( $page, $failure, &$failed ): void {
+				if ( $failed || $semanticData->getSubject()->getDBkey() !== $page ) {
+					return;
+				}
+
+				$failed = true;
+				throw $failure;
+			},
+			false
+		);
+	}
+
+	private function failNextCommitOf( string $page, Throwable $failure ): void {
+		$failed = false;
+
+		$this->setTemporaryHook(
+			'SMW::SQLStore::AfterDataUpdateComplete',
+			static function ( SQLStore $store, SemanticData $semanticData ) use ( $page, $failure, &$failed ): void {
+				if ( $failed || $semanticData->getSubject()->getDBkey() !== $page ) {
+					return;
+				}
+
+				$failed = true;
+				MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()->onTransactionPreCommitOrIdle(
+					static function () use ( $failure ): void {
+						throw $failure;
+					},
+					self::class
+				);
+			},
+			false
+		);
+	}
+
 	private function failNextAnnotationOf( string $page, Throwable $failure ): void {
 		$failed = false;
 
@@ -150,6 +261,54 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		}
 
 		$this->fail( 'The edit did not fail' );
+	}
+
+	/**
+	 * SMW knows neither the page nor its value yet, so the next update creates their IDs.
+	 */
+	private function createPageWithoutData( string $page ): void {
+		$failure = new Error( 'Not stored yet' );
+		$this->failNextAnnotationOf( $page, $failure );
+		$this->editPageThatFails( $page, "[[Deferred update value::Value of $page]]", $failure );
+	}
+
+	private function deferredValueOf( string $page ): ?string {
+		return $this->storedValueOf( $page, 'Deferred_update_value' );
+	}
+
+	private function deferUpdateOf( string $page ): void {
+		$semanticData = new SemanticData( new WikiPage( $page, NS_MAIN ) );
+		$semanticData->addPropertyObjectValue(
+			new Property( 'Deferred_update_value' ),
+			new WikiPage( "Value_of_$page", NS_MAIN )
+		);
+
+		$dataUpdater = ServicesFactory::getInstance()->newDataUpdater( $semanticData );
+		$dataUpdater->isCommandLineMode( false );
+		$dataUpdater->isDeferrableUpdate( true );
+
+		$scope = DeferredUpdates::preventOpportunisticUpdates();
+		$dataUpdater->doUpdate();
+		ScopedCallback::consume( $scope );
+	}
+
+	/**
+	 * As in a web request, the update runs in a transaction round of its own.
+	 */
+	private function runDeferredUpdateThatFails( string $page, Throwable $failure ): void {
+		$this->deferUpdateOf( $page );
+
+		try {
+			DeferredUpdates::doUpdates();
+		} catch ( Throwable $e ) {
+			if ( $e !== $failure ) {
+				throw $e;
+			}
+
+			return;
+		}
+
+		$this->fail( 'The deferred update did not fail' );
 	}
 
 	private function updateDataThatFails( SemanticData $semanticData ): void {

@@ -2,6 +2,8 @@
 
 namespace SMW\MediaWiki\Hooks;
 
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Page\Hook\ArticleDeleteHook;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
@@ -12,7 +14,7 @@ use SMW\EventDispatcher\EventDispatcher;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\Jobs\UpdateDispatcherJob;
 use SMW\SerializerFactory;
-use SMW\Services\ServicesFactory as ApplicationFactory;
+use SMW\Site;
 use SMW\Store;
 use WikiPage;
 
@@ -36,7 +38,6 @@ class ArticleDelete implements ArticleDeleteHook {
 		private readonly JobFactory $jobFactory,
 		private readonly EventDispatcher $eventDispatcher,
 		private readonly SerializerFactory $serializerFactory,
-		private readonly ApplicationFactory $servicesFactory,
 	) {
 	}
 
@@ -64,12 +65,28 @@ class ArticleDelete implements ArticleDeleteHook {
 	 * @since 7.0.0
 	 */
 	public function scheduleDeleteFor( Title $title ): void {
-		$deferredCallableUpdate = $this->servicesFactory->newDeferredCallableUpdate( function () use( $title ): void {
+		// On the command line, MediaWiki would run a deferred delete after a page moved over this one has
+		// stored its data
+		if ( $this->isCommandLineMode() ) {
 			$this->doDelete( $title );
-		} );
+			return;
+		}
 
-		$deferredCallableUpdate->setOrigin( __METHOD__ );
-		$deferredCallableUpdate->pushUpdate();
+		// Given the connection, MediaWiki drops the update when the page deletion is rolled back
+		DeferredUpdates::addCallableUpdate(
+			function () use ( $title ): void {
+				$this->doDelete( $title );
+			},
+			DeferredUpdates::POSTSEND,
+			MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()
+		);
+	}
+
+	/**
+	 * Seam over `Site::isCommandLineMode()`, as PHPUnit always runs on the command line.
+	 */
+	protected function isCommandLineMode(): bool {
+		return Site::isCommandLineMode();
 	}
 
 	/**

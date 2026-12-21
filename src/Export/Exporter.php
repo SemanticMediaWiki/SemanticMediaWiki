@@ -73,10 +73,19 @@ class Exporter {
 
 	private static ?DispatchingResourceBuilder $dispatchingResourceBuilder = null;
 
+	/** @var string|false */
 	protected static $m_exporturl = false;
+
+	/** @var string|false */
 	protected static $m_ent_wiki = false;
+
+	/** @var string|false */
 	protected static $m_ent_property = false;
+
+	/** @var string|false */
 	protected static $m_ent_category = false;
+
+	/** @var string|false */
 	protected static $m_ent_wikiurl = false;
 
 	/**

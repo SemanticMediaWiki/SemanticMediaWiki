@@ -223,8 +223,7 @@
 				"SMW.Store",
 				"SMW.JobFactory",
 				"SMW.EventDispatcher",
-				"SMW.SerializerFactory",
-				"SMW.ApplicationFactory"
+				"SMW.SerializerFactory"
 			]
 		},
 		"SemanticMediaWiki.ArticleFromTitle": {
@@ -1408,7 +1407,7 @@
 		},
 		"EnabledDeferredUpdate": {
 			"value": true,
-			"description": "When `true`, defers store updates via MediaWiki's `DeferredUpdates` mechanism."
+			"description": "Deprecated since 7.5.0. Has no effect on Semantic MediaWiki's own updates."
 		},
 		"EnabledEditPageHelp": {
 			"value": false,

@@ -31,11 +31,6 @@ class RedirectTargetFinderIntegrationTest extends SMWIntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->testEnvironment->addConfiguration(
-			'smwgEnabledDeferredUpdate',
-			false
-		);
-
 		$utilityFactory = UtilityFactory::getInstance();
 
 		$this->pageCreator = $utilityFactory->newPageCreator();

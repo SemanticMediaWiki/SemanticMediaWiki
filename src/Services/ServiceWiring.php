@@ -918,8 +918,7 @@ return [
 			$servicesFactory->getStore(),
 			$servicesFactory->newJobFactory(),
 			$servicesFactory->getEventDispatcher(),
-			$servicesFactory->getSerializerFactory(),
-			$servicesFactory
+			$servicesFactory->getSerializerFactory()
 		);
 	},
 

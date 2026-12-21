@@ -3,11 +3,11 @@
 namespace SMW\MediaWiki;
 
 use MediaWiki\Deferred\DeferrableUpdate;
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use Psr\Log\LoggerAwareTrait;
 use SMW\MediaWiki\Connection\Database;
-use SMW\MediaWiki\Deferred\TransactionalCallableUpdate;
 use SMW\Utils\Timer;
 
 /**
@@ -26,16 +26,9 @@ class PageUpdater implements DeferrableUpdate {
 	private array $titles = [];
 
 	/**
-	 * @var string
-	 */
-	private $origin = '';
-
-	/**
 	 * @var bool
 	 */
 	private $isHtmlCacheUpdate = true;
-
-	private bool $onTransactionIdle = false;
 
 	private bool $asPoolPurge = false;
 
@@ -48,17 +41,16 @@ class PageUpdater implements DeferrableUpdate {
 	 */
 	public function __construct(
 		private ?Database $connection = null,
-		private ?TransactionalCallableUpdate $transactionalCallableUpdate = null,
 	) {
 	}
 
 	/**
 	 * @since 3.0
+	 * @deprecated since 7.5.0, has no effect
 	 *
 	 * @param string $origin
 	 */
 	public function setOrigin( $origin ): void {
-		$this->origin = $origin;
 	}
 
 	/**
@@ -71,6 +63,8 @@ class PageUpdater implements DeferrableUpdate {
 	}
 
 	/**
+	 * Holds purges back until doUpdate() runs them; pushUpdate() defers that call.
+	 *
 	 * @since 3.0
 	 */
 	public function markAsPending(): void {
@@ -91,15 +85,11 @@ class PageUpdater implements DeferrableUpdate {
 	}
 
 	/**
-	 * @note MW 1.29+ runs Title::invalidateCache in AutoCommitUpdate which has
-	 * been shown to cause transaction issues when executed while a transaction
-	 * hasn't finished therefore use 'onTransactionIdle' to isolate the
-	 * execution.
-	 *
 	 * @since 2.5
+	 * @deprecated since 7.5.0, use markAsPending()
 	 */
 	public function waitOnTransactionIdle(): void {
-		$this->onTransactionIdle = true;
+		$this->markAsPending();
 	}
 
 	/**
@@ -135,33 +125,12 @@ class PageUpdater implements DeferrableUpdate {
 	}
 
 	/**
-	 * Push pendingUpdates to be either deferred or direct executable, pending
-	 * the setting invoked by PageUPdater::markAsPending.
+	 * Runs the purges held back by markAsPending() in a deferred update.
 	 *
 	 * @since 3.0
 	 */
 	public function pushUpdate() {
-		if ( $this->transactionalCallableUpdate === null ) {
-			return $this->log( __METHOD__ . ' it is not possible to push updates as DeferredTransactionalUpdate)' );
-		}
-
-		$this->transactionalCallableUpdate->setCallback( function (): void{
-			$this->doUpdate();
-		} );
-
-		if ( $this->onTransactionIdle ) {
-			$this->transactionalCallableUpdate->waitOnTransactionIdle();
-		}
-		if ( $this->isPending ) {
-			$this->transactionalCallableUpdate->markAsPending();
-		}
-
-		$this->transactionalCallableUpdate->setOrigin( [
-			__METHOD__,
-			$this->origin
-		] );
-
-		$this->transactionalCallableUpdate->pushUpdate();
+		DeferredUpdates::addUpdate( $this );
 	}
 
 	/**
@@ -169,7 +138,6 @@ class PageUpdater implements DeferrableUpdate {
 	 */
 	public function doUpdate(): void {
 		$this->isPending = false;
-		$this->onTransactionIdle = false;
 
 		foreach ( array_keys( $this->pendingUpdates ) as $update ) {
 			call_user_func( [ $this, $update ] );
@@ -184,7 +152,7 @@ class PageUpdater implements DeferrableUpdate {
 	public function doPurgeParserCache() {
 		$method = __METHOD__;
 
-		if ( $this->isPending || $this->onTransactionIdle ) {
+		if ( $this->isPending ) {
 			$this->pendingUpdates['doPurgeParserCache'] = true;
 			return $this->pendingUpdates['doPurgeParserCache'];
 		}
@@ -202,7 +170,7 @@ class PageUpdater implements DeferrableUpdate {
 			return;
 		}
 
-		if ( $this->isPending || $this->onTransactionIdle ) {
+		if ( $this->isPending ) {
 			$this->pendingUpdates['doPurgeHtmlCache'] = true;
 			return $this->pendingUpdates['doPurgeHtmlCache'];
 		}

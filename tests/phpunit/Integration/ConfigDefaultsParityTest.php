@@ -45,8 +45,8 @@ class ConfigDefaultsParityTest extends TestCase {
 		}
 
 		// phpunit.xml.dist may intentionally override some globals for the test
-		// environment (e.g. smwgEnabledDeferredUpdate => false to disable async
-		// updates during tests). Read those overrides and skip any key whose
+		// environment (e.g. smwgQueryResultCacheType => hash to keep the query
+		// cache in memory). Read those overrides and skip any key whose
 		// phpunit value differs from the manifest default so the parity test
 		// only fails on genuine drift, not intentional test-env overrides.
 		$phpunitOverrides = $this->readPhpunitVarOverrides();

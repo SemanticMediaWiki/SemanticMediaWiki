@@ -130,7 +130,7 @@ class CallableUpdateTest extends TestCase {
 		);
 	}
 
-	public function testWaitableUpdate() {
+	public function testUpdateMarkedAsPendingRunsLikeAnyOther() {
 		$test = $this->getMockBuilder( '\stdClass' )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
@@ -151,8 +151,6 @@ class CallableUpdateTest extends TestCase {
 
 		$instance->markAsPending( true );
 		$instance->pushUpdate();
-
-		$instance->releasePendingUpdates();
 
 		$this->testEnvironment->executePendingDeferredUpdates();
 	}

@@ -2,8 +2,10 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Jobs;
 
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Jobs\PropertyStatisticsRebuildJob;
@@ -32,8 +34,7 @@ class PropertyStatisticsRebuildJobTest extends TestCase {
 		parent::setUp();
 
 		// Needed because PropertyStatisticsRebuildJob::rebuild() goes through
-		// ApplicationFactory::newDeferredTransactionalCallableUpdate(); the
-		// test environment ensures no global state leaks.
+		// ApplicationFactory; the test environment ensures no global state leaks.
 		$this->testEnvironment = new TestEnvironment();
 	}
 
@@ -95,6 +96,18 @@ class PropertyStatisticsRebuildJobTest extends TestCase {
 		$this->assertTrue(
 			$instance->run()
 		);
+	}
+
+	public function testFailedRebuildFailsTheJob(): void {
+		$store = $this->createMock( SQLStore::class );
+		$store->method( 'getConnection' )->willThrowException( new RuntimeException( 'Rebuild failed' ) );
+		$instance = new PropertyStatisticsRebuildJob( WikiPage::newFromText( __METHOD__ )->getTitle(), [], $store );
+
+		// A job runner runs deferred updates only once the job is done
+		$scope = DeferredUpdates::preventOpportunisticUpdates();
+
+		$this->expectExceptionMessage( 'Rebuild failed' );
+		$instance->run();
 	}
 
 	public function parametersProvider() {

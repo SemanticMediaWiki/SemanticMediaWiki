@@ -7,7 +7,6 @@ use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use SMW\DataValueFactory;
 use SMW\Localizer\Localizer;
-use SMW\MediaWiki\Deferred\CallableUpdate;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\Utils\SpyLogger;
 use SMW\Tests\Utils\UtilityFactory;
@@ -42,7 +41,6 @@ class TestEnvironment {
 	 * @since 2.4
 	 */
 	public static function executePendingDeferredUpdates(): void {
-		CallableUpdate::releasePendingUpdates();
 		DeferredUpdates::doUpdates();
 	}
 
@@ -50,7 +48,6 @@ class TestEnvironment {
 	 * @since 2.4
 	 */
 	public static function clearPendingDeferredUpdates(): void {
-		CallableUpdate::clearPendingUpdates();
 		DeferredUpdates::clearPendingUpdates();
 	}
 

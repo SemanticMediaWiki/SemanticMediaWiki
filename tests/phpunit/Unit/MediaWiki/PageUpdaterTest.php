@@ -2,10 +2,12 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\Deferred\DeferredUpdatesScopeMediaWikiStack;
+use MediaWiki\Deferred\DeferredUpdatesScopeStack;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Connection\Database;
-use SMW\MediaWiki\Deferred\TransactionalCallableUpdate;
 use SMW\MediaWiki\PageUpdater;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
@@ -37,6 +39,11 @@ class PageUpdaterTest extends TestCase {
 		$this->connection = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()
 			->getMock();
+	}
+
+	protected function tearDown(): void {
+		DeferredUpdates::setScopeStack( new DeferredUpdatesScopeMediaWikiStack() );
+		parent::tearDown();
 	}
 
 	public function testCanConstruct() {
@@ -117,79 +124,24 @@ class PageUpdaterTest extends TestCase {
 	/**
 	 * @dataProvider purgeMethodProvider
 	 */
-	public function testPurgeOnTransactionIdle( $purgeMethod, $titleMethod ) {
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
+	public function testHeldBackPurgeRunsWithTheUpdate( $purgeMethod, $titleMethod ) {
+		$purges = 0;
 
-		$title->expects( $this->once() )
-			->method( 'getDBKey' )
-			->willReturn( 'Foo' );
-
-		$title->expects( $this->once() )
-			->method( $titleMethod );
+		$title = $this->createMock( Title::class );
+		$title->method( 'getDBKey' )->willReturn( 'Foo' );
+		$title->method( $titleMethod )->willReturnCallback( static function () use ( &$purges ): void {
+			$purges++;
+		} );
 
 		$instance = new PageUpdater();
 		$instance->addPage( $title );
-
-		$instance->waitOnTransactionIdle();
-
-		call_user_func( [ $instance, $purgeMethod ] );
-
-		$instance->doUpdate();
-	}
-
-	/**
-	 * @dataProvider purgeMethodProvider
-	 */
-	public function testPurgeWillNotWaitOnTransactionIdleForMissingConnection( $purgeMethod, $titleMethod ) {
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->once() )
-			->method( 'getDBKey' )
-			->willReturn( 'Foo' );
-
-		$title->expects( $this->once() )
-			->method( $titleMethod );
-
-		$instance = new PageUpdater();
-		$instance->addPage( $title );
-
-		$instance->waitOnTransactionIdle();
+		$instance->markAsPending();
 
 		call_user_func( [ $instance, $purgeMethod ] );
-
+		$purgesBeforeTheUpdate = $purges;
 		$instance->doUpdate();
-	}
 
-	/**
-	 * @dataProvider purgeMethodProvider
-	 */
-	public function testPurgeWillNotWaitOnTransactionIdleWhenCommandLineIsTrue( $purgeMethod, $titleMethod ) {
-		$this->connection->expects( $this->never() )
-			->method( 'onTransactionCommitOrIdle' );
-
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->once() )
-			->method( 'getDBKey' )
-			->willReturn( 'Foo' );
-
-		$title->expects( $this->once() )
-			->method( $titleMethod );
-
-		$instance = new PageUpdater( $this->connection );
-		$instance->addPage( $title );
-
-		$instance->waitOnTransactionIdle();
-
-		call_user_func( [ $instance, $purgeMethod ] );
-
-		$instance->doUpdate();
+		$this->assertSame( [ 0, 1 ], [ $purgesBeforeTheUpdate, $purges ] );
 	}
 
 	public function testAddNullPage() {
@@ -208,41 +160,28 @@ class PageUpdaterTest extends TestCase {
 	/**
 	 * @dataProvider purgeMethodProvider
 	 */
-	public function testPushPendingWaitableUpdate( $purgeMethod, $titleMethod ) {
-		$transactionalCallableUpdate = $this->getMockBuilder( TransactionalCallableUpdate::class )
-			->disableOriginalConstructor()
-			->getMock();
+	public function testPushedPurgeRunsWhenDeferredUpdatesRun( $purgeMethod, $titleMethod ) {
+		$purges = 0;
 
-		$transactionalCallableUpdate->expects( $this->once() )
-			->method( 'pushUpdate' );
+		$title = $this->createMock( Title::class );
+		$title->method( 'getDBKey' )->willReturn( 'Foo' );
+		$title->method( $titleMethod )->willReturnCallback( static function () use ( &$purges ): void {
+			$purges++;
+		} );
 
-		$transactionalCallableUpdate->expects( $this->once() )
-			->method( 'waitOnTransactionIdle' );
-
-		$transactionalCallableUpdate->expects( $this->once() )
-			->method( 'markAsPending' );
-
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->once() )
-			->method( 'getDBKey' )
-			->willReturn( 'Foo' );
-
-		$instance = new PageUpdater(
-			$this->connection,
-			$transactionalCallableUpdate
-		);
-
+		$instance = new PageUpdater();
 		$instance->addPage( $title );
-
 		$instance->markAsPending();
-		$instance->waitOnTransactionIdle();
 
 		call_user_func( [ $instance, $purgeMethod ] );
 
+		// Runs deferred updates without transaction rounds, and never at once
+		DeferredUpdates::setScopeStack( new DeferredUpdatesScopeStack() );
 		$instance->pushUpdate();
+		$purgesBeforeDeferredUpdatesRun = $purges;
+		DeferredUpdates::doUpdates();
+
+		$this->assertSame( [ 0, 1 ], [ $purgesBeforeDeferredUpdatesRun, $purges ] );
 	}
 
 	public function testPurgeCacheAsPoolPurge() {
@@ -283,7 +222,7 @@ class PageUpdaterTest extends TestCase {
 		$instance->setLogger( $this->spyLogger );
 		$instance->addPage( $title );
 
-		$instance->waitOnTransactionIdle();
+		$instance->markAsPending();
 		$instance->doPurgeParserCacheAsPool();
 	}
 

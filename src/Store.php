@@ -274,9 +274,7 @@ abstract class Store implements QueryEngine {
 		$pageUpdater = $applicationFactory->newPageUpdater();
 
 		$pageUpdater->addPage( $subject->getTitle() );
-		$pageUpdater->waitOnTransactionIdle();
 		$pageUpdater->markAsPending();
-		$pageUpdater->setOrigin( __METHOD__ );
 
 		$pageUpdater->doPurgeParserCache();
 		$pageUpdater->doPurgeHtmlCache();

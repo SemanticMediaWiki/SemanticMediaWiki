@@ -2,7 +2,7 @@
 
 namespace SMW\Utils;
 
-use SMW\Services\ServicesFactory as ApplicationFactory;
+use MediaWiki\Deferred\DeferredUpdates;
 use Wikimedia\ObjectCache\BagOStuff;
 
 /**
@@ -188,10 +188,8 @@ class Stats {
 
 	/**
 	 * @since 2.5
-	 *
-	 * @param bool $asPending
 	 */
-	public function recordStats( $asPending = false ) {
+	public function recordStats() {
 		if ( !$this->shouldRecord ) {
 			$this->stats = [];
 			return $this->stats;
@@ -201,19 +199,7 @@ class Stats {
 		// __destruct as event trigger has shown to be unreliable in a MediaWiki
 		// environment therefore rely on the deferred update and any caller
 		// that invokes the recordStats method
-
-		$deferredUpdate = ApplicationFactory::getInstance()->newDeferredTransactionalCallableUpdate(
-			[ $this, 'saveStats' ]
-		);
-
-		// "static::class" to get the name of the called class
-		$fname = static::class . '::recordStats';
-
-		$deferredUpdate->setOrigin( $fname );
-		$deferredUpdate->waitOnTransactionIdle();
-
-		$deferredUpdate->markAsPending( $asPending );
-		$deferredUpdate->pushUpdate();
+		DeferredUpdates::addCallableUpdate( [ $this, 'saveStats' ] );
 	}
 
 }

@@ -54,7 +54,6 @@ class UpdateJobTest extends TestCase {
 		$this->testEnvironment = new TestEnvironment( [
 			'smwgMainCacheType'        => 'hash',
 			'smwgEnableUpdateJobs' => false,
-			'smwgEnabledDeferredUpdate' => false,
 			'smwgDVFeatures' => '',
 		] );
 

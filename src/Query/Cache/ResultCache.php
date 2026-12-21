@@ -2,6 +2,8 @@
 
 namespace SMW\Query\Cache;
 
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MediaWikiServices;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -13,6 +15,7 @@ use SMW\Query\QueryResult;
 use SMW\QueryEngine;
 use SMW\QueryFactory;
 use SMW\Services\ServicesFactory as ApplicationFactory;
+use SMW\Site;
 use SMW\Store;
 use SMW\Utils\Timer;
 
@@ -361,25 +364,29 @@ class ResultCache implements QueryEngine, LoggerAwareInterface {
 			Timer::getElapsedTime( __CLASS__, 5 )
 		);
 
-		$callback = function () use( $queryResult, $queryId, $container, $query ): void {
+		$update = function () use ( $queryResult, $queryId, $container, $query ): void {
 			$this->doCacheQueryResult( $queryResult, $queryId, $container, $query );
+			$this->recordStats();
 		};
 
-		$deferredTransactionalUpdate = ApplicationFactory::getInstance()->newDeferredTransactionalCallableUpdate(
-			$callback
+		// On the command line, an edit invalidates the page's cached results before a deferred update would run
+		if ( $this->isCommandLineMode() ) {
+			$update();
+			return;
+		}
+
+		DeferredUpdates::addCallableUpdate(
+			$update,
+			DeferredUpdates::POSTSEND,
+			MediaWikiServices::getInstance()->getConnectionProvider()->getPrimaryDatabase()
 		);
+	}
 
-		$deferredTransactionalUpdate->setOrigin( __METHOD__ );
-		$deferredTransactionalUpdate->waitOnTransactionIdle();
-
-		// Make sure that in any event the collector is executed after
-		// the process has finished
-		$deferredTransactionalUpdate->addPostCommitableCallback(
-			CacheStats::class,
-			[ $this, 'recordStats' ]
-		);
-
-		$deferredTransactionalUpdate->pushUpdate();
+	/**
+	 * Seam over `Site::isCommandLineMode()`, as PHPUnit always runs on the command line.
+	 */
+	protected function isCommandLineMode(): bool {
+		return Site::isCommandLineMode();
 	}
 
 	private function doCacheQueryResult( QueryResult $queryResult, string $queryId, QueryResultContainer $container, Query $query ): QueryResult {
