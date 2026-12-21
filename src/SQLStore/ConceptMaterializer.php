@@ -161,13 +161,14 @@ class ConceptMaterializer {
 			ISQLPlatform::QUERY_CHANGE_ROWS
 		);
 
+		// Leaves the cache unmarked if a new definition was stored while it was being built
 		$db->newUpdateQueryBuilder()
 			->update( 'smw_fpt_conc' )
 			->set( [
 				'cache_date'  => strtotime( "now" ),
 				'cache_count' => $db->affectedRows(),
 			] )
-			->where( [ 's_id' => $cid ] )
+			->where( [ 's_id' => $cid, 'concept_txt' => $conceptQueryText ] )
 			->caller( __METHOD__ )
 			->execute();
 

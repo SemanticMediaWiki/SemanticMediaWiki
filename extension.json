@@ -257,7 +257,6 @@
 			"services": [
 				"SMW.PropertyAnnotatorFactory",
 				"SMW.SchemaFactory",
-				"SMW.Store",
 				"SMW.EventDispatcher",
 				"SMW.MwCollaboratorFactory",
 				"UserFactory"
