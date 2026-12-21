@@ -56,7 +56,9 @@
 		"ArticleViewHeader": "SemanticMediaWiki.ArticleViewHeader",
 		"RevisionFromEditComplete": "SemanticMediaWiki.RevisionFromEditComplete",
 		"PageSaveComplete": "SemanticMediaWiki.PageSaveComplete",
+		"LinksUpdate": "SemanticMediaWiki.LinksUpdate",
 		"LinksUpdateComplete": "SemanticMediaWiki.LinksUpdateComplete",
+		"ParserCacheSaveComplete": "SemanticMediaWiki.ParserCacheSaveComplete",
 		"ContentAlterParserOutput": "SemanticMediaWiki.ContentAlterParserOutput",
 		"GetDoubleUnderscoreIDs": "SemanticMediaWiki.GetDoubleUnderscoreIDs",
 		"FileUpload": "SemanticMediaWiki.FileUpload",
@@ -215,6 +217,8 @@
 				"SMW.ContentParserFactory",
 				"SMW.ParserDataFactory",
 				"SMW.NamespaceExaminer",
+				"SMW.RevisionGuard",
+				"SMW.PurgedPages",
 				"SMW.Settings",
 				"SMW.EventDispatcher"
 			]
@@ -270,6 +274,12 @@
 				"SMW.SavedRevisions"
 			]
 		},
+		"SemanticMediaWiki.LinksUpdate": {
+			"class": "SMW\\MediaWiki\\Hooks\\LinksUpdate",
+			"services": [
+				"SMW.PurgedPages"
+			]
+		},
 		"SemanticMediaWiki.LinksUpdateComplete": {
 			"class": "SMW\\MediaWiki\\Hooks\\LinksUpdateComplete",
 			"services": [
@@ -278,7 +288,14 @@
 				"SMW.RevisionGuard",
 				"SMW.SiteReadiness",
 				"SMW.ParsoidAnnotationLinks",
+				"SMW.PurgedPages",
 				"SMW.Logger"
+			]
+		},
+		"SemanticMediaWiki.ParserCacheSaveComplete": {
+			"class": "SMW\\MediaWiki\\Hooks\\ParserCacheSaveComplete",
+			"services": [
+				"SMW.PurgedPages"
 			]
 		},
 		"SemanticMediaWiki.FileUpload": {

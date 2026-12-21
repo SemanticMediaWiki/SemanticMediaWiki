@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\LinksUpdate\LinksDeletionUpdate;
 use MediaWiki\Deferred\LinksUpdate\LinksUpdate;
+use MediaWiki\Json\JsonCodec;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
@@ -12,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use SMW\MediaWiki\Hooks\LinksUpdateComplete;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\ParsoidAnnotationLinks;
+use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\SiteReadiness;
@@ -65,6 +67,7 @@ class LinksUpdateCompleteTest extends TestCase {
 			$this->revisionGuard,
 			$this->siteReadiness,
 			$this->createStub( ParsoidAnnotationLinks::class ),
+			new PurgedPages( new JsonCodec() ),
 			$this->spyLogger
 		);
 	}
@@ -80,6 +83,7 @@ class LinksUpdateCompleteTest extends TestCase {
 				$this->revisionGuard,
 				$this->siteReadiness,
 				$this->createStub( ParsoidAnnotationLinks::class ),
+				new PurgedPages( new JsonCodec() ),
 				$logger
 			)
 		);

@@ -9,8 +9,14 @@ BeforePageDisplay allows last minute changes to the output page and is being use
 #### InternalParseBeforeLinks
 InternalParseBeforeLinks is used to process and expand text content, and in case of SMW it is used to identify and resolve the property annotation syntax ([[link::syntax]]), returning a modified content component and storing annotations within the ParserOutput object.
 
+#### LinksUpdate
+LinksUpdate is called at the start of LinksUpdate and hands a copy of the page's data to the refresh of a page purged in the same request, which then needs no parse of its own.
+
 #### LinksUpdateComplete
-LinksUpdateComplete is called at the end of LinksUpdate and is being used to initiate a store update for data that were held by the ParserOutput object.
+LinksUpdateComplete is called at the end of LinksUpdate and is being used to initiate a store update for data that were held by the ParserOutput object, unless the refresh of a page purged in the same request has stored them.
+
+#### ParserCacheSaveComplete
+ParserCacheSaveComplete is called after a ParserOutput was saved to the parser cache and, like LinksUpdate, hands a copy of the page's data to the refresh of a page purged in the same request.
 
 #### PageSaveComplete
 PageSaveComplete is called after a page is saved, null edits included, and records who saved the revision, so that only the store update of that save may change the page's protection from an `Is edit protected` annotation.

@@ -10,6 +10,7 @@ use Psr\Log\LoggerInterface;
 use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\ParsoidAnnotationLinks;
+use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\ParserData;
@@ -38,6 +39,7 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		private readonly RevisionGuard $revisionGuard,
 		private readonly SiteReadiness $siteReadiness,
 		private readonly ParsoidAnnotationLinks $parsoidAnnotationLinks,
+		private readonly PurgedPages $purgedPages,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -68,6 +70,10 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		$title = $linksUpdate->getTitle();
 
 		if ( $this->revisionGuard->isSkippableUpdate( $title ) ) {
+			return true;
+		}
+
+		if ( $this->purgedPages->refreshStoresDataOf( $linksUpdate->getParserOutput() ) ) {
 			return true;
 		}
 
