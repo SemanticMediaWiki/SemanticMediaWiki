@@ -58,7 +58,7 @@ class ArticleDelete implements PageDeleteCompleteHook {
 	}
 
 	/**
-	 * @since 7.6.0
+	 * @since 7.5.1
 	 */
 	public function onPageDeleteComplete(
 		ProperPageIdentity $page,
@@ -74,7 +74,7 @@ class ArticleDelete implements PageDeleteCompleteHook {
 
 	/**
 	 * @since 7.0.0
-	 * @deprecated since 7.6.0, SMW handles PageDeleteComplete instead
+	 * @deprecated since 7.5.1, SMW handles PageDeleteComplete instead
 	 */
 	public function onArticleDelete( WikiPage $wikiPage, User $user, &$reason, &$error, Status &$status, $suppress ) {
 		$this->scheduleDeleteFor( $wikiPage->getTitle() );
