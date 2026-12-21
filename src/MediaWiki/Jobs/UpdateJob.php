@@ -15,6 +15,7 @@ use SMW\MediaWiki\PageCreator;
 use SMW\SerializerFactory;
 use SMW\Settings;
 use SMW\Store;
+use Wikimedia\Rdbms\IDBAccessObject;
 
 /**
  * UpdateJob is responsible for the asynchronous update of semantic data
@@ -115,7 +116,9 @@ class UpdateJob extends Job {
 			return true;
 		}
 
-		if ( $this->getTitle()->exists() ) {
+		// A lagging replica can miss a page created moments ago. Ask the primary only then: its page row would stay
+		// in the LinkCache while the update reads everything else from the replica
+		if ( $this->getTitle()->exists() || $this->getTitle()->exists( IDBAccessObject::READ_LATEST ) ) {
 			return $this->doUpdate();
 		}
 

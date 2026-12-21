@@ -23,6 +23,7 @@ use SMW\Settings;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
+use Wikimedia\Rdbms\IDBAccessObject;
 
 /**
  * @covers \SMW\MediaWiki\Jobs\UpdateJob
@@ -182,7 +183,7 @@ class UpdateJobTest extends TestCase {
 			->method( 'getDBKey' )
 			->willReturn( 'Foo' );
 
-		$title->expects( $this->once() )
+		$title->expects( $this->any() )
 			->method( 'exists' )
 			->willReturn( false );
 
@@ -241,6 +242,27 @@ class UpdateJobTest extends TestCase {
 		$instance->isEnabledJobQueue( false );
 
 		$this->assertTrue( $instance->run() );
+	}
+
+	public function testJobFailsInsteadOfClearingDataOfPageTheReplicaDoesNotShowYet() {
+		$this->contentParser->method( 'getOutput' )->willReturn( null );
+
+		$store = $this->createMock( Store::class );
+		$store->expects( $this->never() )->method( 'clearData' );
+
+		$this->assertFalse(
+			$this->newUpdateJob( $this->newTitleOnlyOnPrimary(), [], $store )->run()
+		);
+	}
+
+	private function newTitleOnlyOnPrimary(): Title {
+		$title = $this->createMock( Title::class );
+
+		$title->method( 'exists' )->willReturnCallback(
+			static fn ( int $flags = 0 ) => ( $flags & IDBAccessObject::READ_LATEST ) !== 0
+		);
+
+		return $title;
 	}
 
 	public function testJobToCompareLastModified() {
