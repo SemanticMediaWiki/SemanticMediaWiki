@@ -43,9 +43,9 @@ class UpdateJob extends Job {
 	const FORCED_UPDATE = 'forcedUpdate';
 
 	/**
-	 * Bypasses a full content parse and only purges the parser cache if the
-	 * stored last-modified timestamp still matches the page's current revision
-	 * timestamp.
+	 * Unless FORCED_UPDATE is set, skips the content parse and the store update
+	 * of a page whose stored last-modified timestamp still matches its current
+	 * revision timestamp.
 	 */
 	const SHALLOW_UPDATE = 'shallowUpdate';
 
@@ -140,16 +140,7 @@ class UpdateJob extends Job {
 
 		$wikiPage = $this->pageCreator->createPage( $title );
 
-		if ( $lastModified !== $wikiPage->getTimestamp() ) {
-			return false;
-		}
-
-		$pageUpdater = $this->pageUpdaterFactory->newPageUpdater();
-		$pageUpdater->addPage( $title );
-		$pageUpdater->markAsPending();
-		$pageUpdater->doPurgeParserCache();
-
-		return true;
+		return $lastModified === $wikiPage->getTimestamp();
 	}
 
 	private function doUpdate() {
