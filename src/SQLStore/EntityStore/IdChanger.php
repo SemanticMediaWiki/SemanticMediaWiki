@@ -157,6 +157,10 @@ class IdChanger {
 
 		$connection = $this->store->getConnection( 'mw.db' );
 
+		// Must come first: the concept table is also a property table, so the loop
+		// below would move its row to the new id even when that is not a concept
+		$this->update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data );
+
 		// Change all id entries in property tables:
 		foreach ( $this->store->getPropertyTables() as $proptable ) {
 
@@ -210,8 +214,6 @@ class IdChanger {
 				}
 			}
 		}
-
-		$this->update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data );
 	}
 
 	private function update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data ): void {
