@@ -4,10 +4,12 @@ namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Output\OutputPage;
+use MediaWiki\Permissions\SimpleAuthority;
 use MediaWiki\Request\WebRequest;
 use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\User;
+use MediaWiki\User\UserIdentityValue;
 use PHPUnit\Framework\TestCase;
 use Skin;
 use SMW\MediaWiki\Hooks\BeforePageDisplay;
@@ -204,6 +206,47 @@ class BeforePageDisplayTest extends TestCase {
 		];
 
 		return $provider;
+	}
+
+	public function testIncompleteSetupTasksNoticeIsShownToAdministrators() {
+		$this->assertStringContainsString(
+			'cdx-message',
+			$this->getPageHtml( [ 'smw-install-incomplete-elasticstore-indexrebuild' ], [ 'edit', 'smw-admin' ] )
+		);
+	}
+
+	public function testIncompleteSetupTasksNoticeIsHiddenFromOtherUsers() {
+		$this->assertStringNotContainsString(
+			'cdx-message',
+			$this->getPageHtml( [ 'smw-install-incomplete-elasticstore-indexrebuild' ], [ 'edit' ] )
+		);
+	}
+
+	public function testIncompleteSetupTasksNoticeIsHiddenWithoutIncompleteTasks() {
+		$this->assertStringNotContainsString(
+			'cdx-message',
+			$this->getPageHtml( [], [ 'edit', 'smw-admin' ] )
+		);
+	}
+
+	/**
+	 * @param string[] $incompleteTasks
+	 * @param string[] $userRights
+	 */
+	private function getPageHtml( array $incompleteTasks, array $userRights ): string {
+		$this->setupFile->method( 'findIncompleteTasks' )
+			->willReturn( $incompleteTasks );
+
+		$context = new RequestContext();
+		$context->setTitle( Title::makeTitle( NS_MAIN, 'Foo' ) );
+		$context->setAuthority( new SimpleAuthority( new UserIdentityValue( 42, 'Foo' ), $userRights ) );
+
+		$outputPage = new OutputPage( $context );
+
+		$instance = new BeforePageDisplay( $this->userOptionsLookup, $this->settings, $this->setupFile );
+		$instance->onBeforePageDisplay( $outputPage, $this->skin );
+
+		return $outputPage->getHTML();
 	}
 
 }
