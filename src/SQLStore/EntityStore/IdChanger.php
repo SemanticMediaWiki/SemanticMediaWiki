@@ -169,11 +169,9 @@ class IdChanger {
 					->caller( __METHOD__ )
 					->fetchRow();
 
-				if ( $row === false ) {
-					continue;
+				if ( $row !== false ) {
+					$this->replaceId( $proptable->getName(), 's_id', $old_id, $new_id );
 				}
-
-				$this->replaceId( $proptable->getName(), 's_id', $old_id, $new_id );
 			}
 
 			if ( $po_data ) {

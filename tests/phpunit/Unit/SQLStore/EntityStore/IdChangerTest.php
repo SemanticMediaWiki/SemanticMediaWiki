@@ -486,6 +486,30 @@ class IdChangerTest extends TestCase {
 		$this->assertContains( [ SQLStore::CONCEPT_CACHE_TABLE, [ 'o_id' => 42 ] ], $deletes );
 	}
 
+	public function testChange_ReplacesPropertyAndValueReferencesWithoutSubjectRow() {
+		$this->store->method( 'getPropertyTables' )->willReturn( [
+			$this->newPropertyTableDefinition( 'smw_foo', [ '_foo' => FieldType::FIELD_ID ] )
+		] );
+
+		// the old id is in no s_id, but in a value column
+		$this->connection->method( 'newSelectQueryBuilder' )->willReturnOnConsecutiveCalls(
+			$this->createMockSelectQueryBuilder( [] ),
+			$this->createMockSelectQueryBuilder( [ (object)[] ] )
+		);
+
+		$updateTables = $updateSets = [];
+		$this->connection->method( 'newUpdateQueryBuilder' )
+			->willReturn( $this->createMockUpdateQueryBuilder( $updateTables, $updateSets ) );
+
+		$instance = new IdChanger( $this->store );
+		$instance->change( 42, 1001 );
+
+		$updates = array_map( null, $updateTables, $updateSets );
+		$this->assertNotContains( [ 'smw_foo', [ 's_id' => 1001 ] ], $updates );
+		$this->assertContains( [ 'smw_foo', [ 'p_id' => 1001 ] ], $updates );
+		$this->assertContains( [ 'smw_foo', [ '_foo' => 1001 ] ], $updates );
+	}
+
 	public function testChange_ToSameIdDeletesNothing() {
 		$deleteTables = [];
 
