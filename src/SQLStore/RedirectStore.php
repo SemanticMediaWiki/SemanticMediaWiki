@@ -22,6 +22,8 @@ class RedirectStore {
 
 	const TABLE_NAME = 'smw_fpt_redi';
 
+	private const POOLCACHE_ID = 'sql.store.redirect.infostore';
+
 	private Flag $equalitySupport;
 
 	private bool $isCommandLineMode = false;
@@ -36,9 +38,18 @@ class RedirectStore {
 		private ?InMemoryLruCache $cache = null,
 	) {
 		if ( $this->cache === null ) {
-			$this->cache = InMemoryPoolCache::getInstance()->getPoolCacheById( 'sql.store.redirect.infostore' );
+			$this->cache = InMemoryPoolCache::getInstance()->getPoolCacheById( self::POOLCACHE_ID );
 		}
 		$this->equalitySupport = new Flag( 0 );
+	}
+
+	/**
+	 * @since 7.5.2
+	 */
+	public function initCache(): void {
+		$inMemoryPoolCache = InMemoryPoolCache::getInstance();
+		$inMemoryPoolCache->resetPoolCacheById( self::POOLCACHE_ID );
+		$this->cache = $inMemoryPoolCache->getPoolCacheById( self::POOLCACHE_ID );
 	}
 
 	/**

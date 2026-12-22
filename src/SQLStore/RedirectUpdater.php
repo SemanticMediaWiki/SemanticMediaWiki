@@ -262,6 +262,11 @@ class RedirectUpdater {
 	 * @param WikiPage $subject
 	 */
 	public function discardRemnantRedirects( WikiPage $subject ): void {
+		// The lookup ignores the subobject name and would find the redirect of the page
+		if ( $subject->getSubobjectName() !== '' ) {
+			return;
+		}
+
 		$entityIdManager = $this->store->getObjectIds();
 		$target_id = 0;
 

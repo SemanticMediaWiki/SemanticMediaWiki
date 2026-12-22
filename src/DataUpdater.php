@@ -470,12 +470,6 @@ class DataUpdater {
 	private function checkForPossibleRedirectPreUpdate(
 		SemanticData $semanticData
 	): SemanticData {
-		// Check only during online-mode so that when a user operates Special:MovePage
-		// or #redirect the same process is applied
-		if ( !$this->canCreateUpdateJob ) {
-			return $semanticData;
-		}
-
 		$redirects = $semanticData->getPropertyValues(
 			new Property( '_REDI' )
 		);
@@ -488,7 +482,19 @@ class DataUpdater {
 			return $semanticData;
 		}
 
+		// An update job needs this only for a page still stored without its redirect, as after a failed
+		// update. Changing the title runs or queues another update job for the page, which must end there.
+		if ( !$this->canCreateUpdateJob && !$this->isStoredWithoutRedirect( $semanticData->getSubject() ) ) {
+			return $semanticData;
+		}
+
 		return $this->updateRedirectTarget( $semanticData, $target );
+	}
+
+	private function isStoredWithoutRedirect( DIWikiPage $subject ): bool {
+		$entityIdManager = $this->store->getObjectIds();
+
+		return $entityIdManager->exists( $subject ) && !$entityIdManager->isRedirect( $subject );
 	}
 
 	private function updateRedirectTarget(
