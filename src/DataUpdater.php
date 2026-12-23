@@ -537,10 +537,6 @@ class DataUpdater {
 		// from the `Store`.
 		$redirectOnlyData = new SemanticData( $semanticData->getSubject() );
 		$redirectOnlyData->addPropertyObjectValue( new Property( '_REDI' ), $target );
-		$redirectOnlyData->setOption(
-			Enum::OPT_SUSPEND_PURGE,
-			$semanticData->getOption( Enum::OPT_SUSPEND_PURGE )
-		);
 
 		return $redirectOnlyData;
 	}

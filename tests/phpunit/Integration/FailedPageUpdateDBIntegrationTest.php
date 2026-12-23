@@ -247,7 +247,7 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->editPage( 'Later_job_redirect_target', '[[Failed redirect value::Target]]' );
 		$this->editPage( $page, '#REDIRECT [[Later job redirect target]] {{#subobject:Part|Failed redirect value=New part}}' );
 
-		$this->runUpdateJobFails( $page );
+		$this->assertFalse( $this->runUpdateJobFails( $page ) );
 
 		$this->assertStoredAsRedirectWithoutValues( $page, 'Later_job_redirect_target' );
 	}
@@ -258,7 +258,7 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->editPage( $page, '#REDIRECT [[Referenced redirect target]]' );
 		$this->editPage( 'Referenced_redirect_user', "[[Failed redirect value::$page#Part]]" );
 
-		$this->runUpdateJobFails( $page );
+		$this->assertFalse( $this->runUpdateJobFails( $page ) );
 
 		$this->assertStoredAsRedirectWithoutValues( $page, 'Referenced_redirect_target' );
 	}
