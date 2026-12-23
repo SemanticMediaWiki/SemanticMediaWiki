@@ -242,6 +242,27 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testRedirectWithASubobjectStaysARedirectWhenALaterUpdateJobRuns(): void {
+		$page = 'Later_job_redirect';
+		$this->editPage( 'Later_job_redirect_target', '[[Failed redirect value::Target]]' );
+		$this->editPage( $page, '#REDIRECT [[Later job redirect target]] {{#subobject:Part|Failed redirect value=New part}}' );
+
+		$this->runUpdateJobFails( $page );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Later_job_redirect_target' );
+	}
+
+	public function testRedirectStaysARedirectWhenAnUpdateJobRemovesASubobjectAnotherPageRefersTo(): void {
+		$page = 'Referenced_redirect';
+		$this->editPage( 'Referenced_redirect_target', '[[Failed redirect value::Target]]' );
+		$this->editPage( $page, '#REDIRECT [[Referenced redirect target]]' );
+		$this->editPage( 'Referenced_redirect_user', "[[Failed redirect value::$page#Part]]" );
+
+		$this->runUpdateJobFails( $page );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Referenced_redirect_target' );
+	}
+
 	private function failNextUpdateOf( string $page ): void {
 		$this->failNextUpdateWith( $page, new DBError( null, 'Record has changed since last read' ) );
 	}
