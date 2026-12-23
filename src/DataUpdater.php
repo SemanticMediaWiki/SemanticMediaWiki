@@ -482,13 +482,16 @@ class DataUpdater {
 			return $semanticData;
 		}
 
-		// An update job needs this only for a page still stored without its redirect, as after a failed
-		// update. Changing the title runs or queues another update job for the page, which must end there.
-		if ( !$this->canCreateUpdateJob && !$this->isStoredWithoutRedirect( $semanticData->getSubject() ) ) {
-			return $semanticData;
+		if ( $this->canCreateUpdateJob ) {
+			return $this->updateRedirectTarget( $semanticData, $target );
 		}
 
-		return $this->updateRedirectTarget( $semanticData, $target );
+		// Changing the title runs or queues more update jobs, so an update job that did it could repeat without end
+		if ( $this->isStoredWithoutRedirect( $semanticData->getSubject() ) ) {
+			$this->store->clearData( $semanticData->getSubject() );
+		}
+
+		return $this->newRedirectOnlyData( $semanticData, $target );
 	}
 
 	private function isStoredWithoutRedirect( DIWikiPage $subject ): bool {
@@ -501,8 +504,26 @@ class DataUpdater {
 		SemanticData $semanticData,
 		DIWikiPage $target
 	): SemanticData {
-		$subject = $semanticData->getSubject();
+		// #895
+		// Force a manual changeTitle before the general update otherwise
+		// #redirect can cause an inconsistent data container
+		$sourceTitle = $semanticData->getSubject()->getTitle();
+		$targetTitle = $target->getTitle();
 
+		$this->store->changeTitle(
+			$sourceTitle,
+			$targetTitle,
+			$sourceTitle->getArticleID(),
+			$targetTitle->getArticleID()
+		);
+
+		return $this->newRedirectOnlyData( $semanticData, $target );
+	}
+
+	private function newRedirectOnlyData(
+		SemanticData $semanticData,
+		DIWikiPage $target
+	): SemanticData {
 		// The general rule is that a redirect page is not expected to contain
 		// any other annotation other than that of the redirect target.
 
@@ -514,23 +535,14 @@ class DataUpdater {
 		// Clear the data and only keep the reference to the traget, using this as
 		// safeguard so that even when text contains annotations there are removed
 		// from the `Store`.
-		$semanticData = new SemanticData( $subject );
-		$semanticData->addPropertyObjectValue( new Property( '_REDI' ), $target );
-
-		// #895
-		// Force a manual changeTitle before the general update otherwise
-		// #redirect can cause an inconsistent data container
-		$source = $subject->getTitle();
-		$target = $target->getTitle();
-
-		$this->store->changeTitle(
-			$source,
-			$target,
-			$source->getArticleID(),
-			$target->getArticleID()
+		$redirectOnlyData = new SemanticData( $semanticData->getSubject() );
+		$redirectOnlyData->addPropertyObjectValue( new Property( '_REDI' ), $target );
+		$redirectOnlyData->setOption(
+			Enum::OPT_SUSPEND_PURGE,
+			$semanticData->getOption( Enum::OPT_SUSPEND_PURGE )
 		);
 
-		return $semanticData;
+		return $redirectOnlyData;
 	}
 
 }

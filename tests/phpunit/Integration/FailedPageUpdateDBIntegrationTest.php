@@ -213,7 +213,7 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertStoredAsRedirectWithoutValues( $page, 'Failed_deferred_redirect_target' );
 	}
 
-	public function testUpdateJobsOfPagesThatRedirectToEachOtherEnd(): void {
+	public function testPagesThatRedirectToEachOtherAreStoredAsRedirectsByTheirUpdateJobs(): void {
 		$failure = new Error( 'Annotation handler failed' );
 
 		foreach ( [ 'Failed_redirect_A' => 'Failed redirect B', 'Failed_redirect_B' => 'Failed redirect A' ] as $page => $target ) {
@@ -222,16 +222,22 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 			$this->editPageThatFails( $page, "#REDIRECT [[$target]] {{#subobject:Part|Failed redirect value=New}}", $failure );
 		}
 
-		$this->runUpdateJobFails( 'Failed_redirect_A' );
+		$jobFailed = [
+			'A' => $this->runUpdateJobFails( 'Failed_redirect_A' ),
+			'B' => $this->runUpdateJobFails( 'Failed_redirect_B' )
+		];
 
 		$entityIdManager = $this->getStore()->getObjectIds();
 		$entityIdManager->initCache();
 
 		$this->assertSame(
-			[ 'A' => true, 'B' => true ],
+			[ 'failed jobs' => [ 'A' => false, 'B' => false ], 'redirects' => [ 'A' => true, 'B' => true ] ],
 			[
-				'A' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_A', NS_MAIN ) ),
-				'B' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_B', NS_MAIN ) )
+				'failed jobs' => $jobFailed,
+				'redirects' => [
+					'A' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_A', NS_MAIN ) ),
+					'B' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_B', NS_MAIN ) )
+				]
 			]
 		);
 	}

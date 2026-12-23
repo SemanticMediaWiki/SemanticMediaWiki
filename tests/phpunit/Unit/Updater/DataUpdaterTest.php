@@ -26,6 +26,7 @@ use SMW\MediaWiki\RevisionGuard;
 use SMW\Property\ChangePropagationNotifier;
 use SMW\Property\SpecificationLookup;
 use SMW\Protection\SavedRevisions;
+use SMW\SQLStore\EntityStore\EntityIdManager;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
@@ -618,6 +619,96 @@ class DataUpdaterTest extends TestCase {
 		);
 
 		$instance->canCreateUpdateJob( true );
+		$instance->doUpdate();
+	}
+
+	/**
+	 * @dataProvider storedRedirectStateProvider
+	 */
+	public function testUpdateJobOfARedirectStartsNoFurtherJobsAndClearsOnlyAPageStoredWithoutItsRedirect(
+		bool $exists, bool $isRedirect, array $expectedCalls
+	): void {
+		$calls = [];
+		$stored = null;
+
+		$this->runUpdateJobOfRedirect(
+			$this->newStoreRecordingRedirectUpdate( $exists, $isRedirect, $calls, $stored ),
+			$this->newRedirectData()
+		);
+
+		$this->assertSame( $expectedCalls, $calls );
+	}
+
+	public static function storedRedirectStateProvider(): iterable {
+		yield 'stored without its redirect' => [ true, false, [ 'clearData', 'updateData' ] ];
+		yield 'stored as a redirect' => [ true, true, [ 'updateData' ] ];
+		yield 'not stored yet' => [ false, false, [ 'updateData' ] ];
+	}
+
+	public function testUpdateJobStoresOnlyTheRedirectOfARedirectWithASubobject(): void {
+		$calls = [];
+		$stored = null;
+		$semanticData = $this->newRedirectData();
+		$semanticData->addSubSemanticData( new SemanticData( new WikiPage( 'Foo', NS_MAIN, '', 'Part' ) ) );
+
+		$this->runUpdateJobOfRedirect(
+			$this->newStoreRecordingRedirectUpdate( true, true, $calls, $stored ),
+			$semanticData
+		);
+
+		$this->assertSame(
+			[ 'properties' => [ '_REDI' ], 'subobjects' => [] ],
+			[ 'properties' => array_keys( $stored->getProperties() ), 'subobjects' => $stored->getSubSemanticData() ]
+		);
+	}
+
+	private function newRedirectData(): SemanticData {
+		$semanticData = new SemanticData( new WikiPage( 'Foo', NS_MAIN ) );
+		$semanticData->addPropertyObjectValue( new Property( '_REDI' ), new WikiPage( 'Bar', NS_MAIN ) );
+
+		return $semanticData;
+	}
+
+	private function newStoreRecordingRedirectUpdate(
+		bool $exists, bool $isRedirect, array &$calls, ?SemanticData &$stored
+	): Store {
+		$idTable = $this->createMock( EntityIdManager::class );
+		$idTable->method( 'exists' )->willReturn( $exists );
+		$idTable->method( 'isRedirect' )->willReturn( $isRedirect );
+
+		$store = $this->createMock( SQLStore::class );
+		$store->method( 'getObjectIds' )->willReturn( $idTable );
+		$store->method( 'getConnection' )->willReturn( $this->createMock( Database::class ) );
+
+		foreach ( [ 'changeTitle', 'clearData' ] as $method ) {
+			$store->method( $method )->willReturnCallback( static function () use ( $method, &$calls ): void {
+				$calls[] = $method;
+			} );
+		}
+
+		$store->method( 'updateData' )->willReturnCallback(
+			static function ( SemanticData $semanticData ) use ( &$calls, &$stored ): void {
+				$calls[] = 'updateData';
+				$stored = $semanticData;
+			}
+		);
+
+		return $store;
+	}
+
+	private function runUpdateJobOfRedirect( Store $store, SemanticData $semanticData ): void {
+		$this->revisionGuard->method( 'getRevision' )->willReturn( $this->revision );
+
+		$instance = new DataUpdater(
+			$store,
+			$semanticData,
+			$this->changePropagationNotifier,
+			$this->pageCreator,
+			$this->eventDispatcher
+		);
+
+		$instance->setRevisionGuard( $this->revisionGuard );
+		$instance->canCreateUpdateJob( false );
 		$instance->doUpdate();
 	}
 
