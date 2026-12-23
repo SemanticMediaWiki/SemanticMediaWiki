@@ -6,6 +6,7 @@ use ParamProcessor\Options;
 use ParamProcessor\ParamDefinition;
 use ParamProcessor\ProcessedParam;
 use ParamProcessor\Processor;
+use SMW\Localizer\Message;
 use SMW\Parser\RecursiveTextProcessor;
 use SMW\Query\Exception\ResultFormatNotFoundException;
 use SMW\Query\Processor\DefaultParamDefinition;
@@ -463,10 +464,11 @@ class QueryProcessor implements QueryContext {
 	 * @since 1.8
 	 *
 	 * @param string $format
+	 * @param int|string $language Language code or Message constant for the common searchlabel default
 	 *
 	 * @return ParamDefinition[]
 	 */
-	public static function getFormatParameters( $format ): array {
+	public static function getFormatParameters( $format, int|string $language = Message::USER_LANGUAGE ): array {
 		ResultFormat::resolveFormatAliases( $format );
 
 		if ( !array_key_exists( $format ?? '', $GLOBALS['smwgResultFormats'] ) ) {
@@ -480,7 +482,9 @@ class QueryProcessor implements QueryContext {
 		}
 
 		return ParamDefinition::getCleanDefinitions(
-			$resultPrinter->getParamDefinitions( self::getParameters( null, $resultPrinter ) )
+			$resultPrinter->getParamDefinitions(
+				DefaultParamDefinition::getParamDefinitions( null, $resultPrinter, $language )
+			)
 		);
 	}
 

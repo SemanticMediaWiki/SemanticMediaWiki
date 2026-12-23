@@ -94,6 +94,16 @@
 					"⧼"
 				]
 			}
+		},
+		{
+			"type": "parser",
+			"about": "#6 (#7295) the searchlabel default is in the requested language",
+			"subject": "smwdoc-list",
+			"assert-output": {
+				"to-contain": [
+					"(smw_iq_moreresults)"
+				]
+			}
 		}
 	],
 	"settings": {

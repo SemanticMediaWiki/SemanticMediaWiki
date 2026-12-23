@@ -25,11 +25,16 @@ class DefaultParamDefinition {
 	 *
 	 * @param int|null $context
 	 * @param ResultPrinter|null $resultPrinter
+	 * @param int|string $language Language code or Message constant for the searchlabel default outside inline queries
 	 *
 	 * @return ParamDefinition[]
 	 */
-	public static function getParamDefinitions( $context = null, ?ResultPrinter $resultPrinter = null ): array {
-		return self::buildParamDefinitions( $GLOBALS, $context, $resultPrinter );
+	public static function getParamDefinitions(
+		$context = null,
+		?ResultPrinter $resultPrinter = null,
+		int|string $language = Message::USER_LANGUAGE
+	): array {
+		return self::buildParamDefinitions( $GLOBALS, $context, $resultPrinter, $language );
 	}
 
 	/**
@@ -51,7 +56,12 @@ class DefaultParamDefinition {
 	 *
 	 * @return ParamDefinition[]
 	 */
-	public static function buildParamDefinitions( array $vars, $context = null, ?ResultPrinter $resultPrinter = null ): array {
+	public static function buildParamDefinitions(
+		array $vars,
+		$context = null,
+		?ResultPrinter $resultPrinter = null,
+		int|string $language = Message::USER_LANGUAGE
+	): array {
 		$params = [];
 
 		$allowedFormats = $vars['smwgResultFormats'];
@@ -132,7 +142,7 @@ class DefaultParamDefinition {
 		$params['searchlabel'] = [
 			'default' => $context === QueryContext::INLINE_QUERY
 				? DeferredLocalizedMessage::newMarker( 'further-results' )
-				: Message::get( 'smw_iq_moreresults', Message::TEXT, Message::USER_LANGUAGE )
+				: Message::get( 'smw_iq_moreresults', Message::TEXT, $language )
 		];
 
 		$params['default'] = [

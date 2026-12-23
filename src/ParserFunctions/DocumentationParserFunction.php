@@ -37,12 +37,12 @@ class DocumentationParserFunction {
 
 		$parameters = $result->getParameters();
 		$format = $parameters['format']->getValue();
+		$this->language = $parameters['language']->getValue();
 
 		$formatParameters = QueryProcessor::getFormatParameters(
-			$format
+			$format,
+			$this->language
 		);
-
-		$this->language = $parameters['language']->getValue();
 
 		if ( $formatParameters === [] ) {
 			return $this->msg( 'smw-smwdoc-default-no-parameter-list', $format );
