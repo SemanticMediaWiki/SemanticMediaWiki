@@ -117,9 +117,11 @@ class ValueFormatterTest extends TestCase {
 	}
 
 	public function testIncomingPropertyShowsItsStatedInverseLabel() {
+		$inversePropertyLabel = wfMessage( 'smw_inverse_label_property' )->text();
+
 		$this->store->method( 'getPropertyValues' )->willReturnCallback(
 			static fn ( WikiPage $subject, Property $property ) =>
-				[ $subject->getDBkey(), $property->getKey() ] === [ 'Has_child', 'Inverse_property_label' ]
+				[ $subject->getDBkey(), $property->getLabel() ] === [ 'Has_child', $inversePropertyLabel ]
 					? [ new WikiPage( 'Is_child_of', NS_MAIN ) ]
 					: []
 		);
