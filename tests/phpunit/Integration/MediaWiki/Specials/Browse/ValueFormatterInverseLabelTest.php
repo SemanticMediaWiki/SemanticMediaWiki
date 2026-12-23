@@ -37,11 +37,9 @@ class ValueFormatterInverseLabelTest extends SMWIntegrationTestCase {
 		$propertyValue = DataValueFactory::getInstance()->newPropertyValueByLabel( 'Has child' );
 		$valueFormatter = new ValueFormatter( $this->getStore() );
 
-		$valueFormatter->getPropertyLabel( $propertyValue, true, true );
-
-		$this->assertSame(
-			ValueFormatter::addNonBreakingSpace( wfMessage( 'smw_inverse_label_default', 'Has child' )->text() ),
-			$propertyValue->getCaption()
+		$this->assertStringContainsString(
+			'>Has&#160;child&#160;of</a>',
+			$valueFormatter->getPropertyLabel( $propertyValue, true, true )
 		);
 	}
 
