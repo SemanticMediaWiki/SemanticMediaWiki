@@ -42,7 +42,7 @@ class ConceptDescriptionInterpreter {
 	public function interpretDescription(
 		ConceptDescription $description,
 		bool $isConjunction = false
-	): array|Condition {
+	): Condition {
 		$concept = $description->getConcept();
 
 		// Break mutual/transitive concept cycles (for example A -> B -> A). The
@@ -54,7 +54,7 @@ class ConceptDescriptionInterpreter {
 
 		if ( isset( $this->activeConcepts[$hash] ) ) {
 			$this->conditionBuilder->addError( [ 'smw-query-condition-circular', $description->getQueryString() ] );
-			return [];
+			return $this->matchNothing();
 		}
 
 		// Bound the total concept expansion for this query build. The cycle guard
@@ -63,7 +63,7 @@ class ConceptDescriptionInterpreter {
 		// re-expanded once per path and grows without limit.
 		if ( !$this->expansionGuard->acquire() ) {
 			$this->conditionBuilder->addError( [ 'smw-query-condition-circular', $description->getQueryString() ] );
-			return [];
+			return $this->matchNothing();
 		}
 
 		try {
@@ -73,7 +73,7 @@ class ConceptDescriptionInterpreter {
 			);
 
 			if ( $value === null || $value === [] ) {
-				return [];
+				return $this->matchNothing();
 			}
 
 			$value = end( $value );
@@ -83,7 +83,7 @@ class ConceptDescriptionInterpreter {
 			);
 
 			if ( $this->hasCircularConceptDescription( $description, $concept ) ) {
-				return [];
+				return $this->matchNothing();
 			}
 
 			$this->activeConcepts[$hash] = true;
@@ -105,6 +105,16 @@ class ConceptDescriptionInterpreter {
 			unset( $this->activeConcepts[$hash] );
 			$this->expansionGuard->release();
 		}
+	}
+
+	/**
+	 * A conjunction drops an empty condition, which would let the other
+	 * conditions match on their own.
+	 */
+	private function matchNothing(): Condition {
+		return $this->conditionBuilder->newCondition(
+			$this->conditionBuilder->getFieldMapper()->exists( 'empty.lookup_query' )
+		);
 	}
 
 	private function terms_lookup( $description, WikiPage $concept, $params ) {

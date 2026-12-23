@@ -5,11 +5,13 @@ namespace SMW\Tests\Unit\Elastic\QueryEngine\DescriptionInterpreters;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Concept;
 use SMW\DataItems\WikiPage;
+use SMW\Elastic\QueryEngine\Condition;
 use SMW\Elastic\QueryEngine\ConditionBuilder;
 use SMW\Elastic\QueryEngine\DescriptionInterpreters\ConceptDescriptionInterpreter;
 use SMW\Elastic\QueryEngine\TermsLookup;
 use SMW\Elastic\QueryEngine\TermsLookup\Parameters;
 use SMW\Query\DescriptionFactory;
+use SMW\Query\Language\ConceptDescription;
 use SMW\Query\Language\Description;
 use SMW\Query\Parser;
 use SMW\Store;
@@ -84,16 +86,50 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 		);
 	}
 
-	public function testInterpretDescription_EmptyConcept() {
-		$instance = $this->newInstance();
+	public function testInterpretDescription_UndefinedConceptMatchesNothing() {
+		$this->store->expects( $this->any() )
+			->method( 'getPropertyValues' )
+			->willReturn( [] );
 
-		$conceptDescription = $this->descriptionFactory->newConceptDescription(
-			WikiPage::newFromText( 'Foo', SMW_NS_CONCEPT )
+		$this->assertMatchesNothing(
+			$this->newInstance()->interpretDescription( $this->newConceptDescription( 'Foo' ) )
 		);
+	}
 
-		$this->assertEquals(
-			[],
-			$instance->interpretDescription( $conceptDescription )
+	public function testInterpretDescription_SelfReferencingConceptMatchesNothing() {
+		$conceptDescription = $this->newConceptDescription( 'Foo' );
+
+		$this->store->expects( $this->any() )
+			->method( 'getPropertyValues' )
+			->willReturn( [ $this->createMock( Concept::class ) ] );
+
+		$this->queryParser->expects( $this->any() )
+			->method( 'getQueryDescription' )
+			->willReturn( $conceptDescription );
+
+		$this->assertMatchesNothing(
+			$this->newInstance()->interpretDescription( $conceptDescription )
+		);
+	}
+
+	public function testInterpretDescription_ConceptBeyondExpansionLimitMatchesNothing() {
+		$this->assertMatchesNothing(
+			$this->newInstance( 0 )->interpretDescription( $this->newConceptDescription( 'Foo' ) )
+		);
+	}
+
+	private function newConceptDescription( string $name ): ConceptDescription {
+		return $this->descriptionFactory->newConceptDescription(
+			WikiPage::newFromText( $name, SMW_NS_CONCEPT )
+		);
+	}
+
+	private function assertMatchesNothing( array|Condition|null $condition ): void {
+		// ConjunctionInterpreter ignores anything that is not a Condition
+		$this->assertInstanceOf( Condition::class, $condition );
+		$this->assertSame(
+			'{"bool":{"must":{"exists":{"field":"empty.lookup_query"}}}}',
+			(string)$condition
 		);
 	}
 
@@ -154,7 +190,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 		$instance = $this->newInstance();
 
 		// Re-enter the same concept once during expansion to simulate a cycle; the
-		// nested call must short-circuit to [] instead of recursing without bound.
+		// nested call must match nothing instead of recursing without bound.
 		$reentryResult = null;
 		$reentered = false;
 
@@ -171,7 +207,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 
 		$instance->interpretDescription( $conceptDescription );
 
-		$this->assertSame( [], $reentryResult );
+		$this->assertMatchesNothing( $reentryResult );
 	}
 
 	public function testInterpretDescription_FanOutExpansionIsBounded() {
