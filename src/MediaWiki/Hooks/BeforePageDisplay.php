@@ -75,7 +75,7 @@ class BeforePageDisplay implements BeforePageDisplayHook {
 		$incompleteTasks = $this->setupFile->findIncompleteTasks();
 		$isUpgrade = $this->setupFile->get( SetupFile::PREVIOUS_VERSION );
 
-		if ( $incompleteTasks !== [] ) {
+		if ( $incompleteTasks !== [] && $out->getAuthority()->isAllowed( 'smw-admin' ) ) {
 			$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
 			$out->prependHTML( $this->createIncompleteSetupTaskNotification( $title, $incompleteTasks, $isUpgrade ) );
 		}
