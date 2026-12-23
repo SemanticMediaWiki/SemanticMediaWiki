@@ -191,9 +191,8 @@ class ValueFormatter {
 		$inverseDataItem = $inverseProperty->getDataItem();
 		$dataItems = [];
 
-		// A translation that does not parse as a property label (e.g. a trailing
-		// period read as a property chain) yields an error item, which the store
-		// cannot be queried with, so fall back to the default label (#7293)
+		// A translation may not parse as a property label, e.g. a trailing period
+		// reads as a property chain (#7293)
 		if ( $inverseDataItem instanceof Property ) {
 			$dataItems = $this->store->getPropertyValues(
 				$property->getDiWikiPage(),

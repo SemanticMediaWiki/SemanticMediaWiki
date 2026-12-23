@@ -8,9 +8,8 @@ use SMW\MediaWiki\Specials\Browse\ValueFormatter;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
- * Needs the store and a translation of `smw_inverse_label_property` that is not
- * a valid property label. Only database messages can replace a translation, and
- * a unit test cannot enable them.
+ * Needs MediaWiki's integration base class to replace a translation through a
+ * config and a hook override.
  *
  * @covers \SMW\MediaWiki\Specials\Browse\ValueFormatter
  * @group semantic-mediawiki
