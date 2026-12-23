@@ -188,11 +188,17 @@ class ValueFormatter {
 		}
 
 		$inverseProperty = DataValueFactory::getInstance()->newPropertyValueByLabel( wfMessage( 'smw_inverse_label_property' )->text() );
+		$inverseDataItem = $inverseProperty->getDataItem();
+		$dataItems = [];
 
-		$dataItems = $this->store->getPropertyValues(
-			$property->getDiWikiPage(),
-			$inverseProperty->getDataItem()
-		);
+		// A translation may not parse as a property label, e.g. a trailing period
+		// reads as a property chain (#7293)
+		if ( $inverseDataItem instanceof Property ) {
+			$dataItems = $this->store->getPropertyValues(
+				$property->getDiWikiPage(),
+				$inverseDataItem
+			);
+		}
 
 		if ( $dataItems !== [] ) {
 			$text = str_replace( '_', ' ', end( $dataItems )->getDBKey() );
