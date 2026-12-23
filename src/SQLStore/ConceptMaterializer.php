@@ -175,12 +175,7 @@ class ConceptMaterializer {
 		return [];
 	}
 
-	/**
-	 * @param Title $concept
-	 *
-	 * @return string
-	 */
-	public function getConceptCacheText( Title $concept ): string|bool {
+	public function getConceptCacheText( Title $concept ): string|false {
 		$values = $this->store->getPropertyValues(
 			WikiPage::newFromTitle( $concept ),
 			new Property( '_CONC' )
@@ -190,9 +185,8 @@ class ConceptMaterializer {
 		 * @var bool|Concept $di
 		 */
 		$di = end( $values );
-		$conceptQueryText = $di === false ?: $di->getConceptQuery();
 
-		return $conceptQueryText;
+		return $di === false ? false : $di->getConceptQuery();
 	}
 
 	public function delete( Title $concept ): void {

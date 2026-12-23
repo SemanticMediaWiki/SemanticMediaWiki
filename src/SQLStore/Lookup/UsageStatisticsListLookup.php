@@ -125,7 +125,8 @@ class UsageStatisticsListLookup implements ListLookup {
 	 * @return int
 	 */
 	public function getConceptCount(): int {
-		return $this->count( '_CONC' );
+		// Before 7.5.2, a Concept page without a definition was stored with an empty text
+		return $this->count( '_CONC', [ "concept_txt != ''" ] );
 	}
 
 	/**
@@ -314,10 +315,11 @@ class UsageStatisticsListLookup implements ListLookup {
 		return (int)$count;
 	}
 
-	private function count( string $type ): int {
+	private function count( string $type, array $conditions = [] ): int {
 		return (int)$this->store->getConnection()->newSelectQueryBuilder()
 			->select( 'COUNT(s_id)' )
 			->from( $this->findPropertyTableByType( $type )->getName() )
+			->where( $conditions )
 			->caller( __METHOD__ )
 			->fetchField();
 	}

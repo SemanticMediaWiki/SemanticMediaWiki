@@ -253,7 +253,7 @@ class PropertyTableRowMapper {
 
 	/**
 	 * Add cache information to concept data and make sure that there is
-	 * exactly one value for the concept table.
+	 * at most one value for the concept table.
 	 *
 	 * @note This code will vanish when concepts have a more standard
 	 * handling. So not point in optimizing this much now.
@@ -264,21 +264,13 @@ class PropertyTableRowMapper {
 	 * @param array &$insertData
 	 */
 	private function mapConceptTable( $sid, array &$insertData ): void {
+		if ( empty( $insertData['smw_fpt_conc'] ) ) {
+			return;
+		}
+
 		$connection = $this->store->getConnection( 'mw.db' );
 
-		// Make sure that there is exactly one row to be written:
-		if ( array_key_exists( 'smw_fpt_conc', $insertData ) && !empty( $insertData['smw_fpt_conc'] ) ) {
-			$insertValues = end( $insertData['smw_fpt_conc'] );
-		} else {
-			$insertValues = [
-				's_id'          => $sid,
-				'concept_txt'   => '',
-				'concept_docu'  => '',
-				'concept_features' => 0,
-				'concept_size'  => -1,
-				'concept_depth' => -1
-			];
-		}
+		$insertValues = end( $insertData['smw_fpt_conc'] );
 
 		// Keep the cache status only while the cache was built from the definition being stored
 		$row = $connection->newSelectQueryBuilder()
