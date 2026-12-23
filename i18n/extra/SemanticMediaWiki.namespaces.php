@@ -11,6 +11,27 @@
  * @ingroup SMWLanguage
  */
 
+// A localisation cache shared by a wiki farm is also built on wikis where
+// Semantic MediaWiki is not enabled, and there extension.json defines nothing.
+if ( !defined( 'SMW_NS_PROPERTY' ) ) {
+	define( 'SMW_NS_PROPERTY', 102 );
+}
+if ( !defined( 'SMW_NS_PROPERTY_TALK' ) ) {
+	define( 'SMW_NS_PROPERTY_TALK', 103 );
+}
+if ( !defined( 'SMW_NS_CONCEPT' ) ) {
+	define( 'SMW_NS_CONCEPT', 108 );
+}
+if ( !defined( 'SMW_NS_CONCEPT_TALK' ) ) {
+	define( 'SMW_NS_CONCEPT_TALK', 109 );
+}
+if ( !defined( 'SMW_NS_SCHEMA' ) ) {
+	define( 'SMW_NS_SCHEMA', 112 );
+}
+if ( !defined( 'SMW_NS_SCHEMA_TALK' ) ) {
+	define( 'SMW_NS_SCHEMA_TALK', 113 );
+}
+
 $namespaceNames = [];
 
 $namespaceAliases = [];
