@@ -167,6 +167,102 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertSame( 'Stored_later', $this->storedValueOf( 'Failed_update_repeated', 'Failed_update_repeated_value' ) );
 	}
 
+	/**
+	 * @dataProvider redirectTextProvider
+	 */
+	public function testPageWhoseUpdateToARedirectFailedIsStoredAsARedirectByTheQueuedJob( string $page, string $text ): void {
+		$failure = new Error( 'Store backend failed' );
+		$this->editPage( 'Failed_redirect_target', '[[Failed redirect value::Target]]' );
+		$this->editPage( $page, '[[Failed redirect value::Old]] {{#subobject:Part|Failed redirect value=Old part}}' );
+		$this->failNextUpdateWith( $page, $failure );
+		$this->editPageThatFails( $page, $text, $failure );
+
+		$this->runJobs( [ 'minJobs' => 0 ], [ 'type' => 'smw.update' ] );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Failed_redirect_target' );
+	}
+
+	public static function redirectTextProvider(): iterable {
+		yield 'redirect' => [ 'Failed_redirect', '#REDIRECT [[Failed redirect target]]' ];
+		yield 'redirect followed by a subobject' => [
+			'Failed_redirect_with_subobject',
+			'#REDIRECT [[Failed redirect target]] {{#subobject:New part|Other failed redirect value=New}}'
+		];
+	}
+
+	/**
+	 * The job runs in the process of the failed update, as it can in a web request that runs jobs.
+	 */
+	public function testPageWhoseDeferredUpdateToARedirectFailedAfterTheStoreWriteIsStoredAsARedirectByTheQueuedJob(): void {
+		$page = 'Failed_deferred_redirect';
+		$failure = new Error( 'Hook handler failed' );
+		$this->editPage( $page, '[[Failed redirect value::Old]]' );
+		$this->failNextAnnotationOf( $page, $failure );
+		$this->editPageThatFails( $page, '#REDIRECT [[Failed deferred redirect target]]', $failure );
+
+		$semanticData = new SemanticData( new WikiPage( $page, NS_MAIN ) );
+		$semanticData->addPropertyObjectValue(
+			new Property( '_REDI' ),
+			new WikiPage( 'Failed_deferred_redirect_target', NS_MAIN )
+		);
+		$this->failNextHookAfterTheStoreWriteOf( $page, $failure );
+		$this->runDeferredUpdateOfDataThatFails( $semanticData, $failure );
+
+		$this->runJobs( [ 'minJobs' => 0 ], [ 'type' => 'smw.update' ] );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Failed_deferred_redirect_target' );
+	}
+
+	public function testPagesThatRedirectToEachOtherAreStoredAsRedirectsByTheirUpdateJobs(): void {
+		$failure = new Error( 'Annotation handler failed' );
+
+		foreach ( [ 'Failed_redirect_A' => 'Failed redirect B', 'Failed_redirect_B' => 'Failed redirect A' ] as $page => $target ) {
+			$this->editPage( $page, '[[Failed redirect value::Old]]' );
+			$this->failNextAnnotationOf( $page, $failure );
+			$this->editPageThatFails( $page, "#REDIRECT [[$target]] {{#subobject:Part|Failed redirect value=New}}", $failure );
+		}
+
+		$jobFailed = [
+			'A' => $this->runUpdateJobFails( 'Failed_redirect_A' ),
+			'B' => $this->runUpdateJobFails( 'Failed_redirect_B' )
+		];
+
+		$entityIdManager = $this->getStore()->getObjectIds();
+		$entityIdManager->initCache();
+
+		$this->assertSame(
+			[ 'failed jobs' => [ 'A' => false, 'B' => false ], 'redirects' => [ 'A' => true, 'B' => true ] ],
+			[
+				'failed jobs' => $jobFailed,
+				'redirects' => [
+					'A' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_A', NS_MAIN ) ),
+					'B' => $entityIdManager->isRedirect( new WikiPage( 'Failed_redirect_B', NS_MAIN ) )
+				]
+			]
+		);
+	}
+
+	public function testRedirectWithASubobjectStaysARedirectWhenALaterUpdateJobRuns(): void {
+		$page = 'Later_job_redirect';
+		$this->editPage( 'Later_job_redirect_target', '[[Failed redirect value::Target]]' );
+		$this->editPage( $page, '#REDIRECT [[Later job redirect target]] {{#subobject:Part|Failed redirect value=New part}}' );
+
+		$this->assertFalse( $this->runUpdateJobFails( $page ) );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Later_job_redirect_target' );
+	}
+
+	public function testRedirectStaysARedirectWhenAnUpdateJobRemovesASubobjectAnotherPageRefersTo(): void {
+		$page = 'Referenced_redirect';
+		$this->editPage( 'Referenced_redirect_target', '[[Failed redirect value::Target]]' );
+		$this->editPage( $page, '#REDIRECT [[Referenced redirect target]]' );
+		$this->editPage( 'Referenced_redirect_user', "[[Failed redirect value::$page#Part]]" );
+
+		$this->assertFalse( $this->runUpdateJobFails( $page ) );
+
+		$this->assertStoredAsRedirectWithoutValues( $page, 'Referenced_redirect_target' );
+	}
+
 	private function failNextUpdateOf( string $page ): void {
 		$this->failNextUpdateWith( $page, new DBError( null, 'Record has changed since last read' ) );
 	}
@@ -283,6 +379,10 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 			new WikiPage( "Value_of_$page", NS_MAIN )
 		);
 
+		$this->deferUpdateOfData( $semanticData );
+	}
+
+	private function deferUpdateOfData( SemanticData $semanticData ): void {
 		$dataUpdater = ServicesFactory::getInstance()->newDataUpdater( $semanticData );
 		$dataUpdater->isCommandLineMode( false );
 		$dataUpdater->isDeferrableUpdate( true );
@@ -297,7 +397,15 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 	 */
 	private function runDeferredUpdateThatFails( string $page, Throwable $failure ): void {
 		$this->deferUpdateOf( $page );
+		$this->runDeferredUpdatesThatFail( $failure );
+	}
 
+	private function runDeferredUpdateOfDataThatFails( SemanticData $semanticData, Throwable $failure ): void {
+		$this->deferUpdateOfData( $semanticData );
+		$this->runDeferredUpdatesThatFail( $failure );
+	}
+
+	private function runDeferredUpdatesThatFail( Throwable $failure ): void {
 		try {
 			DeferredUpdates::doUpdates();
 		} catch ( Throwable $e ) {
@@ -345,6 +453,28 @@ class FailedPageUpdateDBIntegrationTest extends SMWIntegrationTestCase {
 		$values = $this->getStore()->getPropertyValues( new WikiPage( $page, NS_MAIN ), new Property( $property ) );
 
 		return $values === [] ? null : $values[0]->getDBkey();
+	}
+
+	private function assertStoredAsRedirectWithoutValues( string $page, string $target ): void {
+		$this->getStore()->clear();
+		$ids = $this->getDb()->newSelectQueryBuilder()
+			->select( 'smw_id' )
+			->from( SQLStore::ID_TABLE )
+			->where( [ 'smw_title' => $page ] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+
+		$this->assertSame(
+			[ 'redirect target' => $target, 'values' => 0 ],
+			[
+				'redirect target' => $this->getStore()->getRedirectTarget( new WikiPage( $page, NS_MAIN ) )->getDBkey(),
+				'values' => $this->getDb()->newSelectQueryBuilder()
+					->from( 'smw_di_wikipage' )
+					->where( [ 's_id' => $ids ] )
+					->caller( __METHOD__ )
+					->fetchRowCount()
+			]
+		);
 	}
 
 	private function storedNumberOf( string $page, string $property ): int|float|null {

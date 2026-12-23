@@ -1107,6 +1107,8 @@ class EntityIdManager {
 			$this->propertyTableHashes
 		);
 
+		$this->redirectStore?->initCache();
+
 		$this->tableFieldUpdater = $this->factory->newTableFieldUpdater();
 	}
 

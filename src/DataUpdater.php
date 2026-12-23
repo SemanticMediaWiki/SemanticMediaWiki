@@ -470,12 +470,6 @@ class DataUpdater {
 	private function checkForPossibleRedirectPreUpdate(
 		SemanticData $semanticData
 	): SemanticData {
-		// Check only during online-mode so that when a user operates Special:MovePage
-		// or #redirect the same process is applied
-		if ( !$this->canCreateUpdateJob ) {
-			return $semanticData;
-		}
-
 		$redirects = $semanticData->getPropertyValues(
 			new Property( '_REDI' )
 		);
@@ -488,15 +482,48 @@ class DataUpdater {
 			return $semanticData;
 		}
 
-		return $this->updateRedirectTarget( $semanticData, $target );
+		if ( $this->canCreateUpdateJob ) {
+			return $this->updateRedirectTarget( $semanticData, $target );
+		}
+
+		// Changing the title runs or queues more update jobs, so an update job that did it could repeat without end
+		if ( $this->isStoredWithoutRedirect( $semanticData->getSubject() ) ) {
+			$this->store->clearData( $semanticData->getSubject() );
+		}
+
+		return $this->newRedirectOnlyData( $semanticData, $target );
+	}
+
+	private function isStoredWithoutRedirect( DIWikiPage $subject ): bool {
+		$entityIdManager = $this->store->getObjectIds();
+
+		return $entityIdManager->exists( $subject ) && !$entityIdManager->isRedirect( $subject );
 	}
 
 	private function updateRedirectTarget(
 		SemanticData $semanticData,
 		DIWikiPage $target
 	): SemanticData {
-		$subject = $semanticData->getSubject();
+		// #895
+		// Force a manual changeTitle before the general update otherwise
+		// #redirect can cause an inconsistent data container
+		$sourceTitle = $semanticData->getSubject()->getTitle();
+		$targetTitle = $target->getTitle();
 
+		$this->store->changeTitle(
+			$sourceTitle,
+			$targetTitle,
+			$sourceTitle->getArticleID(),
+			$targetTitle->getArticleID()
+		);
+
+		return $this->newRedirectOnlyData( $semanticData, $target );
+	}
+
+	private function newRedirectOnlyData(
+		SemanticData $semanticData,
+		DIWikiPage $target
+	): SemanticData {
 		// The general rule is that a redirect page is not expected to contain
 		// any other annotation other than that of the redirect target.
 
@@ -508,23 +535,10 @@ class DataUpdater {
 		// Clear the data and only keep the reference to the traget, using this as
 		// safeguard so that even when text contains annotations there are removed
 		// from the `Store`.
-		$semanticData = new SemanticData( $subject );
-		$semanticData->addPropertyObjectValue( new Property( '_REDI' ), $target );
+		$redirectOnlyData = new SemanticData( $semanticData->getSubject() );
+		$redirectOnlyData->addPropertyObjectValue( new Property( '_REDI' ), $target );
 
-		// #895
-		// Force a manual changeTitle before the general update otherwise
-		// #redirect can cause an inconsistent data container
-		$source = $subject->getTitle();
-		$target = $target->getTitle();
-
-		$this->store->changeTitle(
-			$source,
-			$target,
-			$source->getArticleID(),
-			$target->getArticleID()
-		);
-
-		return $semanticData;
+		return $redirectOnlyData;
 	}
 
 }
