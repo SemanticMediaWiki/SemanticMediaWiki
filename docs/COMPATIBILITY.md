@@ -27,7 +27,7 @@ Increases of minimum requirements are indicated in bold.
         <th><a href="https://www.semantic-mediawiki.org/wiki/Semantic_MediaWiki_7.5.0">7.5.x</a></th>
         <td><strong>Stable release</strong></td>
         <td>2026-12-21</td>
-        <td>2026-12-21</td>
+        <td>2026-12-23</td>
         <td>8.1 - 8.5</td>
         <td>1.43.4 - 1.47</td>
         <td></td>
