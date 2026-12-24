@@ -821,8 +821,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] tempore post processamento",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|secunda|secundas}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|secunda|secundas}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Tempore de actualisation de immagazinage (sur un purga de pagina)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|secunda|secundas}}",
 	"smw_allows_pattern": "Iste pagina se expecta de continer un lista de referentias (sequite per [https://en.wikipedia.org/wiki/Regular_expression expressiones regular]) a render disponibile per le proprietate [[Property:Allows pattern|Permitte patrono]]. Pro modificar iste pagina, le derecto <code>smw-patternedit</code> es necessari.",
 	"smw-datavalue-allows-pattern-mismatch": "\"$1\" ha essite classificate como invalide per le expression regular \"$2\".",
 	"smw-datavalue-allows-pattern-reference-unknown": "Le referentia de patrono \"$1\" non corresponde a un entrata in [[MediaWiki:Smw allows pattern]].",

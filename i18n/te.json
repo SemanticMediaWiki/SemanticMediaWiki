@@ -152,7 +152,6 @@
 	"smw-sp-searchbyproperty-resultlist-header": "ఫలితాల జాబితా",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|సెకండు|సెకండ్లు}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|సెకండు|సెకండ్లు}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|సెకండు|సెకండ్లు}}",
 	"smw-datavalue-time-invalid-values": "\"$1\" విలువలో అర్థంకాని సమాచరమేదో \"$2\" రూపంలో ఉంది.",
 	"smw-datavalue-time-invalid-date-components-common": "\"$1\" లో అర్థం కాని సమాచారామేదో ఉంది.",
 	"smw-datavalue-time-invalid-date-components-dash": "\"$1\" లో అర్థం కాని డాష్ ఏదో ఉంది.",

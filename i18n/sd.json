@@ -53,7 +53,6 @@
 	"smw-search-hide": "لڪايو",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|سيڪنڊُ|سيڪنڊَ}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|سيڪنڊ}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|سيڪنڊ}}",
 	"smw-clipboard-copy-link": "ڪلپبورڊ تي ڳنڍڻو نقل ڪريو",
 	"smw-no-data-available": "ڪابہ ڊيٽا موجود ناھي.",
 	"smw-query-reference-link-label": "پڇا حوالو",

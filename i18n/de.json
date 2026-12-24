@@ -863,8 +863,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] Datennachverarbeitungzeit",
 	"smw-limitreport-intext-parsertime-value": "$1 Sekunde{{PLURAL:$1||n}}",
 	"smw-limitreport-intext-postproctime-value": "$1 Sekunde{{PLURAL:$1||n}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Dauer der Datenbankaktualisierung (beim Leeren des Seitencaches)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 Sekunde{{PLURAL:$1||n}}",
 	"smw_allows_pattern": "Auf dieser Seite werden Referenzobjekte mit entsprechenden auf [https://de.wikipedia.org/wiki/Regulärer_Ausdruck regulären Ausdrücken] gestützten Musterreferenzen gespeichert (<code>Referenzobjekt|Musterreferenz</code>) und durch das Spezialattribut „[[Property:Allows pattern|Erlaubt Muster]]“ bereitgestellt. Um diese Seite bearbeiten zu können, ist das Benutzerrecht <code>smw-patternedit</code> erforderlich.",
 	"smw-datavalue-allows-pattern-mismatch": "„$1“ wurde vom regulären Ausdruck „$2“ als ungültig eingestuft.",
 	"smw-datavalue-allows-pattern-reference-unknown": "Die Musterreferenz „$1“ entspricht keinem Eintrag in [[MediaWiki:Smw allows pattern]].",

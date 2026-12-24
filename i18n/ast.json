@@ -596,8 +596,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] duración del pos-procesamientu",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|segundu|segundos}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|segundu|segundos}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Tiempu d'actualización del almacenamientu (na purga de páxines)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|segundu|segundos}}",
 	"smw_allows_pattern": "Espérase qu'esta páxina contenga una llista de referencies (siguía por [https://en.wikipedia.org/wiki/Regular_expression espresiones regulares]) pa que s'ufra pola propiedá [[Property:Allows pattern|Permite patrón]]. Pa editar esta páxina, ríquese'l permisu <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "La espresión regular «$2» clasificó a «$1» como inválida.",
 	"smw-datavalue-allows-pattern-reference-unknown": "La referencia del patrón «$1» nun correspuende a nenguna entrada de [[MediaWiki:Smw allows pattern]].",

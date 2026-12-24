@@ -234,7 +234,6 @@
 	"smw-types-list": "Lista dels tipes de donadas",
 	"smw-special-pageproperty-description": "Aquesta pagina provesís un interfaci de recerca per trobar totas las valors de la proprietat e una pagina especifica. D''autres interfacis de recerca comprenon  [[Special:SearchByProperty|property search]] e [[Special:Ask|ask query builder]].",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|segonda|segondas}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|segonda|segondas}}",
 	"smw-datavalue-external-formatter-invalid-uri": "« $1 » es una URL invalida.",
 	"smw-datavalue-reference-outputformat": "$1 : $2",
 	"smw-parser-invalid-json-format": "L’analisador JSON a tornat un « $1 ».",

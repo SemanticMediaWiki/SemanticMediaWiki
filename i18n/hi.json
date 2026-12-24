@@ -248,7 +248,6 @@
 	"smw-types-list": "डाटा प्रकारों की सूची",
 	"smw-special-pageproperty-description": "यह पृष्ठ एक संपत्ति के सभी मूल्यों और एक दिए गए पृष्ठ को खोजने के लिए एक ब्राउज़िंग इंटरफ़ेस प्रदान करता है। अन्य उपलब्ध खोज इंटरफेस में [[Special:SearchByProperty|property search]], और [[Special:Ask|ask query builder]] शामिल है।",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|सेकंड}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|सेकंड}}",
 	"smw-datavalue-external-formatter-invalid-uri": "\"$1\" अमान्य पता है।",
 	"smw-data-lookup": "आंकड़ा प्राप्त किया जा रहा है...",
 	"smw-data-lookup-with-wait": "अनुरोध को संसाधित किया जा रहा है और कुछ समय लग सकता है।",

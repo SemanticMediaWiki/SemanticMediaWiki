@@ -838,8 +838,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] čas naknadne obdelave",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekunda|sekundi|sekunde|sekund}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekunda|sekundi|sekunde|sekund}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Čas posodabljanja podatkovne zbirke (ob osvežitvi strani)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekunda|sekundi|sekunde|sekund}}",
 	"smw_allows_pattern": "Ta stran naj bi vsebovala seznam sklicev (ki jim sledijo [https://en.wikipedia.org/wiki/Regular_expression regularni izrazi]), ki bodo na voljo z lastnostjo [[Property:Allows pattern|Allows pattern]]. Za urejanje te strani je potrebna pravica <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "»$1« je regularni izraz »$2« razvrstil kot neveljavno.",
 	"smw-datavalue-allows-pattern-reference-unknown": "Sklica na vzorec »$1« ni bilo mogoče povezati z vnosom v [[MediaWiki:Smw allows pattern]].",

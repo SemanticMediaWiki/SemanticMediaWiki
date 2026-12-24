@@ -207,7 +207,6 @@
 	"smw-datavalue-languagecode-invalid": "„$1“ nebuvo atpažintas kaip palaikomas kalbos kodas.",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekundė|sekundės}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekundė|sekundės|sekundžių}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekundė|sekundės}}",
 	"smw-datavalue-constraint-violation-single-value": "„[[Property:$1|$1]]“ ypatybė turi <code> single_value </code> apribojimą ir vertė „$2“ pažeidžia šį reikalavimą.",
 	"smw-datavalue-external-formatter-invalid-uri": "„$1“ yra negalimas URL.",
 	"smw-datavalue-parse-error": "Nurodyta reikšmė „$1“ nebuvo suprasta.",

@@ -875,8 +875,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] durée de post-traitement",
 	"smw-limitreport-intext-parsertime-value": "$1 seconde{{PLURAL:$1||s}}",
 	"smw-limitreport-intext-postproctime-value": "$1 seconde{{PLURAL:$1||s}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Temps de mise à jour de l’enregistrement (sur une purge de page)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 seconde{{PLURAL:$1||s}}",
 	"smw_allows_pattern": "Cette page est censée contenir une liste de références (suivie [https://fr.wikipedia.org/wiki/Expression_rationnelle d’expressions rationnelles]) et être mise à disposition via la propriété [[Property:Allows pattern|Permettre les motifs]]. Pour modifier cette page, le droit <code>smw-patternedit</code> est nécessaire.",
 	"smw-datavalue-allows-pattern-mismatch": "« $1 » a été classé comme non valide d’après l’expression rationnelle « $2 ».",
 	"smw-datavalue-allows-pattern-reference-unknown": "La référence de motif « $1 » ne peut être mise en correspondance avec aucune entrée dans [[MediaWiki:Smw allows pattern]].",

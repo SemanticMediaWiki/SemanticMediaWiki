@@ -61,7 +61,7 @@
 	"smw-smwdoc-par-format": "Ël formà dl'arzultà për mostré la documentassion d'un paràmetr.",
 	"smw-smwdoc-par-parameters": "Che paràmetr mostré. «specific» për coj giontà dal formà, «base» për coj disponìbij an tùit ij formà, e «all» për tùit doi.",
 	"smw-validator-describe-header-parameter": "Paràmetr",
-	"smw-validator-describe-header-aliases": "Alias",
+	"smw-validator-describe-header-aliases": "Sobrichet",
 	"smw-validator-describe-header-type": "Sòrt",
 	"smw-validator-describe-header-default": "Për sòlit",
 	"smw-validator-describe-header-description": "Descrission",

@@ -853,8 +853,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] naverwerkingstijd",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|seconde|seconden}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|seconde|seconden}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Duur bijwerken opslag (bij pagina opschonen)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|seconde|seconden}}",
 	"smw_allows_pattern": "Deze pagina wordt geacht een lijst met referenties te bevatten (gevolgd door [https://en.wikipedia.org/wiki/Regular_expression reguliere expressies]) die beschikbaar wordt gemaakt door de eigenschap [[Property:Allows pattern|Allows pattern]]. Om deze pagina te bewerken is het recht <code>smw-patternedit</code> vereist.",
 	"smw-datavalue-allows-pattern-mismatch": "“$1” is als ongeldig geclassificeerd door de reguliere expressie “$2”.",
 	"smw-datavalue-allows-pattern-reference-unknown": "De patroonreferentie “$1” kon niet worden gekoppeld aan een item in [[MediaWiki:Smw allows pattern]].",

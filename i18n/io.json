@@ -61,7 +61,6 @@
 	"smw-search-profile-extended-help-search-syntax-simplified-has": "* <code>has:</code> por korespodar ad irga ento kun proprajo \"...\" (exempleː <code>has:(Foo && Bar)</code> equivalas a <code><nowiki>[[Foo::+]] && [[Bar::+]]</nowiki></code>)",
 	"smw-search-profile-extended-section-namespace": "Nomaro (''namespace'')",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekundo|sekundi}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekundo|sekundi}}",
 	"smw-change-propagation-protection": "Ca pagino esas tempale blokusata por preventar modifiki, samatempe kam l'aktualigo di la [https://www.semantic-mediawiki.org/wiki/Change_propagation programo aktualigar la modifikuri la propago] facesas. Ca procedo povas durar kelka tempo ante ke la pagino esos desblokusota, nam ol dependas de la serio di [https://www.mediawiki.org/wiki/Special:MyLanguage/Manual:Job_queue job modifikuri bezonata].",
 	"smw-format-datatable-loadingrecords": "Karganta...",
 	"smw-format-datatable-next": "Sequanta",

@@ -828,8 +828,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] etterprosesseringstid",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Tid for lagringsoppdatering (ved sidegjenoppfrisking)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
 	"smw_allows_pattern": "Denne siden forventes å inneholde en liste over referanser (etterfulgt av [https://en.wikipedia.org/wiki/Regular_expression regulære uttrykk]) forå gjøres tilgjengelig med egenskapen [[Property:Allows pattern|Allows pattern]]. For å redigere denne siden kreves rettigheten <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "«$1» ble klassifisert som ugyldig av det regulære uttrykket «$2».",
 	"smw-datavalue-allows-pattern-reference-unknown": "Mønsterreferansen «$1» kunne ikke matches med en oppføring i [[MediaWiki:Smw allows pattern]].",

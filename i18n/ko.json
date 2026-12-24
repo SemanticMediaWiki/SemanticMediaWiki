@@ -838,8 +838,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] 후처리 시간",
 	"smw-limitreport-intext-parsertime-value": "$1초",
 	"smw-limitreport-intext-postproctime-value": "$1{{PLURAL:$1|초}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] 스토어 업데이트 시간 (문서를 새로 고칠 때)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1초",
 	"smw_allows_pattern": "이 문서에는 [[Property:Allows pattern|Allows pattern]] 속성에서 사용할 수 있도록 만들 참조 목록([https://en.wikipedia.org/wiki/Regular_expression 정규 표현식]이 뒤따름)이 포함되어야 합니다. 이 문서를 편집하려면 <code>smw-patternedit</code> 권한이 필요합니다.",
 	"smw-datavalue-allows-pattern-mismatch": "\"$1\"은(는) \"$2\" 정규 표현식에 의해 유효하지 않은 것으로 분류되었습니다.",
 	"smw-datavalue-allows-pattern-reference-unknown": "\"$1\" 패턴 참조는 [[MediaWiki:Smw allows pattern]]의 항목과 일치되지 못했습니다.",

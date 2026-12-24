@@ -866,8 +866,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] Czas przetwarzania końcowego",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekunda|sekundy|sekund}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekunda|sekundy|sekund}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Czas aktualizacji magazynu danych (przy odświeżaniu strony)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekunda|sekundy|sekund}}",
 	"smw_allows_pattern": "Ta strona powinna zawierać listę identyfikatorów wraz z przypisanymi im [https://en.wikipedia.org/wiki/Regular_expression wyrażeniami regularnymi], które będą dostępne za pomocą właściwości [[Property:Allows pattern|Dozwolony wzorzec]]. Do edycji tej strony wymagane jest uprawnienie <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "Wyrażenie regularne „$2” zaklasyfikowało wartość „$1” jako niepoprawną.",
 	"smw-datavalue-allows-pattern-reference-unknown": "Nie znaleziono wpisu odpowiadającego identyfikatorowi wzorca „$1” na stronie [[MediaWiki:Smw allows pattern]].",

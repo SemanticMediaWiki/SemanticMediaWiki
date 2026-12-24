@@ -838,8 +838,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] işlem sonrası süresi",
 	"smw-limitreport-intext-parsertime-value": "$1 saniye",
 	"smw-limitreport-intext-postproctime-value": "$1 saniye",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Mağaza güncelleme süresi (sayfa temizleme)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 saniye",
 	"smw_allows_pattern": "Bu sayfanın, [[Property:Allows pattern|Desene izin verme]] özelliği tarafından kullanılabilecek kaynakların bir listesini (ardından [https://tr.wikipedia.org/wiki/Düzenli_ifade düzenli ifadeler]) içermesi beklenir. Bu sayfayı düzenlemek için <code>smw-patternedit</code> hakkı gerekir.",
 	"smw-datavalue-allows-pattern-mismatch": "\"$1\", \"$2\" normal ifadesi tarafından geçersiz olarak sınıflandırıldı.",
 	"smw-datavalue-allows-pattern-reference-unknown": "\"$1\" kalıp referansı, [[MediaWiki:Smw allows pattern]] içindeki bir girişle eşleştirilemedi.",

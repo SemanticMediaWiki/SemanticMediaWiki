@@ -890,8 +890,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW]后处理时间",
 	"smw-limitreport-intext-parsertime-value": "$1{{PLURAL:$1|秒}}",
 	"smw-limitreport-intext-postproctime-value": "$1{{PLURAL:$1|秒}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW]存储更新（页面缓存清除）时间",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1{{PLURAL:$1|秒}}",
 	"smw_allows_pattern": "此页面应该含有根据[[Property:Allows pattern|允许样板]]属性提供的引用（后跟[https://zh.wikipedia.org/wiki/%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F 正则表达式]）的列表。要编辑此页面，需要<code>smw-patternedit</code>权限。",
 	"smw-datavalue-allows-pattern-mismatch": "“$1”被“$2”正则表达式归类为无效。",
 	"smw-datavalue-allows-pattern-reference-unknown": "“$1”样板引用无法匹配[[MediaWiki:Smw allows pattern]]内的条目。",

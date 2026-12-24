@@ -855,8 +855,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] tempo pós-processamento",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Store update time (on page purge)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
 	"smw_allows_pattern": "É esperado que esta página contenha uma lista de referências (seguidas por [https://pt.wikipedia.org/wiki/Express%C3%A3o_regular expressões regulares]) que serão disponibilizadas pela propriedade [[Property:Allows pattern|Allows pattern]]. Para editar esta página a permissão <code>smw-patternedit</code> é necessária.",
 	"smw-datavalue-allows-pattern-mismatch": "\"$1\" foi considerado inválido pela expressão regular \"$2\".",
 	"smw-datavalue-allows-pattern-reference-unknown": "O padrão de referência \"$1\" não foi encontrado na página [[MediaWiki:Smw allows pattern]].",

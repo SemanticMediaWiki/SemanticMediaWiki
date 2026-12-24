@@ -787,8 +787,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] بعد وقت المعالجة",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|ثانية واحدة|ثانية}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|ثانية واحدة|ثانية}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] وقت تحديث المستودع (في تطهير الصفحة)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|ثانية واحدة|ثانية}}",
 	"smw_allows_pattern": "من المتوقع أن تحتوي هذه الصفحة على قائمة بالمراجع (متبوعة [https://ar.wikipedia.org/wiki/تعبير نمطي بتعبيرات نمطية]) يتم توفيرها بواسطة خاصية  [[Property:Allows pattern|يسمح بنمط]] لتعديل هذه الصفحة; مطلوب إدخال حق <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "تم تصنيف \"$1\" على أنه غير صالح بواسطة التعبير النمطي \"$2\".",
 	"smw-datavalue-allows-pattern-reference-unknown": "لا يمكن مطابقة مرجع النمط \"$1\" بإدخال في [[MediaWiki:Smw allows pattern]].",

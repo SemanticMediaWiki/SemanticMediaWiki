@@ -809,8 +809,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] пост-кечйаран хан",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|секунд}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|секунд}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] store-база карлайаккхаран хан (агӀо карлайаьккхича)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|секунд}}",
 	"smw_allows_pattern": "АгӀо схьайиллина хилийта «[[Property:Allows pattern|Allows pattern]]» башхаллашца, агӀонан тӀехь хила деза хьажоргийн могӀам (цул тӀаьхьа [https://en.wikipedia.org/wiki/Regular_expression рогӀера аларш]). ХӀара агӀо хийца <code>smw-patternedit</code> бакъонаш оьшу.",
 	"smw-datavalue-allows-pattern-mismatch": "«$2» рогӀера аларо «$1» маьӀна нийса доцуш санна классификаци йина.",
 	"smw-datavalue-allows-pattern-reference-unknown": "«$1» кепан хьажоргаш йуста йиш йацара [[MediaWiki:Smw allows pattern]] чохь долчу дӀайаздарца.",

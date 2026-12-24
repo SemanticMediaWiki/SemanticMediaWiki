@@ -176,7 +176,6 @@
 	"smw-type-tab-errors": "ত্রুটি",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|সেকেন্ড}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|সেকেন্ড}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|সেকেন্ড}}",
 	"smw-datavalue-external-formatter-invalid-uri": " \"$1\" একটি অবৈধ URL।",
 	"smw-datavalue-parse-error": "প্রদত্ত মান \"$1\" বোঝা যাচ্ছে না।",
 	"smw-clipboard-copy-link": "ক্লিপবোর্ডে সংযোগ অনুলিপি করে",

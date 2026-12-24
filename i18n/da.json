@@ -193,7 +193,6 @@
 	"smw-type-primitive": "Grundlæggende",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekund|sekunder}}",
 	"smw-datavalue-time-invalid-date-components-empty": "\"$1\" indeholder nogle tomme komponenter.",
 	"smw-datavalue-external-formatter-invalid-uri": "\"$1\" er et ugyldigt link.",
 	"smw-datavalue-parse-error": "Den opgivet værdi \"$1\" blev ikke forstået.",

@@ -315,7 +315,6 @@
 	"smw-limitreport-intext-parsertime": "[SMW] Vreme raščlanjivanja unutartekstualnih anotacija",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|sekund|sekunda|sekundi}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|sekund|sekunde|sekundi}}",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|sekund|sekunda|sekundi}}",
 	"smw-datavalue-allows-value-list-missing-marker": "Sadržaju liste „$1” nedostaju stavke sa * kao označivačem liste.",
 	"smw-datavalue-wikipage-invalid-title": "Unesena vrednost tipa stranice „$1” sadrži nevalidne karaktere ili je nekompletna i stoga može da uzrokuje neočekivane rezultate tokom pretrage ili procesa označavanja.",
 	"smw-datavalue-wikipage-property-invalid-title": "Svojstvo „$1” (kao tip stranice) sa unesenom vrednošću „$2” sadrži nevalidne karaktere ili je nekompletno i stoga može da uzrokuje neočekivane rezultate tokom pretrage ili procesa označavanja.",

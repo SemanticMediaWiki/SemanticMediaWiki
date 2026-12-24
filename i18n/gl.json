@@ -830,8 +830,6 @@
 	"smw-limitreport-intext-postproctime": "[SMW] duración de posprocesamento",
 	"smw-limitreport-intext-parsertime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
 	"smw-limitreport-intext-postproctime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
-	"smw-limitreport-pagepurge-storeupdatetime": "[SMW] Tempo de actualización do almacenamento (na purga de páxinas)",
-	"smw-limitreport-pagepurge-storeupdatetime-value": "$1 {{PLURAL:$1|segundo|segundos}}",
 	"smw_allows_pattern": "Esta páxina debería conter unha lista de referencias (seguidas por [https://gl.wikipedia.org/wiki/Expresi%C3%B3n_regular expresións regulares]) que estarán a disposición mediante a propiedade «[[Property:Allows pattern|Permitir os patróns]]». Para editar esta páxina cómpre o permiso <code>smw-patternedit</code>.",
 	"smw-datavalue-allows-pattern-mismatch": "A expresión regular «$2» considera que «$1» non é válido.",
 	"smw-datavalue-allows-pattern-reference-unknown": "A referencia de patrón «$1» non se pode facer corresponder con ningunha entrada de «[[MediaWiki:Smw allows pattern]]».",
