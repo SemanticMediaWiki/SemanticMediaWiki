@@ -71,6 +71,16 @@ class ConceptCacheFollowsDefinitionTest extends SMWIntegrationTestCase {
 		$this->assertSame( [ $newMember->getPrefixedText() ], $this->queryMembersOf( $concept ) );
 	}
 
+	public function testRefreshingAConceptWithoutADefinitionReportsAnError(): void {
+		$concept = Title::newFromText( $this->getName( false ), SMW_NS_CONCEPT );
+		$this->save( $concept, 'No definition' );
+
+		$this->assertSame(
+			[ 'No concept description found.' ],
+			$this->getStore()->refreshConceptCache( $concept )
+		);
+	}
+
 	private function newConceptWithCachedMembers( string $text ): Title {
 		$this->newCategoryMember( 'Old' );
 
