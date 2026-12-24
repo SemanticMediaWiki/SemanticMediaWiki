@@ -37,13 +37,19 @@ class FulltextSearchTableUpdateJob extends Job {
 	public function run(): bool {
 		$fulltextSearchTableFactory = new FulltextSearchTableFactory();
 
-		$textChangeUpdater = $fulltextSearchTableFactory->newTextChangeUpdater(
-			$this->store
-		);
+		if ( $this->hasParameter( 'subjects' ) ) {
+			$fulltextSearchTableFactory->newReferenceChangeUpdater( $this->store )->updateSubjects(
+				$this->getParameter( 'subjects' )
+			);
+		} else {
+			$textChangeUpdater = $fulltextSearchTableFactory->newTextChangeUpdater(
+				$this->store
+			);
 
-		$textChangeUpdater->pushUpdatesFromJobParameters(
-			$this->params
-		);
+			$textChangeUpdater->pushUpdatesFromJobParameters(
+				$this->params
+			);
+		}
 
 		MediaWikiServices::getInstance()
 			->getHookContainer()

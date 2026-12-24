@@ -18,6 +18,7 @@ use SMW\Settings;
 use SMW\SQLStore\Lookup\RedirectTargetLookup;
 use SMW\SQLStore\PropertyTable\PropertyTableHashes;
 use SMW\SQLStore\PropertyTableInfoFetcher;
+use SMW\SQLStore\QueryEngine\FulltextSearchTableFactory;
 use SMW\SQLStore\RedirectStore;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\SQLStoreFactory;
@@ -131,10 +132,6 @@ class EntityIdManager {
 	) {
 		$this->store = $store;
 		$this->initCache();
-
-		$this->idEntityFinder = $this->factory->newIdEntityFinder(
-			$this->idCacheManager
-		);
 
 		$this->sequenceMapFinder = $this->factory->newSequenceMapFinder(
 			$this->idCacheManager
@@ -702,6 +699,10 @@ class EntityIdManager {
 		} elseif ( $sortkey !== '' && ( $sortkey != $oldsort || !$collator->isIdentical( $oldsort, $sortkey ) ) ) {
 			$this->tableFieldUpdater->updateSortField( $id, $sortkey );
 			$this->setCache( $title, $namespace, $iw, $subobjectName, $id, $sortkey );
+
+			// The full-text index holds the sort key for each subject that has this entity as a value
+			$referenceChangeUpdater = ( new FulltextSearchTableFactory() )->newReferenceChangeUpdater( $this->store );
+			$referenceChangeUpdater->pushUpdates( $referenceChangeUpdater->findSubjectsByValue( $id ) );
 		}
 
 		$db->endAtomicTransaction( __METHOD__ );
@@ -1088,6 +1089,10 @@ class EntityIdManager {
 		$this->idCacheManager = $this->factory->newIdCacheManager(
 			self::POOLCACHE_ID,
 			$this->resolveCacheSizes()
+		);
+
+		$this->idEntityFinder = $this->factory->newIdEntityFinder(
+			$this->idCacheManager
 		);
 
 		$this->cacheWarmer = $this->factory->newCacheWarmer(
