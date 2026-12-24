@@ -5,6 +5,8 @@ namespace SMW\SQLStore\EntityStore;
 use MediaWiki\MediaWikiServices;
 use SMW\MediaWiki\Connection\Sequence;
 use SMW\MediaWiki\JobFactory;
+use SMW\SQLStore\QueryEngine\Fulltext\ReferenceChangeUpdater;
+use SMW\SQLStore\QueryEngine\FulltextSearchTableFactory;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\FieldType;
 use stdClass;
@@ -157,6 +159,9 @@ class IdChanger {
 
 		$connection = $this->store->getConnection( 'mw.db' );
 
+		$referenceChangeUpdater = ( new FulltextSearchTableFactory() )->newReferenceChangeUpdater( $this->store );
+		$fulltextSubjectIds = $this->findFulltextSubjects( $referenceChangeUpdater, $old_id, $new_id, $s_data, $po_data );
+
 		// Change all id entries in property tables:
 		foreach ( $this->store->getPropertyTables() as $proptable ) {
 
@@ -210,6 +215,35 @@ class IdChanger {
 		}
 
 		$this->update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data );
+
+		$referenceChangeUpdater->pushUpdates( $fulltextSubjectIds );
+	}
+
+	/**
+	 * Has to run before the references change. Afterwards, the subjects that
+	 * referred to the old id cannot be told from those that already referred to
+	 * the new one, which need no update.
+	 *
+	 * @return int[]
+	 */
+	private function findFulltextSubjects(
+		ReferenceChangeUpdater $referenceChangeUpdater,
+		int $oldId,
+		int $newId,
+		bool $subjectChanges,
+		bool $referencesChange
+	): array {
+		$subjectIds = $subjectChanges ? [ $oldId, $newId ] : [];
+
+		if ( $referencesChange ) {
+			$subjectIds = array_merge(
+				$subjectIds,
+				$referenceChangeUpdater->findSubjectsByValue( $oldId ),
+				$referenceChangeUpdater->findSubjectsByProperty( $oldId )
+			);
+		}
+
+		return $subjectIds;
 	}
 
 	private function update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data ): void {

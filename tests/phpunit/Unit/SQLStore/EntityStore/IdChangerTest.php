@@ -37,6 +37,7 @@ class IdChangerTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->testEnvironment = new TestEnvironment();
+		$this->testEnvironment->addConfiguration( 'smwgEnabledFulltextSearch', false );
 
 		$this->jobFactory = $this->getMockBuilder( JobFactory::class )
 			->disableOriginalConstructor()
@@ -60,6 +61,11 @@ class IdChangerTest extends TestCase {
 		$this->store->expects( $this->any() )
 			->method( 'getConnection' )
 			->willReturn( $this->connection );
+	}
+
+	protected function tearDown(): void {
+		$this->testEnvironment->tearDown();
+		parent::tearDown();
 	}
 
 	public function testCanConstruct() {

@@ -5,6 +5,7 @@ namespace SMW\SQLStore\QueryEngine;
 use MediaWiki\Logger\LoggerFactory;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\QueryEngine\Fulltext\MySQLValueMatchConditionBuilder;
+use SMW\SQLStore\QueryEngine\Fulltext\ReferenceChangeUpdater;
 use SMW\SQLStore\QueryEngine\Fulltext\SearchTable;
 use SMW\SQLStore\QueryEngine\Fulltext\SearchTableRebuilder;
 use SMW\SQLStore\QueryEngine\Fulltext\SearchTableUpdater;
@@ -161,6 +162,17 @@ class FulltextSearchTableFactory {
 		return new SearchTableRebuilder(
 			$store->getConnection( 'mw.db' ),
 			$this->newSearchTableUpdater( $store )
+		);
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function newReferenceChangeUpdater( Store $store ): ReferenceChangeUpdater {
+		return new ReferenceChangeUpdater(
+			$store->getConnection( 'mw.db' ),
+			$this->newSearchTableRebuilder( $store ),
+			ApplicationFactory::getInstance()->newJobFactory()
 		);
 	}
 
