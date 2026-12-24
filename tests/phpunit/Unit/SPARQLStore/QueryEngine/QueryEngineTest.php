@@ -471,6 +471,38 @@ class QueryEngineTest extends TestCase {
 		);
 	}
 
+	public function testCountOfASingletonConditionIsAQueryResultHoldingTheCount(): void {
+		$repositoryResult = $this->createStub( RepositoryResult::class );
+		$repositoryResult->method( 'isBooleanTrue' )->willReturn( true );
+
+		$connection = $this->getMockBuilder( RepositoryConnection::class )
+			->disableOriginalConstructor()
+			->onlyMethods( [ 'ask' ] )
+			->getMockForAbstractClass();
+		$connection->method( 'ask' )->willReturn( $repositoryResult );
+
+		$condition = $this->getMockBuilder( SingletonCondition::class )
+			->disableOriginalConstructor()
+			->getMock();
+		$condition->matchElement = $this->createStub( Element::class );
+		$condition->condition = '?result property:Has_status "Closed" .';
+
+		$conditionBuilder = $this->createStub( ConditionBuilder::class );
+		$conditionBuilder->method( 'getErrors' )->willReturn( [] );
+		$conditionBuilder->method( 'getConditionFrom' )->willReturn( $condition );
+
+		$instance = new QueryEngine(
+			$connection,
+			$conditionBuilder,
+			new QueryResultFactory( $this->createStub( Store::class ) )
+		);
+
+		$query = new Query( $this->getMockForAbstractClass( Description::class ) );
+		$query->querymode = Query::MODE_COUNT;
+
+		$this->assertSame( 1, $instance->getQueryResult( $query )->getCountValue() );
+	}
+
 	public function testDebugQueryResultForMockedCompostion() {
 		// PHPUnit 3.7 goes drumming when trying to add a method on an
 		// interface hence the use of the concrete class

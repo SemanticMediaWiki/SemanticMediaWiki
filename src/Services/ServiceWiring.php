@@ -26,6 +26,7 @@ use SMW\Listener\EventListener\EventListeners\InvalidateResultCacheEventListener
 use SMW\Localizer\Localizer;
 use SMW\Maintenance\MaintenanceFactory;
 use SMW\MediaWiki\Api\TaskFactory;
+use SMW\MediaWiki\CachedRenderings;
 use SMW\MediaWiki\Connection\ConnectionProvider;
 use SMW\MediaWiki\Hooks\ArticleDelete;
 use SMW\MediaWiki\Hooks\PersonalUrls;
@@ -874,6 +875,10 @@ return [
 
 	'SMW.PurgedPages' => static function ( MediaWikiServices $services ): PurgedPages {
 		return new PurgedPages( $services->getJsonCodec() );
+	},
+
+	'SMW.CachedRenderings' => static function ( MediaWikiServices $services ): CachedRenderings {
+		return new CachedRenderings();
 	},
 
 	'SMW.EventDispatcher' => static function ( MediaWikiServices $services ): EventDispatcher {

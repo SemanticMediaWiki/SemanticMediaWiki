@@ -16,6 +16,14 @@ class Enum {
 	const OPT_SUSPEND_PURGE = 'smw.opt.suspend.purge';
 
 	/**
+	 * The keys of the properties whose changes the cached rendering of the page cannot show, so that their changes alone
+	 * leave it in the cache
+	 *
+	 * @since 7.5.3
+	 */
+	const OPT_UNSHOWN_PROPERTIES = 'smw.opt.unshown.properties';
+
+	/**
 	 * Indicates to purge an associated parser cache
 	 */
 	const PURGE_ASSOC_PARSERCACHE = 'smw.purge.assoc.parsercache';

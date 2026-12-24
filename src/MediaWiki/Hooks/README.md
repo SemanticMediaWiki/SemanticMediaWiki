@@ -13,7 +13,7 @@ InternalParseBeforeLinks is used to process and expand text content, and in case
 LinksUpdate is called at the start of LinksUpdate and hands a copy of the page's data to the refresh of a page purged in the same request, which then needs no parse of its own.
 
 #### LinksUpdateComplete
-LinksUpdateComplete is called at the end of LinksUpdate and is being used to initiate a store update for data that were held by the ParserOutput object, unless the refresh of a page purged in the same request has stored them.
+LinksUpdateComplete is called at the end of LinksUpdate and is being used to initiate a store update for data that were held by the ParserOutput object, unless the refresh of a page purged in the same request has stored them. When MediaWiki cached the rendering in the same request, as after an edit, the update purges it only when its queries can show the change.
 
 #### ParserCacheSaveComplete
 ParserCacheSaveComplete is called after a ParserOutput was saved to the parser cache and, like LinksUpdate, hands a copy of the page's data to the refresh of a page purged in the same request.

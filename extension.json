@@ -289,13 +289,16 @@
 				"SMW.SiteReadiness",
 				"SMW.ParsoidAnnotationLinks",
 				"SMW.PurgedPages",
+				"SMW.CachedRenderings",
+				"SMW.Settings",
 				"SMW.Logger"
 			]
 		},
 		"SemanticMediaWiki.ParserCacheSaveComplete": {
 			"class": "SMW\\MediaWiki\\Hooks\\ParserCacheSaveComplete",
 			"services": [
-				"SMW.PurgedPages"
+				"SMW.PurgedPages",
+				"SMW.CachedRenderings"
 			]
 		},
 		"SemanticMediaWiki.FileUpload": {

@@ -2,12 +2,16 @@
 
 namespace SMW\MediaWiki\Hooks;
 
+use SMW\MediaWiki\Outputs;
+use SMW\MediaWiki\PageRendering;
+use SMW\Query\QueryResult;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\QueryDependencyLinksStoreFactory;
 
 /**
  * Runs after the regular query result lookup completes. Updates the query
- * dependency tracker, records cache stats, and warms the entity ID cache.
+ * dependency tracker, records cache stats, warms the entity ID cache, and
+ * records the query in the renderings of the pages being parsed.
  *
  * @see https://www.semantic-mediawiki.org/wiki/Hooks#SMW::Store::AfterQueryResultLookupComplete
  *
@@ -40,6 +44,12 @@ class AfterQueryResultLookupComplete {
 		ApplicationFactory::getInstance()->singleton( 'ResultCache' )->recordStats();
 
 		$store->getObjectIds()->warmUpCache( $result );
+
+		if ( $result instanceof QueryResult ) {
+			foreach ( Outputs::getActiveParserOutputs() as $parserOutput ) {
+				PageRendering::addQuery( $parserOutput, $result->getQuery(), $store );
+			}
+		}
 
 		return true;
 	}

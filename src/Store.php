@@ -17,6 +17,8 @@ use SMW\Query\Query;
 use SMW\Query\QueryResult;
 use SMW\Services\Exception\ServiceNotFoundException;
 use SMW\Services\ServicesFactory as ApplicationFactory;
+use SMW\SQLStore\ChangeOp\ChangeDiff;
+use SMW\SQLStore\ChangeOp\ChangeOp;
 use SMW\SQLStore\Rebuilder\Rebuilder;
 use SMW\Utils\Timer;
 
@@ -220,6 +222,8 @@ abstract class Store implements QueryEngine {
 	 * for one particular subject.
 	 *
 	 * @param SemanticData $data
+	 *
+	 * @return Status|null what the update changed, as the SQLStore names it with change_diff and sortkey_changed
 	 */
 	abstract protected function doDataUpdate( SemanticData $data );
 
@@ -241,7 +245,7 @@ abstract class Store implements QueryEngine {
 
 		$hookContainer->run( 'SMW::Store::BeforeDataUpdateComplete', [ $this, $semanticData ] );
 
-		$this->doDataUpdate( $semanticData );
+		$status = $this->doDataUpdate( $semanticData );
 
 		$hookContainer->run( 'SMW::Store::AfterDataUpdateComplete', [ $this, $semanticData ] );
 
@@ -271,14 +275,53 @@ abstract class Store implements QueryEngine {
 			return;
 		}
 
+		$unshownProperties = $semanticData->getOption( Enum::OPT_UNSHOWN_PROPERTIES );
+
+		if ( is_array( $unshownProperties ) && !$this->changesShownData( $status, $unshownProperties ) ) {
+			$this->logger->info(
+				'Store Skipping parser cache purge, the cached rendering cannot show the change',
+				[
+					'role' => 'user'
+				]
+			);
+			return;
+		}
+
 		$pageUpdater = $applicationFactory->newPageUpdater();
 
 		$pageUpdater->addPage( $subject->getTitle() );
+
+		// The cached rendering was made moments ago, so a purge in its second must cover it too
+		if ( is_array( $unshownProperties ) ) {
+			$pageUpdater->alsoPurgeTheCurrentSecond();
+		}
+
 		$pageUpdater->markAsPending();
 
 		$pageUpdater->doPurgeParserCache();
 		$pageUpdater->doPurgeHtmlCache();
 		$pageUpdater->pushUpdate();
+	}
+
+	/**
+	 * @param Status|null $status what doDataUpdate() returned, which names the changes for the SQLStore
+	 * @param string[] $unshownProperties
+	 */
+	private function changesShownData( $status, array $unshownProperties ): bool {
+		$changeDiff = $status instanceof Status && $status->has( 'change_diff' ) ? $status->get( 'change_diff' ) : null;
+
+		if ( !$changeDiff instanceof ChangeDiff || ( $status->has( 'sortkey_changed' ) && $status->get( 'sortkey_changed' ) ) ) {
+			return true;
+		}
+
+		$changedProperties = $changeDiff->getChangedPropertyKeys();
+
+		// A page's first data counts in full, as its queries ran before it had any
+		if ( $changeDiff->getChangeListByType( ChangeOp::OP_DELETE ) === [] ) {
+			return $changedProperties !== [];
+		}
+
+		return array_diff( $changedProperties, $unshownProperties ) !== [];
 	}
 
 	/**

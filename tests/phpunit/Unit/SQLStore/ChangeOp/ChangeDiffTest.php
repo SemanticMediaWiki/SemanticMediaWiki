@@ -172,4 +172,34 @@ class ChangeDiffTest extends TestCase {
 		);
 	}
 
+	public function testChangedPropertyKeysNameThePropertiesOfTheChangedRows(): void {
+		$instance = new ChangeDiff(
+			WikiPage::newFromText( 'Foo' ),
+			[
+				new TableChangeOp( 'smw_fpt_mdat', [
+					'property' => [ 'key' => '_MDAT', 'p_id' => 29 ],
+					'insert' => [ [ 's_id' => 1000, 'o_serialized' => '1/2026/12/23' ] ],
+				] ),
+				new TableChangeOp( 'smw_di_blob', [
+					'delete' => [ [ 's_id' => 1000, 'p_id' => 500, 'o_hash' => 'Open' ] ],
+				] ),
+			],
+			[],
+			[ '_MDAT' => [ '_id' => 29, '_type' => '_dat' ], 'Has_status' => [ '_id' => 500, '_type' => '_txt' ] ]
+		);
+
+		$this->assertSame( [ '_MDAT', 'Has_status' ], $instance->getChangedPropertyKeys() );
+	}
+
+	public function testChangedPropertyKeyOfAPropertyThePropertyListDoesNotNameIsNull(): void {
+		$instance = new ChangeDiff(
+			WikiPage::newFromText( 'Foo' ),
+			[ new TableChangeOp( 'smw_di_blob', [ 'delete' => [ [ 's_id' => 1000, 'p_id' => 501, 'o_hash' => 'Open' ] ] ] ) ],
+			[],
+			[]
+		);
+
+		$this->assertSame( [ null ], $instance->getChangedPropertyKeys() );
+	}
+
 }

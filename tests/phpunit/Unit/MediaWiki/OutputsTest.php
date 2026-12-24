@@ -397,4 +397,46 @@ class OutputsTest extends TestCase {
 		$this->assertContains( 'ext.smw.ask', $po1->getModules() );
 		$this->assertNotContains( 'ext.smw.ask', $po2->getModules() );
 	}
+
+	public function testActiveParserOutputsAreThoseOfTheLockedContentParses(): void {
+		$parsingLocked = true;
+		$endedLocked = true;
+		$parsing = $this->newContentParserWithOutput( $parsingLocked, $parsingOutput );
+		$ended = $this->newContentParserWithOutput( $endedLocked, $endedOutput );
+		Outputs::onParseStart( $parsing );
+		Outputs::onParseStart( $ended );
+		$endedLocked = false;
+
+		$this->assertSame( [ $parsingOutput ], Outputs::getActiveParserOutputs() );
+	}
+
+	public function testActiveParserOutputsIncludeThoseOfNestedParses(): void {
+		$outerLocked = true;
+		$nestedLocked = true;
+		$outer = $this->newContentParserWithOutput( $outerLocked, $outerOutput );
+		$nested = $this->newContentParserWithOutput( $nestedLocked, $nestedOutput );
+		Outputs::onParseStart( $outer );
+		Outputs::onParseStart( $nested );
+
+		$this->assertSame( [ $outerOutput, $nestedOutput ], Outputs::getActiveParserOutputs() );
+	}
+
+	public function testActiveParserOutputsIncludeThatOfAParseInTheParserAfterTidyHandlersAfterSmw(): void {
+		$locked = true;
+		$parser = $this->newContentParserWithOutput( $locked, $parserOutput );
+		Outputs::onParseStart( $parser );
+
+		Outputs::onParseEnd( $parser );
+
+		$this->assertSame( [ $parserOutput ], Outputs::getActiveParserOutputs() );
+	}
+
+	private function newContentParserWithOutput( bool &$locked, ?ParserOutput &$parserOutput ): Parser {
+		$parserOutput = new ParserOutput();
+		$parser = $this->newContentParser( $locked );
+		$parser->method( 'getOutput' )->willReturn( $parserOutput );
+
+		return $parser;
+	}
+
 }

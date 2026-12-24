@@ -85,6 +85,22 @@ class Outputs {
 	private static ?WeakMap $activeParses = null;
 
 	/**
+	 * The parsers of the top-level content parses that `onParseStart()`
+	 * registered, for `getActiveParserOutputs()`. A parse is in progress while
+	 * its parser is locked, including in the `ParserAfterTidy` handlers that run
+	 * after SMW's.
+	 */
+	private static ?WeakMap $contentParsers = null;
+
+	/**
+	 * The parsers that Parsoid expands the templates and extension tags of a
+	 * page parse with, from MediaWiki 1.47 on. Such a parser stays unlocked, so
+	 * the end of its parse cannot be told, and it counts as in progress from
+	 * then on.
+	 */
+	private static ?WeakMap $parsoidParsers = null;
+
+	/**
 	 * Adds a resource module to the parser output.
 	 *
 	 * @since 1.5.3
@@ -118,18 +134,28 @@ class Outputs {
 	 * top-level content parse so that a later, nested parse can be recognised
 	 * by `commitToParserOutput()`.
 	 *
-	 * Only genuine top-level content parses are tracked. The `isLocked()` check
-	 * comes first: `Parser::clearState()` also fires outside a real parse (test
-	 * helpers, manual state resets), and such a parser is neither locked nor has
-	 * it initialised its output type yet, so the output type must not be read
-	 * for it. `preprocess()` and `getPreloadText()` are locked but run with a
-	 * non-HTML output type and never reach `ParserAfterTidy`, and interface-
-	 * message parses (`Message::parse()`) must not influence the buffer
-	 * lifecycle of a surrounding special-page render; both are excluded.
+	 * The parser Parsoid expands a page with starts each page parse here, and
+	 * is registered for `getActiveParserOutputs()` only.
+	 *
+	 * Of the other parses, only genuine top-level content parses are tracked.
+	 * The `isLocked()` check comes first: `Parser::clearState()` also fires
+	 * outside a real parse (test helpers, manual state resets), and such a
+	 * parser is neither locked nor has it initialised its output type yet, so
+	 * the output type must not be read for it. `preprocess()` and
+	 * `getPreloadText()` are locked but run with a non-HTML output type and
+	 * never reach `ParserAfterTidy`, and interface-message parses
+	 * (`Message::parse()`) must not influence the buffer lifecycle of a
+	 * surrounding special-page render; both are excluded.
 	 *
 	 * @since 7.1.0
 	 */
 	public static function onParseStart( Parser $parser ): void {
+		if ( ParsoidUse::isFragmentParser( $parser ) ) {
+			self::$parsoidParsers ??= new WeakMap();
+			self::$parsoidParsers[$parser] = true;
+			return;
+		}
+
 		if ( !$parser->isLocked()
 			|| $parser->getOutputType() !== Parser::OT_HTML
 			|| $parser->getOptions()->getInterfaceMessage() ) {
@@ -138,6 +164,9 @@ class Outputs {
 
 		self::$activeParses ??= new WeakMap();
 		self::$activeParses[$parser] = true;
+
+		self::$contentParsers ??= new WeakMap();
+		self::$contentParsers[$parser] = true;
 	}
 
 	/**
@@ -152,6 +181,32 @@ class Outputs {
 		if ( self::$activeParses !== null ) {
 			unset( self::$activeParses[$parser] );
 		}
+	}
+
+	/**
+	 * The outputs of the content parses in progress. For Parsoid that includes
+	 * the output of a parse that has ended, which it has merged into the page's
+	 * output already.
+	 *
+	 * @private
+	 * @since 7.5.3
+	 *
+	 * @return ParserOutput[]
+	 */
+	public static function getActiveParserOutputs(): array {
+		$parserOutputs = [];
+
+		foreach ( self::$contentParsers ?? [] as $parser => $unused ) {
+			if ( $parser->isLocked() ) {
+				$parserOutputs[] = $parser->getOutput();
+			}
+		}
+
+		foreach ( self::$parsoidParsers ?? [] as $parser => $unused ) {
+			$parserOutputs[] = $parser->getOutput();
+		}
+
+		return $parserOutputs;
 	}
 
 	/**
@@ -184,6 +239,8 @@ class Outputs {
 	 */
 	public static function reset(): void {
 		self::$activeParses = null;
+		self::$contentParsers = null;
+		self::$parsoidParsers = null;
 		self::$resourceStyles = [];
 		self::$resourceModules = [];
 		self::$headItems = [];

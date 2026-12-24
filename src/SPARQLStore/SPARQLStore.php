@@ -255,9 +255,11 @@ class SPARQLStore extends Store {
 	 * @see Store::doDataUpdate()
 	 * @since 1.6
 	 */
-	protected function doDataUpdate( SemanticData $semanticData ): void {
-		$this->baseStore->doDataUpdate( $semanticData );
+	protected function doDataUpdate( SemanticData $semanticData ) {
+		$status = $this->baseStore->doDataUpdate( $semanticData );
 		$this->doSparqlDataUpdate( $semanticData );
+
+		return $status;
 	}
 
 	/**
