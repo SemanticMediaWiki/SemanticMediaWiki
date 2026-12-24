@@ -222,7 +222,7 @@ class SQLStoreUpdater {
 			);
 
 			// Update data about our main subject
-			$this->doFlatDataUpdate( $semanticData );
+			$sortKeyChanged = $this->doFlatDataUpdateComparingSortKeys( $semanticData );
 			$sid = $subject->getId();
 
 			// Update data about our subobjects
@@ -243,7 +243,7 @@ class SQLStoreUpdater {
 					$subobjectData->setOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES, true );
 				}
 
-				$this->doFlatDataUpdate( $subobjectData );
+				$sortKeyChanged = $this->doFlatDataUpdateComparingSortKeys( $subobjectData ) || $sortKeyChanged;
 			}
 
 			$deleteList = [];
@@ -280,7 +280,8 @@ class SQLStoreUpdater {
 			$status = new Status(
 				[
 					'delete_list' => $deleteList,
-					'change_diff' => $changeDiff
+					'change_diff' => $changeDiff,
+					'sortkey_changed' => $sortKeyChanged
 				]
 			);
 
@@ -314,6 +315,36 @@ class SQLStoreUpdater {
 		$propertyChangeListener->runChangeListeners();
 
 		return $status;
+	}
+
+	/**
+	 * The sort key is no property value, so the ChangeDiff misses a change of it
+	 *
+	 * @return bool whether the update changed the stored sort key of the subject
+	 */
+	private function doFlatDataUpdateComparingSortKeys( SemanticData $data ): bool {
+		$sortKey = $this->findSortKey( $data->getSubject() );
+		$this->doFlatDataUpdate( $data );
+
+		return $sortKey !== null && $sortKey !== TableFieldUpdater::fitSortColumn( $data->getSubject()->getSortKey() );
+	}
+
+	/**
+	 * @return string|null null when the subject has no ID yet
+	 */
+	private function findSortKey( WikiPage $subject ): ?string {
+		$sortKey = '';
+
+		$id = $this->store->getObjectIds()->getSMWPageIDandSort(
+			$subject->getDBkey(),
+			$subject->getNamespace(),
+			$subject->getInterwiki(),
+			$subject->getSubobjectName(),
+			$sortKey,
+			true
+		);
+
+		return $id === 0 ? null : $sortKey;
 	}
 
 	/**

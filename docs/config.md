@@ -1675,6 +1675,11 @@ cache purges.
 - `_ASKDU` excluded because changes to query duration have no bearing on
   query result lists.
 
+The list also applies to the page's own cached rendering after an edit,
+except on property pages: a change of only these properties leaves the
+rendering in the parser cache, unless one of the page's queries names one of
+them.
+
 **Since:** 2.3
 **Default:** `["_MDAT", "_SOBJ", "_ASKDU", "_ASKDE", "_ASKSI", "_ASKFO", "_ASKST"]`
 

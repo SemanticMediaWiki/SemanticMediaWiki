@@ -138,6 +138,25 @@ class ChangeDiff {
 	}
 
 	/**
+	 * @since 7.5.3
+	 *
+	 * @return array<int|string|null> the keys of the properties whose values changed, null for a property that the
+	 *  property list does not name, such as one the update removed
+	 */
+	public function getChangedPropertyKeys(): array {
+		$propertyKeys = $this->getPropertyList( 'flip' );
+		$keys = [];
+
+		foreach ( $this->tableChangeOps as $tableChangeOp ) {
+			foreach ( $tableChangeOp->getFieldChangeOps() as $fieldChangeOp ) {
+				$keys[] = $fieldChangeOp->has( 'p_id' ) ? $propertyKeys[$fieldChangeOp->get( 'p_id' )] ?? null : null;
+			}
+		}
+
+		return $keys;
+	}
+
+	/**
 	 * @since 3.0
 	 *
 	 * @param string $type

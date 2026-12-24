@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Hook\ParserCacheSaveCompleteHook;
+use SMW\MediaWiki\CachedRenderings;
 use SMW\MediaWiki\PurgedPages;
 
 /**
@@ -18,7 +19,10 @@ class ParserCacheSaveComplete implements ParserCacheSaveCompleteHook {
 	/**
 	 * @since 7.5.1
 	 */
-	public function __construct( private readonly PurgedPages $purgedPages ) {
+	public function __construct(
+		private readonly PurgedPages $purgedPages,
+		private readonly CachedRenderings $cachedRenderings,
+	) {
 	}
 
 	/**
@@ -26,6 +30,7 @@ class ParserCacheSaveComplete implements ParserCacheSaveCompleteHook {
 	 */
 	public function onParserCacheSaveComplete( $parserCache, $parserOutput, $title, $popts, $revId ) {
 		$this->purgedPages->addOutput( $title, $revId, $parserOutput );
+		$this->cachedRenderings->add( $parserOutput );
 	}
 
 }

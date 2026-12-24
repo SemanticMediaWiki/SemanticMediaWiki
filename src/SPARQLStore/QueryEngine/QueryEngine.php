@@ -100,19 +100,19 @@ class QueryEngine implements QueryEngineInterface {
 		return $this->getInstanceQueryResult( $query, $compoundCondition );
 	}
 
-	private function getCountQueryResult( Query $query, Condition $compoundCondition ): int|QueryResult {
+	private function getCountQueryResult( Query $query, Condition $compoundCondition ): QueryResult {
 		if ( $compoundCondition instanceof SingletonCondition && $compoundCondition->matchElement instanceof Element ) {
 			if ( $compoundCondition->condition === '' ) { // all URIs exist, no querying
-				return 1;
+				return $this->newCountQueryResult( $query, 1 );
 			} else {
 				$condition = $this->conditionBuilder->convertConditionToString( $compoundCondition );
 				$namespaces = $compoundCondition->namespaces;
 				$askQueryResult = $this->connection->ask( $condition, $namespaces );
 
-				return $askQueryResult->isBooleanTrue() ? 1 : 0;
+				return $this->newCountQueryResult( $query, $askQueryResult->isBooleanTrue() ? 1 : 0 );
 			}
 		} elseif ( $compoundCondition instanceof FalseCondition ) {
-			return 0;
+			return $this->newCountQueryResult( $query, 0 );
 		}
 
 		$condition = $this->conditionBuilder->convertConditionToString( $compoundCondition );
@@ -130,6 +130,13 @@ class QueryEngine implements QueryEngineInterface {
 		);
 
 		return $this->queryResultFactory->newQueryResult( $repositoryResult, $query );
+	}
+
+	private function newCountQueryResult( Query $query, int $count ): QueryResult {
+		$queryResult = $this->queryResultFactory->newEmptyQueryResult( $query );
+		$queryResult->setCountValue( $count );
+
+		return $queryResult;
 	}
 
 	private function getInstanceQueryResult( Query $query, Condition $compoundCondition ): QueryResult {

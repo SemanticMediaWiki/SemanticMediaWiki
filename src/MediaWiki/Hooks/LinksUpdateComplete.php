@@ -8,12 +8,16 @@ use MediaWiki\Parser\ParserOutputLinkTypes;
 use MediaWiki\Title\Title;
 use Psr\Log\LoggerInterface;
 use SMW\DataModel\SemanticData;
+use SMW\Enum;
+use SMW\MediaWiki\CachedRenderings;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
+use SMW\MediaWiki\PageRendering;
 use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\ParserData;
+use SMW\Settings;
 use SMW\SiteReadiness;
 
 /**
@@ -40,6 +44,8 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		private readonly SiteReadiness $siteReadiness,
 		private readonly ParsoidAnnotationLinks $parsoidAnnotationLinks,
 		private readonly PurgedPages $purgedPages,
+		private readonly CachedRenderings $cachedRenderings,
+		private readonly Settings $settings,
 		private readonly LoggerInterface $logger,
 	) {
 	}
@@ -68,16 +74,17 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		}
 
 		$title = $linksUpdate->getTitle();
+		$parserOutput = $linksUpdate->getParserOutput();
 
 		if ( $this->revisionGuard->isSkippableUpdate( $title ) ) {
 			return true;
 		}
 
-		if ( $this->purgedPages->refreshStoresDataOf( $linksUpdate->getParserOutput() ) ) {
+		if ( $this->purgedPages->refreshStoresDataOf( $parserOutput ) ) {
 			return true;
 		}
 
-		$parserData = new ParserData( $title, $linksUpdate->getParserOutput() );
+		$parserData = new ParserData( $title, $parserOutput );
 		$parserData->setLogger( $this->logger );
 
 		if ( $this->namespaceExaminer->isSemanticEnabled( $title->getNamespace() ) ) {
@@ -97,20 +104,47 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		}
 
 		// Scan the ParserOutput for a possible externally set option
-		if ( $linksUpdate->getParserOutput()->getExtensionData( $parserData::OPT_FORCED_UPDATE ) === true ) {
+		if ( $parserOutput->getExtensionData( $parserData::OPT_FORCED_UPDATE ) === true ) {
 			$parserData->setOption( $parserData::OPT_FORCED_UPDATE, true );
 		}
 
 		// Update incurred by a template change and is signaled through
 		// the following condition
-		if ( $linksUpdate->getParserOutput()->getLinkList( ParserOutputLinkTypes::TEMPLATE ) !== [] && $linksUpdate->isRecursive() === false ) {
+		if ( $parserOutput->getLinkList( ParserOutputLinkTypes::TEMPLATE ) !== [] && $linksUpdate->isRecursive() === false ) {
 			$parserData->setOption( $parserData::OPT_FORCED_UPDATE, true );
+		}
+
+		// A rendering that MediaWiki did not cache, such as that of RefreshLinksJob, leaves an older one in the
+		// cache, which shows what the queries found back then
+		if ( $this->cachedRenderings->contains( $parserOutput ) ) {
+			$this->purgeOnlyForShownChanges( $parserData, $title, PageRendering::fromParserOutput( $parserOutput ) );
 		}
 
 		$parserData->setOrigin( 'LinksUpdateConstructed' );
 		$parserData->updateStore( $opts );
 
 		return true;
+	}
+
+	/**
+	 * While a page renders, only its queries read its stored data, except on a property page, which shows its own
+	 * specification
+	 */
+	private function purgeOnlyForShownChanges( ParserData $parserData, Title $title, PageRendering $rendering ): void {
+		if ( $title->getNamespace() === SMW_NS_PROPERTY ) {
+			$parserData->getSemanticData()->setOption( Enum::OPT_UNSHOWN_PROPERTIES, [] );
+			return;
+		}
+
+		if ( !$rendering->ranQueries() ) {
+			$parserData->setOption( Enum::OPT_SUSPEND_PURGE, true );
+			return;
+		}
+
+		$parserData->getSemanticData()->setOption(
+			Enum::OPT_UNSHOWN_PROPERTIES,
+			$rendering->unshownPropertyKeys( $this->settings->get( 'smwgQueryDependencyPropertyExemptionList' ) )
+		);
 	}
 
 	/**

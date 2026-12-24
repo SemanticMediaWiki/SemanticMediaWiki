@@ -4,13 +4,16 @@ namespace SMW\Tests\Unit\SPARQLStore;
 
 use MediaWiki\MediaWikiServices;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use SMW\Connection\ConnectionManager;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataModel\Subobject;
+use SMW\Enum;
 use SMW\Export\Exporter;
 use SMW\Exporter\Serializer\TurtleSerializer;
+use SMW\MediaWiki\PageUpdater;
 use SMW\Query\Language\Description;
 use SMW\Query\Query;
 use SMW\SPARQLStore\Exception\HttpEndpointConnectionException;
@@ -20,7 +23,9 @@ use SMW\SPARQLStore\RepositoryConnection;
 use SMW\SPARQLStore\RepositoryConnectors\GenericRepositoryConnector;
 use SMW\SPARQLStore\RespositoryConnection;
 use SMW\SPARQLStore\SPARQLStore;
+use SMW\SQLStore\ChangeOp\ChangeOp;
 use SMW\SQLStore\SQLStore;
+use SMW\Status;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
 
@@ -36,12 +41,18 @@ use SMW\Tests\TestEnvironment;
 class SPARQLStoreTest extends TestCase {
 
 	private $semanticDataFactory;
+	private TestEnvironment $testEnvironment;
 
 	protected function setUp(): void {
 		parent::setup();
 
-		$testEnvironment = new TestEnvironment();
-		$this->semanticDataFactory = $testEnvironment->getUtilityFactory()->newSemanticDataFactory();
+		$this->testEnvironment = new TestEnvironment();
+		$this->semanticDataFactory = $this->testEnvironment->getUtilityFactory()->newSemanticDataFactory();
+	}
+
+	protected function tearDown(): void {
+		$this->testEnvironment->tearDown();
+		parent::tearDown();
 	}
 
 	public function testCanConstruct() {
@@ -388,6 +399,65 @@ class SPARQLStoreTest extends TestCase {
 
 		$instance = new SPARQLStore( $store );
 		$instance->getPropertyTableIdReferenceFinder();
+	}
+
+	public function testEditWhoseChangeTheCachedRenderingCannotShowLeavesItCached(): void {
+		$this->assertSame( 0, $this->purgesOfAnEditChanging( '_MDAT' ) );
+	}
+
+	public function testEditWhoseChangeTheCachedRenderingCanShowPurgesIt(): void {
+		$this->assertSame( 1, $this->purgesOfAnEditChanging( 'Has_status' ) );
+	}
+
+	/**
+	 * The cached rendering of the edited page cannot show a change of _MDAT
+	 */
+	private function purgesOfAnEditChanging( string $propertyKey ): int {
+		$semanticData = new SemanticData( new WikiPage( 'Edited page', NS_MAIN ) );
+		$semanticData->setOption( Enum::OPT_UNSHOWN_PROPERTIES, [ '_MDAT' ] );
+
+		$baseStore = $this->getMockBuilder( Store::class )
+			->disableOriginalConstructor()
+			->getMockForAbstractClass();
+
+		$changeOp = new ChangeOp( $semanticData->getSubject() );
+		$changeOp->addPropertyList( [ $propertyKey => [ '_id' => 500, '_type' => '_txt' ] ] );
+		$changeOp->addDiffOp(
+			[ 'smw_di_blob' => [ [ 's_id' => 1000, 'p_id' => 500, 'o_hash' => 'Closed' ] ] ],
+			[ 'smw_di_blob' => [ [ 's_id' => 1000, 'p_id' => 500, 'o_hash' => 'Open' ] ] ]
+		);
+
+		$baseStore->method( 'doDataUpdate' )->willReturn( new Status( [ 'change_diff' => $changeOp->newChangeDiff() ] ) );
+
+		$sparqlDatabase = $this->getMockBuilder( GenericRepositoryConnector::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$sparqlDatabase->method( 'select' )
+			->willReturn( $this->createStub( RepositoryResult::class ) );
+
+		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$connectionManager->method( 'getConnection' )
+			->willReturn( $sparqlDatabase );
+
+		$purges = 0;
+		$pageUpdater = $this->createMock( PageUpdater::class );
+		$pageUpdater->method( 'doPurgeParserCache' )->willReturnCallback( static function () use ( &$purges ): void {
+			$purges++;
+		} );
+		$this->testEnvironment->registerObject( 'PageUpdater', $pageUpdater );
+
+		$instance = new SPARQLStore( $baseStore );
+		$instance->setConnectionManager( $connectionManager );
+		$instance->setOption( 'smwgAutoRefreshSubject', true );
+		$instance->setLogger( new NullLogger() );
+
+		$instance->updateData( $semanticData );
+
+		return $purges;
 	}
 
 }

@@ -13,6 +13,7 @@ use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
 use stdClass;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * @covers \SMW\MediaWiki\PageUpdater
@@ -42,6 +43,7 @@ class PageUpdaterTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		ConvertibleTimestamp::setFakeTime( false );
 		DeferredUpdates::setScopeStack( new DeferredUpdatesScopeMediaWikiStack() );
 		parent::tearDown();
 	}
@@ -81,6 +83,24 @@ class PageUpdaterTest extends TestCase {
 		$instance->addPage( $title );
 
 		call_user_func( [ $instance, $purgeMethod ] );
+	}
+
+	public function testPurgeOfTheCurrentSecondTouchesThePageAfterIt(): void {
+		ConvertibleTimestamp::setFakeTime( '20200101000000' );
+		$purgeTime = null;
+		$title = $this->createMock( Title::class );
+		$title->method( 'getDBKey' )->willReturn( 'Foo' );
+		$title->method( 'invalidateCache' )->willReturnCallback( static function ( $time ) use ( &$purgeTime ) {
+			$purgeTime = $time;
+			return true;
+		} );
+		$instance = new PageUpdater();
+		$instance->addPage( $title );
+
+		$instance->alsoPurgeTheCurrentSecond();
+		$instance->doPurgeParserCache();
+
+		$this->assertSame( 1577836801, $purgeTime );
 	}
 
 	public function testDisablePurgeHtmlCache() {

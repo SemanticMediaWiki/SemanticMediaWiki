@@ -9,6 +9,7 @@ use MediaWiki\Title\Title;
 use Psr\Log\LoggerAwareTrait;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Utils\Timer;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * @license GPL-2.0-or-later
@@ -35,6 +36,8 @@ class PageUpdater implements DeferrableUpdate {
 	private bool $isPending = false;
 
 	private array $pendingUpdates = [];
+
+	private bool $purgesTheCurrentSecond = false;
 
 	/**
 	 * @since 2.5
@@ -82,6 +85,17 @@ class PageUpdater implements DeferrableUpdate {
 		}
 
 		$this->titles[$title->getDBKey()] = $title;
+	}
+
+	/**
+	 * Makes doPurgeParserCache() also purge what the parser cache saved in the second it runs in, which MediaWiki keeps
+	 * when the page was touched in that second
+	 *
+	 * @private
+	 * @since 7.5.3
+	 */
+	public function alsoPurgeTheCurrentSecond(): void {
+		$this->purgesTheCurrentSecond = true;
 	}
 
 	/**
@@ -158,8 +172,12 @@ class PageUpdater implements DeferrableUpdate {
 		}
 
 		foreach ( $this->titles as $title ) {
-			$title->invalidateCache();
+			$title->invalidateCache( $this->purgeTime() );
 		}
+	}
+
+	private function purgeTime(): ?int {
+		return $this->purgesTheCurrentSecond ? ConvertibleTimestamp::time() + 1 : null;
 	}
 
 	/**

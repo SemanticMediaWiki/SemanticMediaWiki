@@ -10,12 +10,14 @@ use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use SMW\MediaWiki\CachedRenderings;
 use SMW\MediaWiki\Hooks\LinksUpdateComplete;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
+use SMW\Settings;
 use SMW\SiteReadiness;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
@@ -68,6 +70,8 @@ class LinksUpdateCompleteTest extends TestCase {
 			$this->siteReadiness,
 			$this->createStub( ParsoidAnnotationLinks::class ),
 			new PurgedPages( new JsonCodec() ),
+			new CachedRenderings(),
+			Settings::newFromArray( [ 'smwgQueryDependencyPropertyExemptionList' => [ '_MDAT' ] ] ),
 			$this->spyLogger
 		);
 	}
@@ -84,6 +88,8 @@ class LinksUpdateCompleteTest extends TestCase {
 				$this->siteReadiness,
 				$this->createStub( ParsoidAnnotationLinks::class ),
 				new PurgedPages( new JsonCodec() ),
+				new CachedRenderings(),
+				Settings::newFromArray( [] ),
 				$logger
 			)
 		);
