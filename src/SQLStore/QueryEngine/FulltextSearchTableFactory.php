@@ -130,7 +130,7 @@ class FulltextSearchTableFactory {
 
 		$textChangeUpdater = new TextChangeUpdater(
 			$store->getConnection( 'mw.db' ),
-			$applicationFactory->getObjectCache(),
+			$this->newSearchTableRebuilder( $store ),
 			$this->newSearchTableUpdater( $store ),
 			$applicationFactory->newJobFactory()
 		);
