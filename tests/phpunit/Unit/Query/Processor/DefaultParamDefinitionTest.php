@@ -61,4 +61,33 @@ class DefaultParamDefinitionTest extends TestCase {
 		$this->assertStringNotContainsString( 'smw-localized-message', $params['searchlabel']->getDefault() );
 	}
 
+	public function testFindOverriddenQueryParameters() {
+		$cursor = (object)[ 'default' => '' ];
+		$limit = (object)[ 'default' => 50 ];
+		$offset = (object)[ 'default' => 0 ];
+
+		$base = [
+			'cursor' => $cursor,
+			'limit' => $limit,
+			'offset' => $offset,
+		];
+
+		$format = $base;
+		$format['limit']->default = 100;
+		$format['cursor'] = [ 'default' => 'none' ];
+		$format['new-format-option'] = [ 'default' => '' ];
+
+		$this->assertSame(
+			[ 'cursor' ],
+			DefaultParamDefinition::findOverriddenQueryParameters( $base, $format )
+		);
+
+		$format['offset'] = [ 'default' => 10 ];
+
+		$this->assertSame(
+			[ 'cursor', 'offset' ],
+			DefaultParamDefinition::findOverriddenQueryParameters( $base, $format )
+		);
+	}
+
 }
