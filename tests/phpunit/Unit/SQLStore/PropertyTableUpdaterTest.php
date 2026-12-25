@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\SQLStore;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
+use SMW\DataItems\Property;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Parameters;
@@ -99,7 +100,7 @@ class PropertyTableUpdaterTest extends TestCase {
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			PropertyTableUpdater::class,
-			new PropertyTableUpdater( $this->store, $this->propertyStatisticsStore, $this->logger )
+			new PropertyTableUpdater( $this->store, $this->propertyStatisticsStore, $this->logger, [] )
 		);
 	}
 
@@ -147,14 +148,94 @@ class PropertyTableUpdaterTest extends TestCase {
 		$this->assertContains( 'table_foo', $deleteTables );
 	}
 
-	public function testSubjectIsTouchedWithinTheUpdate() {
+	public function testSubjectIsTouchedWhenTheUpdateFinishes() {
 		$updateWheres = [];
 		$this->stubWrites( $updateWheres );
 		$this->usePropertyTable();
 
-		$this->newPropertyTableUpdater()->update( 42, $this->changedValue() );
+		$instance = $this->newPropertyTableUpdater();
+		$instance->update( 42, $this->changedValue() );
+		$touchedWhileUpdating = $updateWheres;
+		$instance->touchChangedSubjects( 1001 );
+
+		$this->assertSame(
+			[ 'while updating' => [], 'when finished' => [ [ 'smw_id' => [ 1001 ] ] ] ],
+			[ 'while updating' => $touchedWhileUpdating, 'when finished' => $updateWheres ]
+		);
+	}
+
+	public function testSubjectIsTouchedAfterTheSharedRowsAreScheduled() {
+		$updateWheres = [];
+		$this->stubWrites( $updateWheres );
+		$this->usePropertyTable();
+
+		$instance = $this->newPropertyTableUpdater();
+		$instance->update( 42, $this->changedValue() );
+		$instance->writeSharedRowsOnCommit();
+		$instance->touchChangedSubjects( 1001 );
 
 		$this->assertSame( [ [ 'smw_id' => [ 1001 ] ] ], $updateWheres );
+	}
+
+	public function testPageIsTouchedByAChangeOfItsSubobject() {
+		$this->usePropertyTable();
+
+		$this->assertSame(
+			[ [ 'smw_id' => [ 1002, 1001 ] ] ],
+			$this->subjectsTouchedBy( $this->newParameters( [ [ 's_id' => 1002, 'p_id' => 99999 ] ], [] ) )
+		);
+	}
+
+	public function testSubjectIsTouchedByAChangeThatChangesNoRow() {
+		$updateWheres = [];
+		$this->stubWrites( $updateWheres );
+
+		$instance = $this->newPropertyTableUpdater();
+		$instance->addChangedSubject( 1001 );
+		$instance->touchChangedSubjects( 1001 );
+
+		$this->assertSame( [ [ 'smw_id' => [ 1001 ] ] ], $updateWheres );
+	}
+
+	/**
+	 * @dataProvider exemptionListProvider
+	 */
+	public function testSubjectIsNotTouchedByAChangeOfOnlyExemptProperties( array $exemptionList ) {
+		$this->usePropertyTable();
+		$this->resolveExemptProperties();
+
+		$this->assertSame( [], $this->subjectsTouchedBy( $this->changedValue(), $exemptionList ) );
+	}
+
+	public static function exemptionListProvider(): iterable {
+		yield 'keys' => [ [ 'Exempt_before', 'Exempt_after' ] ];
+		yield 'labels' => [ [ 'Exempt before', 'Exempt after' ] ];
+		yield 'entries that name no property' => [ [ '_NO_SUCH_PROPERTY', '', 'Exempt_before', 'Exempt_after' ] ];
+	}
+
+	public function testSubjectIsTouchedByAChangeOfAnExemptAndANonExemptProperty() {
+		$this->usePropertyTable();
+		$this->idTable->method( 'getSMWPropertyID' )->willReturn( 99999 );
+
+		$this->assertSame(
+			[ [ 'smw_id' => [ 1001 ] ] ],
+			$this->subjectsTouchedBy( $this->changedValue(), [ 'Exempt' ] )
+		);
+	}
+
+	public function testSubjectIsNotTouchedByAChangeOfAnExemptPropertyWithATableOfItsOwn() {
+		$this->useFixedPropertyTable( '_MDAT', 29 );
+
+		$this->assertSame( [], $this->subjectsTouchedBy( $this->changedModificationDate(), [ '_MDAT' ] ) );
+	}
+
+	public function testSubjectIsTouchedByAChangeOfItsCategories() {
+		$this->useFixedPropertyTable( '_INST', 4 );
+
+		$this->assertSame(
+			[ [ 'smw_id' => [ 1001 ] ] ],
+			$this->subjectsTouchedBy( $this->newParameters( [ [ 's_id' => 1001, 'o_id' => 5001 ] ], [] ) )
+		);
 	}
 
 	public function testPropertiesAreTouchedOnCommit() {
@@ -165,6 +246,7 @@ class PropertyTableUpdaterTest extends TestCase {
 
 		$instance = $this->newPropertyTableUpdater();
 		$instance->update( 42, $this->changedValue() );
+		$instance->touchChangedSubjects( 1001 );
 		$instance->writeSharedRowsOnCommit();
 		$touchedBeforeCommit = $updateWheres;
 		$this->commit();
@@ -175,6 +257,25 @@ class PropertyTableUpdaterTest extends TestCase {
 				'after commit' => [ [ 'smw_id' => [ 1001 ] ], [ 'smw_id' => [ 99998, 99999 ] ] ]
 			],
 			[ 'before commit' => $touchedBeforeCommit, 'after commit' => $updateWheres ]
+		);
+	}
+
+	public function testExemptPropertiesAreTouchedOnCommit() {
+		$this->usePropertyTable();
+		$this->resolveExemptProperties();
+
+		$this->assertSame(
+			[ [ 'smw_id' => [ 99998, 99999 ] ] ],
+			$this->touchedOnCommitBy( $this->changedValue(), [ 'Exempt_before', 'Exempt_after' ] )
+		);
+	}
+
+	public function testExemptPropertyWithATableOfItsOwnIsTouchedOnCommit() {
+		$this->useFixedPropertyTable( '_MDAT', 29 );
+
+		$this->assertSame(
+			[ [ 'smw_id' => [ 29 ] ] ],
+			$this->touchedOnCommitBy( $this->changedModificationDate(), [ '_MDAT' ] )
 		);
 	}
 
@@ -210,15 +311,20 @@ class PropertyTableUpdaterTest extends TestCase {
 	}
 
 	public function testDiscardedChangesAreNotWritten() {
-		$this->stubWrites();
+		$updateWheres = [];
+		$this->stubWrites( $updateWheres );
 		$this->usePropertyTable();
 
 		$instance = $this->newPropertyTableUpdater();
 		$instance->update( 42, $this->changedValue() );
 		$instance->discardSharedRows();
+		$instance->touchChangedSubjects( 1001 );
 		$instance->writeSharedRowsOnCommit();
 
-		$this->assertSame( [], $this->callbacksOnCommit );
+		$this->assertSame(
+			[ 'touched' => [], 'written on commit' => [] ],
+			[ 'touched' => $updateWheres, 'written on commit' => $this->callbacksOnCommit ]
+		);
 	}
 
 	public function testFailedWriteOnCommitIsLogged() {
@@ -248,11 +354,59 @@ class PropertyTableUpdaterTest extends TestCase {
 		$instance->update( 42, $this->newParameters( [], [] ) );
 	}
 
-	private function newPropertyTableUpdater(): PropertyTableUpdater {
-		$instance = new PropertyTableUpdater( $this->store, $this->propertyStatisticsStore, $this->logger );
+	/**
+	 * @param string[] $exemptionList
+	 */
+	private function newPropertyTableUpdater( array $exemptionList = [] ): PropertyTableUpdater {
+		$instance = new PropertyTableUpdater( $this->store, $this->propertyStatisticsStore, $this->logger, $exemptionList );
 		$instance->setPropertyChangeListener( $this->propertyChangeListener );
 
 		return $instance;
+	}
+
+	/**
+	 * Updates page 1001 and its subobjects.
+	 *
+	 * @param Parameters $parameters
+	 * @param string[] $exemptionList
+	 *
+	 * @return array[] the conditions of the touches of the updated subjects
+	 */
+	private function subjectsTouchedBy( Parameters $parameters, array $exemptionList = [] ): array {
+		$updateWheres = [];
+		$this->stubWrites( $updateWheres );
+
+		$instance = $this->newPropertyTableUpdater( $exemptionList );
+		$instance->update( 42, $parameters );
+		$instance->touchChangedSubjects( 1001 );
+
+		return $updateWheres;
+	}
+
+	/**
+	 * @param Parameters $parameters
+	 * @param string[] $exemptionList
+	 *
+	 * @return array[] the conditions of the touches written on commit
+	 */
+	private function touchedOnCommitBy( Parameters $parameters, array $exemptionList ): array {
+		$updateWheres = [];
+		$this->stubWrites( $updateWheres );
+		$this->runsSectionTransactions();
+
+		$instance = $this->newPropertyTableUpdater( $exemptionList );
+		$instance->update( 42, $parameters );
+		$instance->touchChangedSubjects( 1001 );
+		$instance->writeSharedRowsOnCommit();
+		$this->commit();
+
+		return $updateWheres;
+	}
+
+	private function resolveExemptProperties(): void {
+		$this->idTable->method( 'getSMWPropertyID' )->willReturnCallback(
+			static fn ( Property $property ): int => [ 'Exempt_before' => 99998, 'Exempt_after' => 99999 ][$property->getKey()]
+		);
 	}
 
 	/**
@@ -270,6 +424,18 @@ class PropertyTableUpdaterTest extends TestCase {
 				'new_hashes' => []
 			]
 		);
+	}
+
+	private function useFixedPropertyTable( string $key, int $id ): void {
+		$this->usePropertyTable();
+		$this->propertyTable->method( 'isFixedPropertyTable' )->willReturn( true );
+		$this->propertyTable->method( 'getFixedProperty' )->willReturn( $key );
+		$this->idTable->method( 'makeSMWPropertyID' )->willReturn( $id );
+		$this->idTable->method( 'getSMWPropertyID' )->willReturn( $id );
+	}
+
+	private function changedModificationDate(): Parameters {
+		return $this->newParameters( [ [ 's_id' => 1001, 'o_serialized' => '2' ] ], [ [ 's_id' => 1001, 'o_serialized' => '1' ] ] );
 	}
 
 	private function usePropertyTable(): void {

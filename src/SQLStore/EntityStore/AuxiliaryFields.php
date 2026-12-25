@@ -98,6 +98,9 @@ class AuxiliaryFields {
 	public function setFieldMaps( $sid, ?array $seqmap = null, ?array $countmap = null ): void {
 		$cache = $this->idCacheManager->get( self::COUNTMAP_CACHE_ID );
 
+		// SequenceMapFinder answers from this cache, which would otherwise keep the map from before the write
+		$this->idCacheManager->get( 'sequence.map' )->save( (string)$sid, $seqmap ?? [] );
+
 		if ( $seqmap !== [] ) {
 			$seqmap = $this->connection->escape_bytea(
 				HmacSerializer::compress( $seqmap )

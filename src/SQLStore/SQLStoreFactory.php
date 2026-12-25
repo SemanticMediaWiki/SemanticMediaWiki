@@ -153,7 +153,12 @@ class SQLStoreFactory {
 	 * @return PropertyTableUpdater
 	 */
 	public function newPropertyTableUpdater(): PropertyTableUpdater {
-		return new PropertyTableUpdater( $this->store, $this->newPropertyStatisticsStore(), $this->getLogger() );
+		return new PropertyTableUpdater(
+			$this->store,
+			$this->newPropertyStatisticsStore(),
+			$this->getLogger(),
+			ApplicationFactory::getInstance()->getSettings()->get( 'smwgQueryDependencyPropertyExemptionList' )
+		);
 	}
 
 	/**
@@ -817,7 +822,8 @@ class SQLStoreFactory {
 	 */
 	public function newIdChanger(): IdChanger {
 		$idChanger = new IdChanger(
-			$this->store
+			$this->store,
+			$this->newTableFieldUpdater()
 		);
 
 		return $idChanger;

@@ -4,6 +4,8 @@ namespace SMW\SQLStore;
 
 use Psr\Log\LoggerInterface;
 use SMW\DataItems\Property;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
+use SMW\Exception\PropertyLabelNotResolvedException;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\Parameters;
 use SMW\SQLStore\Exception\TableMissingIdFieldException;
@@ -33,12 +35,28 @@ class PropertyTableUpdater {
 	private array $sharedIds = [];
 
 	/**
+	 * @var true[] IDs of the subjects to touch when the update of their page ends, as keys
+	 */
+	private array $changedSubjectIds = [];
+
+	/**
+	 * @var true[]|null IDs of the properties in $queryDependencyPropertyExemptionList, as keys
+	 */
+	private ?array $exemptPropertyIds = null;
+
+	/**
 	 * @since 3.0
+	 *
+	 * @param Store $store
+	 * @param PropertyStatisticsStore $propertyStatisticsStore
+	 * @param LoggerInterface $logger
+	 * @param string[] $queryDependencyPropertyExemptionList
 	 */
 	public function __construct(
 		private readonly Store $store,
 		private readonly PropertyStatisticsStore $propertyStatisticsStore,
 		private readonly LoggerInterface $logger,
+		private readonly array $queryDependencyPropertyExemptionList,
 	) {
 	}
 
@@ -57,7 +75,8 @@ class PropertyTableUpdater {
 	 * updated, and the hashes of the properties must be given explicitly
 	 * (the hashes could not be computed from the insert and delete data
 	 * alone anyway). The usage counts and touched fields of the properties
-	 * and categories involved are written by writeSharedRowsOnCommit().
+	 * and categories involved are written by writeSharedRowsOnCommit(), the
+	 * touched fields of the changed subjects by touchChangedSubjects().
 	 *
 	 * @since 3.0
 	 *
@@ -86,6 +105,35 @@ class PropertyTableUpdater {
 	}
 
 	/**
+	 * Records a change of the subject that changed no row, such as a new order of its values.
+	 *
+	 * @since 7.5.3
+	 */
+	public function addChangedSubject( int $id ): void {
+		$this->changedSubjectIds[$id] = true;
+	}
+
+	/**
+	 * Touches the subjects whose data changed since the last call, and their page when any did. A page whose
+	 * queries run while the update is open reads the data from before it, so the touch comes last.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param int $pageId the page the changed subjects and their subobjects belong to
+	 */
+	public function touchChangedSubjects( int $pageId ): void {
+		if ( $this->changedSubjectIds === [] ) {
+			return;
+		}
+
+		$this->changedSubjectIds[$pageId] = true;
+		$ids = array_keys( $this->changedSubjectIds );
+		$this->changedSubjectIds = [];
+
+		$this->update_touched( $ids );
+	}
+
+	/**
 	 * Writes the usage counts and touched fields of the properties and categories that update()
 	 * and addToUsageCount() changed once the open transaction commits, in one transaction of
 	 * their own, and drops them if it rolls back. Every page using a property or category shares
@@ -97,7 +145,8 @@ class PropertyTableUpdater {
 	public function writeSharedRowsOnCommit(): void {
 		$usageCountChanges = array_filter( $this->usageCountChanges );
 		$sharedIds = array_keys( $this->sharedIds );
-		$this->discardSharedRows();
+		$this->usageCountChanges = [];
+		$this->sharedIds = [];
 
 		if ( $usageCountChanges === [] && $sharedIds === [] ) {
 			return;
@@ -140,11 +189,14 @@ class PropertyTableUpdater {
 	}
 
 	/**
+	 * Drops what is left to write of the updates since the last writes, as when they roll back.
+	 *
 	 * @since 7.4.1
 	 */
 	public function discardSharedRows(): void {
 		$this->usageCountChanges = [];
 		$this->sharedIds = [];
+		$this->changedSubjectIds = [];
 	}
 
 	/**
@@ -157,7 +209,6 @@ class PropertyTableUpdater {
 	 */
 	private function doUpdate( array $insert_rows, array $delete_rows ): void {
 		$propertyTables = $this->store->getPropertyTables();
-		$ids = [];
 
 		// Note: by construction, the inserts and deletes have the same table keys.
 		// Note: by construction, the inserts and deletes are currently disjoint;
@@ -177,11 +228,9 @@ class PropertyTableUpdater {
 			// Insert
 			$this->update_rows( $propertyTable, $insertRows, true );
 
-			$this->aggregate_ids( $ids, $propertyTable, $insertRows );
-			$this->aggregate_ids( $ids, $propertyTable, $delete_rows[$tableName] );
+			$this->aggregate_ids( $this->changedSubjectIds, $propertyTable, $insertRows );
+			$this->aggregate_ids( $this->changedSubjectIds, $propertyTable, $delete_rows[$tableName] );
 		}
-
-		$this->update_touched( array_keys( $ids ) );
 	}
 
 	/**
@@ -292,6 +341,7 @@ class PropertyTableUpdater {
 
 	private function aggregate_ids( array &$ids, $propertyTable, $rows ): void {
 		$isCategory = false;
+		$pid = null;
 
 		if ( $propertyTable->isFixedPropertyTable() ) {
 
@@ -307,7 +357,9 @@ class PropertyTableUpdater {
 		foreach ( $rows as $row ) {
 			if ( $isCategory ) {
 				$this->sharedIds[$row['o_id']] = true;
-			} else {
+			}
+
+			if ( $this->countsForQueryDependencies( $pid ?? $row['p_id'] ) ) {
 				$ids[$row['s_id']] = true;
 			}
 
@@ -316,6 +368,32 @@ class PropertyTableUpdater {
 				$this->sharedIds[$row['p_id']] = true;
 			}
 		}
+	}
+
+	private function countsForQueryDependencies( int $pid ): bool {
+		$this->exemptPropertyIds ??= $this->findExemptPropertyIds();
+
+		return !isset( $this->exemptPropertyIds[$pid] );
+	}
+
+	/**
+	 * @return true[] the IDs as keys
+	 */
+	private function findExemptPropertyIds(): array {
+		$ids = [];
+
+		foreach ( $this->queryDependencyPropertyExemptionList as $key ) {
+			try {
+				$property = new Property( str_replace( ' ', '_', $key ) );
+			} catch ( PropertyLabelNotResolvedException | PredefinedPropertyLabelMismatchException ) {
+				// A stale entry, such as a property of an extension no longer installed, must not stop the update
+				continue;
+			}
+
+			$ids[$this->store->getObjectIds()->getSMWPropertyID( $property )] = true;
+		}
+
+		return $ids;
 	}
 
 	private function update_touched( array $ids ): void {

@@ -217,10 +217,7 @@ class AuxiliaryFieldsTest extends TestCase {
 	}
 
 	public function testSetFieldMaps_Empty() {
-		$this->idCacheManager->expects( $this->any() )
-			->method( 'get' )
-			->with( AuxiliaryFields::COUNTMAP_CACHE_ID )
-			->willReturn( $this->cache );
+		$this->idCacheManager->method( 'get' )->willReturn( $this->cache );
 
 		$tables = $rows = $sets = $uniqueIndexFields = [];
 		$insertBuilder = $this->createMockInsertQueryBuilder( $tables, $rows, $sets, $uniqueIndexFields );
@@ -248,11 +245,21 @@ class AuxiliaryFieldsTest extends TestCase {
 		);
 	}
 
+	public function testSetFieldMapsKeepsTheCachedSequenceMapCurrent() {
+		$sequenceMapCache = new InMemoryLruCache();
+		$this->idCacheManager->method( 'get' )->willReturnCallback(
+			fn ( string $id ): InMemoryLruCache => $id === 'sequence.map' ? $sequenceMapCache : $this->cache
+		);
+		$this->connection->method( 'escape_bytea' )->willReturnArgument( 0 );
+		$this->connection->method( 'newInsertQueryBuilder' )->willReturn( $this->createMockInsertQueryBuilder() );
+
+		( new AuxiliaryFields( $this->connection, $this->idCacheManager ) )->setFieldMaps( 42, [ 'seqmap' ], [] );
+
+		$this->assertSame( [ 'seqmap' ], $sequenceMapCache->fetch( '42' ) );
+	}
+
 	public function testSetFieldMaps() {
-		$this->idCacheManager->expects( $this->any() )
-			->method( 'get' )
-			->with( AuxiliaryFields::COUNTMAP_CACHE_ID )
-			->willReturn( $this->cache );
+		$this->idCacheManager->method( 'get' )->willReturn( $this->cache );
 
 		$this->connection->expects( $this->any() )
 			->method( 'escape_bytea' )

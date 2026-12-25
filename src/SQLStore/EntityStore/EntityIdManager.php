@@ -136,14 +136,6 @@ class EntityIdManager {
 			$this->idCacheManager
 		);
 
-		$this->sequenceMapFinder = $this->factory->newSequenceMapFinder(
-			$this->idCacheManager
-		);
-
-		$this->auxiliaryFields = $this->factory->newAuxiliaryFields(
-			$this->idCacheManager
-		);
-
 		$this->tableFieldUpdater = $this->factory->newTableFieldUpdater();
 
 		$this->equalitySupport = new Flag( 0 );
@@ -1105,6 +1097,14 @@ class EntityIdManager {
 		$this->entityIdFinder = $this->factory->newEntityIdFinder(
 			$this->idCacheManager,
 			$this->propertyTableHashes
+		);
+
+		$this->sequenceMapFinder = $this->factory->newSequenceMapFinder(
+			$this->idCacheManager
+		);
+
+		$this->auxiliaryFields = $this->factory->newAuxiliaryFields(
+			$this->idCacheManager
 		);
 
 		$this->redirectStore?->initCache();

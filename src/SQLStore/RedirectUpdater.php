@@ -514,6 +514,7 @@ class RedirectUpdater {
 					'smw_title' => $target->getDBkey(),
 					'smw_namespace' => $target->getNamespace(),
 					'smw_iw' => '',
+					'smw_touched' => $connection->timestamp(),
 				] )
 				->where( [
 					'smw_title' => $source->getDBkey(),

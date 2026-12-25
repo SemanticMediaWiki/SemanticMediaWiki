@@ -294,6 +294,8 @@ class SQLStoreUpdater {
 				]
 			);
 
+			$this->propertyTableUpdater->touchChangedSubjects( $sid );
+
 			$connection->endSectionTransaction( SQLStore::UPDATE_TRANSACTION );
 		} catch ( Throwable $e ) {
 			// Without this, an exception mid-update leaves the section
@@ -468,9 +470,16 @@ class SQLStoreUpdater {
 		// Update caches (may be important if jobs are directly following this call)
 		$this->semanticDataLookup->setLookupCache( $sid, $data );
 
+		$sequenceMap = $data->getSequenceMap();
+
+		// A new order of the values of a property changes no row
+		if ( $sequenceMap !== [] && $sequenceMap != $this->store->getObjectIds()->getSequenceMap( $sid ) ) {
+			$this->propertyTableUpdater->addChangedSubject( $sid );
+		}
+
 		$this->store->getObjectIds()->updateFieldMaps(
 			$sid,
-			$data->getSequenceMap(),
+			$sequenceMap,
 			$data->getCountMap()
 		);
 	}
