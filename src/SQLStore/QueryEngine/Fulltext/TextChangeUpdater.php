@@ -3,7 +3,10 @@
 namespace SMW\SQLStore\QueryEngine\Fulltext;
 
 use Psr\Log\LoggerAwareTrait;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
+use SMW\Exception\PropertyLabelNotResolvedException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
 use SMW\SQLStore\ChangeOp\ChangeDiff;
@@ -143,11 +146,23 @@ class TextChangeUpdater {
 		// The cached ChangeDiff is one per subject and can be overwritten by a
 		// later edit (or be unreadable by the job runner), so rebuild from the
 		// stored data instead.
+		$title = $subject->getDBkey();
+
+		// Predefined properties are stored under their key (e.g. _MDAT), see
+		// EntityIdManager::getId
+		if ( $subject->getNamespace() === SMW_NS_PROPERTY && $subject->getInterWiki() === '' ) {
+			try {
+				$property = Property::newFromUserLabel( $title );
+				$title = $property->isUserDefined() ? $title : $property->getKey();
+			} catch ( PredefinedPropertyLabelMismatchException | PropertyLabelNotResolvedException ) {
+			}
+		}
+
 		$ids = $this->connection->newPrimarySelectQueryBuilder()
 			->select( 'smw_id' )
 			->from( SQLStore::ID_TABLE )
 			->where( [
-				'smw_title' => $subject->getDBkey(),
+				'smw_title' => $title,
 				'smw_namespace' => $subject->getNamespace()
 			] )
 			->caller( __METHOD__ )

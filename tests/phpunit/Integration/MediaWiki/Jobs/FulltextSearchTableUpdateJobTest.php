@@ -85,6 +85,25 @@ class FulltextSearchTableUpdateJobTest extends SMWIntegrationTestCase {
 		$this->assertFalse( $this->readIndexEntry( $partSid, $pid ) );
 	}
 
+	public function testJobUpdatesThePageOfAPredefinedProperty() {
+		// Stored under the key `_MDAT`, not under the label
+		$subject = WikiPage::newFromText( 'Modification date', SMW_NS_PROPERTY );
+		$property = $this->storeTypedProperty( 'Has fresh text', '_txt' );
+
+		$semanticData = new SemanticData( $subject );
+		$semanticData->addPropertyObjectValue( $property, new Blob( 'freshword' ) );
+		$this->getStore()->updateData( $semanticData );
+
+		$sid = $this->getStore()->getObjectIds()->getId( $subject );
+		$pid = $this->getStore()->getObjectIds()->getSMWPropertyID( $property );
+
+		$this->writeIndexEntry( $sid, $pid, 'staleword' );
+
+		$this->runUpdateJob( $subject );
+
+		$this->assertSame( 'freshword', trim( $this->readIndexEntry( $sid, $pid ) ) );
+	}
+
 	private function runUpdateJob( WikiPage $subject ): void {
 		/** @var FulltextSearchTableUpdateJob $job */
 		$job = ApplicationFactory::getInstance()->newJobFactory()->newFulltextSearchTableUpdateJob(
