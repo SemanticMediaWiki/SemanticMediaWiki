@@ -2,6 +2,7 @@
 
 namespace SMW\SQLStore\QueryEngine\Fulltext;
 
+use Closure;
 use Onoi\MessageReporter\MessageReporter;
 use Onoi\MessageReporter\MessageReporterFactory;
 use SMW\DataItems\DataItem;
@@ -12,6 +13,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;
 use SMW\Utils\PeriodicStatsFlusher;
 use Throwable;
+use Wikimedia\Rdbms\SelectQueryBuilder;
 
 /**
  * @license GPL-2.0-or-later
@@ -255,7 +257,13 @@ class SearchTableRebuilder {
 
 		// Read first, then write
 
-		$textsData = $this->collectTextsBySidRangeWithSize( $fromSid, $toSid );
+		$textsData = $this->collectTextsWithSize(
+			[
+				$this->connection->expr( 's_id', '>=', $fromSid ),
+				$this->connection->expr( 's_id', '<', $toSid ),
+			],
+			$this->connection->newSelectQueryBuilder( ... )
+		);
 		$texts = $textsData['texts'];
 		$bytesBySid = $textsData['bytesBySid'];
 		$totalBytes = $textsData['totalBytes'];
@@ -264,7 +272,7 @@ class SearchTableRebuilder {
 			$nextCursor = $toSid > $maxSid ? null : $toSid;
 		} else {
 			// Too large: cut range and lower the next cursor.
-			// Because collectTextsBySidRangeWithSize() will be
+			// Because collectTextsWithSize() will be
 			// invoked for the next run, some overhead is expected.
 			$splitSid = $this->getByteSplitSid( $toSid, $bytesBySid, $maxBytes );
 			$texts = $this->filterTextsBySidRange( $texts, $fromSid, $splitSid );
@@ -302,7 +310,7 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param array $texts See collectTextsBySidRangeWithSize()
+	 * @param array $texts See collectTextsWithSize()
 	 * @param int $fromSid (inclusive)
 	 * @param int $toSid (exclusive)
 	 * @return void
@@ -311,7 +319,42 @@ class SearchTableRebuilder {
 		// Period between removing entries from the chunk and
 		// repopulation must be kept as short as possible!
 		$this->searchTableUpdater->deleteBySidRange( $fromSid, $toSid );
+		$this->insertTexts( $texts );
+	}
 
+	/**
+	 * Replaces the index entries of the given subjects with their stored
+	 * values, in one read per indexable property table. Reads from the
+	 * primary, so that a job that runs right after an edit indexes what
+	 * the edit stored even when a replica lags behind.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param int[] $subjectIds
+	 */
+	public function rebuildSubjects( array $subjectIds ): void {
+		if ( $subjectIds === [] || !$this->canRebuild() ) {
+			return;
+		}
+
+		$texts = $this->collectTextsWithSize(
+			[ 's_id' => $subjectIds ],
+			$this->connection->newPrimarySelectQueryBuilder( ... )
+		)['texts'];
+
+		$this->connection->doSectionTransaction(
+			__METHOD__,
+			function () use ( $texts, $subjectIds ) {
+				$this->searchTableUpdater->deleteBySids( $subjectIds );
+				$this->insertTexts( $texts );
+			}
+		);
+	}
+
+	/**
+	 * @param array $texts See collectTextsWithSize()
+	 */
+	private function insertTexts( array $texts ): void {
 		foreach ( $texts as $sid => $props ) {
 			foreach ( $props as $pid => $parts ) {
 				$this->searchTableUpdater->insert( $sid, $pid );
@@ -399,7 +442,6 @@ class SearchTableRebuilder {
 
 	private function doRebuildByPropertyTable( $proptable ) {
 		$searchTable = $this->getSearchTable();
-		$fetchFields = $this->getFetchFields( $proptable );
 
 		$table = $proptable->getName();
 		$pid = '';
@@ -424,9 +466,7 @@ class SearchTableRebuilder {
 			}
 		}
 
-		$rows = $this->connection->newSelectQueryBuilder()
-			->select( $fetchFields )
-			->from( $table )
+		$rows = $this->selectValues( $this->connection->newSelectQueryBuilder(), $proptable )
 			->caller( __METHOD__ )
 			->fetchResultSet();
 
@@ -436,6 +476,23 @@ class SearchTableRebuilder {
 		}
 
 		$this->doRebuildFromRows( $searchTable, $table, $pid, $rows );
+	}
+
+	/**
+	 * A page value's text is the sort key of the page it points to. Reading it
+	 * with the value keeps both on one server, so that a read from the primary
+	 * also finds a page that the edit has just added.
+	 */
+	private function selectValues( SelectQueryBuilder $queryBuilder, PropertyTableDefinition $proptable ): SelectQueryBuilder {
+		$queryBuilder
+			->select( $this->getFetchFields( $proptable ) )
+			->from( $proptable->getName() );
+
+		if ( $proptable->getDiType() === DataItem::TYPE_WIKIPAGE ) {
+			$queryBuilder->join( SQLStore::ID_TABLE, null, 'smw_id=o_id' );
+		}
+
+		return $queryBuilder;
 	}
 
 	/**
@@ -450,7 +507,7 @@ class SearchTableRebuilder {
 		if ( $proptable->getDiType() === DataItem::TYPE_URI ) {
 			$fetchFields = [ 's_id', 'p_id', 'o_blob', 'o_serialized' ];
 		} elseif ( $proptable->getDiType() === DataItem::TYPE_WIKIPAGE ) {
-			$fetchFields = [ 's_id', 'p_id', 'o_id' ];
+			$fetchFields = [ 's_id', 'p_id', 'smw_sortkey' ];
 		} else {
 			$fetchFields = [ 's_id', 'p_id', 'o_blob', 'o_hash' ];
 		}
@@ -507,10 +564,7 @@ class SearchTableRebuilder {
 			$sid = $row->s_id;
 			$pid = !isset( $row->p_id ) ? $pid : $row->p_id;
 
-			$indexableText = $this->getIndexableTextFromRow(
-				$searchTable,
-				$row
-			);
+			$indexableText = $this->getIndexableTextFromRow( $row );
 
 			if ( $this->isExemptedProperty( $pid ) ||
 				!$searchTable->hasMinTokenLength( $indexableText ) ) {
@@ -558,27 +612,26 @@ class SearchTableRebuilder {
 
 	/**
 	 * Collects the indexable content of (eligible) property tables
-	 * for subject IDs in the range from $fromSid to, but excluding,
-	 * $toSid. Returns an array of texts as well as byte size info
+	 * for the subject IDs that match the conditions. Returns an array
+	 * of texts as well as byte size info
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param int $fromSid
-	 * @param int $toSid
+	 * @param array $conditions Conditions on `s_id`
 	 * @return array{
 	 *     texts: array<int, array<int, list<string>>>,
 	 *     bytesBySid: array<int, int>,
 	 *     totalBytes: int
 	 * } The `texts` array is keyed by `s_id`, each sub-array by `p_id`.
 	 */
-	private function collectTextsBySidRangeWithSize( int $fromSid, int $toSid ): array {
+	private function collectTextsWithSize( array $conditions, Closure $newSelectQueryBuilder ): array {
 		$texts = [];
 		$bytesBySid = [];
 		$totalBytes = 0;
 		$searchTable = $this->getSearchTable();
 
-		foreach ( $this->getRowsForSidRange( $fromSid, $toSid ) as [ $sid, $pid, $row ] ) {
-			$indexableText = $this->getIndexableTextFromRow( $searchTable, $row );
+		foreach ( $this->getRows( $conditions, $newSelectQueryBuilder ) as [ $sid, $pid, $row ] ) {
+			$indexableText = $this->getIndexableTextFromRow( $row );
 
 			// Exclude rows from exempted properties and those
 			// with text below the minimum token length
@@ -606,21 +659,15 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param int $fromSid Subject ID to start from (inclusive)
-	 * @param int $toSid Subject ID to stop at (exclusive)
+	 * @param array $conditions Conditions on `s_id`
 	 * @return array[] Each entry is `[ s_id, p_id, row ]`, one per stored value
 	 */
-	private function getRowsForSidRange( $fromSid, $toSid ): array {
+	private function getRows( array $conditions, Closure $newSelectQueryBuilder ): array {
 		$allRows = [];
 
 		foreach ( $this->getChunkTables() as $spec ) {
-			$rows = $this->connection->newSelectQueryBuilder()
-				->select( $spec['fields'] )
-				->from( $spec['table'] )
-				->where( [
-					$this->connection->expr( 's_id', '>=', $fromSid ),
-					$this->connection->expr( 's_id', '<', $toSid ),
-				] )
+			$rows = $this->selectValues( $newSelectQueryBuilder(), $spec['proptable'] )
+				->where( $conditions )
 				->caller( __METHOD__ )
 				->fetchResultSet();
 
@@ -642,9 +689,9 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @return array[] Each entry has the keys `table`, `fields` and
-	 *     `pid`, where `pid` is the fixed property's ID or an empty
-	 *     string if the table has a `p_id` column
+	 * @return array[] Each entry has the keys `proptable` and `pid`,
+	 *     where `pid` is the fixed property's ID or an empty string if
+	 *     the table has a `p_id` column
 	 */
 	private function getChunkTables(): array {
 		if ( $this->chunkTables !== null ) {
@@ -681,8 +728,7 @@ class SearchTableRebuilder {
 			}
 
 			$this->chunkTables[] = [
-				'table' => $table,
-				'fields' => $this->getFetchFields( $proptable ),
+				'proptable' => $proptable,
 				'pid' => $pid
 			];
 		}
@@ -691,17 +737,16 @@ class SearchTableRebuilder {
 	}
 
 	/**
-	 * @param SearchTable $searchTable
 	 * @param mixed $row
 	 * @return string
 	 */
-	private function getIndexableTextFromRow( SearchTable $searchTable, $row ): string {
+	private function getIndexableTextFromRow( $row ): string {
 		$indexableText = '';
 
 		// Page, Uri, or blob?
-		if ( isset( $row->o_id ) ) {
-			$dataItem = $searchTable->getDataItemById( $row->o_id );
-			$indexableText = $dataItem instanceof DataItem ? $dataItem->getSortKey() : '';
+		if ( isset( $row->smw_sortkey ) ) {
+			// As WikiPage::setSortKey() spells it
+			$indexableText = str_replace( '_', ' ', $row->smw_sortkey );
 		} elseif ( isset( $row->o_serialized ) ) {
 			$indexableText = $row->o_blob === null ? $row->o_serialized : $row->o_blob;
 		} elseif ( isset( $row->o_blob ) ) {
@@ -720,7 +765,7 @@ class SearchTableRebuilder {
 	 * @since 7.4.0
 	 *
 	 * @param int $toSid
-	 * @param array<int, int> $bytesBySid See collectTextsBySidRangeWithSize()
+	 * @param array<int, int> $bytesBySid See collectTextsWithSize()
 	 * @param int $maxBytes
 	 * @return int The subject ID to split on
 	 */
@@ -743,7 +788,7 @@ class SearchTableRebuilder {
 	/**
 	 * @since 7.4.0
 	 *
-	 * @param array $texts See collectTextsBySidRangeWithSize()
+	 * @param array $texts See collectTextsWithSize()
 	 * @param int $fromSid (inclusive)
 	 * @param int $toSid (exclusive)
 	 * @return array texts

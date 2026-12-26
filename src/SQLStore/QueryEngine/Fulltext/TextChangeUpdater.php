@@ -3,14 +3,17 @@
 namespace SMW\SQLStore\QueryEngine\Fulltext;
 
 use Psr\Log\LoggerAwareTrait;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
+use SMW\Exception\PropertyLabelNotResolvedException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
 use SMW\SQLStore\ChangeOp\ChangeDiff;
 use SMW\SQLStore\ChangeOp\ChangeOp;
 use SMW\SQLStore\ChangeOp\TableChangeOp;
+use SMW\SQLStore\SQLStore;
 use SMW\Utils\Timer;
-use Wikimedia\ObjectCache\BagOStuff;
 
 /**
  * @license GPL-2.0-or-later
@@ -36,7 +39,7 @@ class TextChangeUpdater {
 	 */
 	public function __construct(
 		private readonly Database $connection,
-		private readonly BagOStuff $cache,
+		private readonly SearchTableRebuilder $searchTableRebuilder,
 		private readonly SearchTableUpdater $searchTableUpdater,
 		private readonly JobFactory $jobFactory,
 	) {
@@ -138,20 +141,48 @@ class TextChangeUpdater {
 			return;
 		}
 
-		$subject = WikiPage::doUnserialize( $parameters['slot:id'] );
-		$changeDiff = ChangeDiff::fetch( $this->cache, $subject );
+		Timer::start( __METHOD__ );
 
-		if ( $changeDiff !== false ) {
-			$this->doUpdateFromChangeDiff( $changeDiff );
-			return;
+		$subject = WikiPage::doUnserialize( $parameters['slot:id'] );
+		$title = $subject->getDBkey();
+
+		// Predefined properties are stored under their key (e.g. _MDAT), see
+		// EntityIdManager::getId
+		if ( $subject->getNamespace() === SMW_NS_PROPERTY && $subject->getInterWiki() === '' ) {
+			try {
+				$property = Property::newFromUserLabel( $title );
+				$title = $property->isUserDefined() ? $title : $property->getKey();
+			} catch ( PredefinedPropertyLabelMismatchException | PropertyLabelNotResolvedException ) {
+			}
 		}
 
+		// Ends a snapshot that an earlier read of the request may hold, which would hide the store
+		// update behind this job
+		$this->connection->commitAndWaitForReplication(
+			__METHOD__,
+			$this->connection->getEmptyTransactionTicket( __METHOD__ )
+		);
+
+		$ids = $this->connection->newPrimarySelectQueryBuilder()
+			->select( 'smw_id' )
+			->from( SQLStore::ID_TABLE )
+			->where( [
+				'smw_title' => $title,
+				'smw_namespace' => $subject->getNamespace()
+			] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+
+		$this->searchTableRebuilder->rebuildSubjects( array_map( 'intval', $ids ) );
+
 		$this->logger->info(
-			'Fulltext TextChangeUpdater Failed update (ChangeDiff) on {id}',
+			'Fulltext TextChangeUpdater Table update (as job) completed for {count} entities '
+				. 'procTime in sec: {procTime}',
 			[
 				'method' => __METHOD__,
 				'role' => 'developer',
-				'id' => $parameters['slot:id']
+				'count' => count( $ids ),
+				'procTime' => Timer::getElapsedTime( __METHOD__, 5 )
 			]
 		);
 	}
