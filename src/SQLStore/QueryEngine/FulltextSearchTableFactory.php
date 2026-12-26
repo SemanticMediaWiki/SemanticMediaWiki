@@ -128,10 +128,13 @@ class FulltextSearchTableFactory {
 		$applicationFactory = ApplicationFactory::getInstance();
 		$settings = $applicationFactory->getSettings();
 
+		$connection = $store->getConnection( 'mw.db' );
+		$searchTableUpdater = $this->newSearchTableUpdater( $store );
+
 		$textChangeUpdater = new TextChangeUpdater(
-			$store->getConnection( 'mw.db' ),
-			$this->newSearchTableRebuilder( $store ),
-			$this->newSearchTableUpdater( $store ),
+			$connection,
+			new SearchTableRebuilder( $connection, $searchTableUpdater ),
+			$searchTableUpdater,
 			$applicationFactory->newJobFactory()
 		);
 
