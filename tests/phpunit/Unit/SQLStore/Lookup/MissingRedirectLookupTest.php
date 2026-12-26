@@ -49,21 +49,22 @@ class MissingRedirectLookupTest extends TestCase {
 			->with( 'page' )
 			->willReturnSelf();
 
-		$queryBuilder->expects( $this->once() )
+		$joins = [];
+
+		$queryBuilder->expects( $this->exactly( 2 ) )
 			->method( 'leftJoin' )
-			->with(
-				'smw_fpt_redi',
-				null,
-				[ 's_title=page_title', 's_namespace=page_namespace' ]
-			)
-			->willReturnSelf();
+			->willReturnCallback( static function ( ...$args ) use ( &$joins, $queryBuilder ) {
+				$joins[] = $args;
+				return $queryBuilder;
+			} );
 
 		$queryBuilder->expects( $this->once() )
 			->method( 'where' )
 			->with( [
 				'page_is_redirect' => 1,
 				'page_namespace' => [ NS_MAIN, SMW_NS_PROPERTY ],
-				's_title IS NULL'
+				's_title IS NULL',
+				'rd_from IS NULL'
 			] )
 			->willReturnSelf();
 
@@ -97,6 +98,14 @@ class MissingRedirectLookupTest extends TestCase {
 		);
 
 		$instance->findMissingRedirects();
+
+		$this->assertSame(
+			[
+				[ 'smw_fpt_redi', null, [ 's_title=page_title', 's_namespace=page_namespace' ] ],
+				[ 'redirect', null, [ 'rd_from=page_id', "rd_interwiki <> ''" ] ]
+			],
+			$joins
+		);
 	}
 
 }

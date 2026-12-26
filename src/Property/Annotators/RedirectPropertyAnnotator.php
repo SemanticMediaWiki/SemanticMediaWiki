@@ -35,9 +35,17 @@ class RedirectPropertyAnnotator extends PropertyAnnotatorDecorator {
 			return;
 		}
 
+		$redirectTarget = $this->redirectTargetFinder->getRedirectTarget();
+
+		// The store resolves a redirect by title and namespace only, so an interwiki
+		// target would be taken for the local page with the same name
+		if ( $redirectTarget->isExternal() ) {
+			return;
+		}
+
 		$this->getSemanticData()->addPropertyObjectValue(
 			new Property( '_REDI' ),
-			WikiPage::newFromTitle( $this->redirectTargetFinder->getRedirectTarget() )
+			WikiPage::newFromTitle( $redirectTarget )
 		);
 	}
 

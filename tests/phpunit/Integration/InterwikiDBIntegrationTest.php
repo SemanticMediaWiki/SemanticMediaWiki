@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration;
 
 use MediaWiki\Interwiki\ClassicInterwikiLookup;
 use MediaWiki\MediaWikiServices;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Exporter\ExporterFactory;
 use SMW\Query\Query;
@@ -140,6 +141,53 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 
 		$this->subjects[] = WikiPage::newFromTitle( $titleFactory->newFromText( __METHOD__ . '-1' ) );
+	}
+
+	/**
+	 * @see https://github.com/SemanticMediaWiki/SemanticMediaWiki/issues/7099
+	 */
+	public function testInterwikiRedirectDoesNotResolveToLocalPage() {
+		// Rebuilds the title parser, which would otherwise not know the test prefix
+		$this->setService( 'InterwikiLookup', MediaWikiServices::getInstance()->getInterwikiLookup() );
+
+		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
+
+		$localPage = $titleFactory->newFromText( 'Interwiki redirect target' );
+		$redirectPage = $titleFactory->newFromText( __METHOD__ );
+
+		$this->pageCreator
+			->createPage( $localPage )
+			->doEdit( '[[Has local value::Foo]]' );
+		$this->pageCreator
+			->createPage( $redirectPage )
+			->doEdit( '#REDIRECT [[iw-test:Interwiki redirect target]]' );
+
+		$this->assertTrue(
+			$titleFactory->newFromText( 'iw-test:Interwiki redirect target' )->isExternal()
+		);
+
+		$subject = WikiPage::newFromTitle( $redirectPage );
+
+		$this->assertEquals(
+			$subject,
+			$this->getStore()->getRedirectTarget( $subject )
+		);
+
+		$this->assertSame(
+			[],
+			$this->getStore()->getPropertyValues( $subject, new Property( 'Has_local_value' ) )
+		);
+
+		$missingRedirectLookup = $this->getStore()->service( 'MissingRedirectLookup' );
+		$missingRedirectLookup->setNamespaceMatrix( [ NS_MAIN => true ] );
+
+		$missingRedirects = [];
+
+		foreach ( $missingRedirectLookup->findMissingRedirects() as $row ) {
+			$missingRedirects[] = $row->page_title;
+		}
+
+		$this->assertNotContains( $redirectPage->getDBkey(), $missingRedirects );
 	}
 
 	private function fetchSerializedRdfOutputFor( array $pages ) {

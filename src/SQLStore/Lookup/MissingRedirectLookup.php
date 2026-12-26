@@ -66,10 +66,13 @@ class MissingRedirectLookup {
 			->select( [ 'page_id', 'page_title', 'page_namespace' ] )
 			->from( 'page' )
 			->leftJoin( RedirectStore::TABLE_NAME, null, [ 's_title=page_title', 's_namespace=page_namespace' ] )
+			// Redirects to an interwiki target are not annotated, hence never missing
+			->leftJoin( 'redirect', null, [ 'rd_from=page_id', "rd_interwiki <> ''" ] )
 			->where( [
 				'page_is_redirect' => 1,
 				'page_namespace' => $namespaces,
-				's_title IS NULL'
+				's_title IS NULL',
+				'rd_from IS NULL'
 			] )
 			->caller( __METHOD__ );
 
