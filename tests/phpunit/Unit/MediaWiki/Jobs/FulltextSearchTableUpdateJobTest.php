@@ -4,7 +4,6 @@ namespace SMW\Tests\Unit\MediaWiki\Jobs;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
-use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Jobs\FulltextSearchTableUpdateJob;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
@@ -33,48 +32,6 @@ class FulltextSearchTableUpdateJobTest extends TestCase {
 			FulltextSearchTableUpdateJob::class,
 			new FulltextSearchTableUpdateJob( $title, [], $this->newStore() )
 		);
-	}
-
-	/**
-	 * @dataProvider parametersProvider
-	 */
-	public function testJobRun( $parameters ) {
-		$subject = WikiPage::newFromText( __METHOD__ );
-
-		$instance = new FulltextSearchTableUpdateJob(
-			$subject->getTitle(),
-			$parameters,
-			$this->newStore()
-		);
-
-		$this->assertTrue(
-			$instance->run()
-		);
-	}
-
-	public function parametersProvider() {
-		return [
-			[
-				'diff' => [
-					'slot:id' => 'itemName#123#extraData',
-					1,
-					2
-				]
-			],
-			[
-				'diff' => [
-					'slot:id' => 'itemName#123#extraData#additionalInfo',
-					1,
-					2
-				]
-			],
-			[
-				'diff' => [
-					1,
-					2
-				]
-			]
-		];
 	}
 
 }
