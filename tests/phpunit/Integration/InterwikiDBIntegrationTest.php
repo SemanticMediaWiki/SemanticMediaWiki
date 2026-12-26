@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration;
 
 use MediaWiki\Interwiki\ClassicInterwikiLookup;
+use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
@@ -14,6 +15,8 @@ use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\UtilityFactory;
 
 /**
+ * Needs the database, as annotations are saved and then read back through queries, the RDF export and redirect lookups.
+ *
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -25,129 +28,91 @@ use SMW\Tests\Utils\UtilityFactory;
  */
 class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 
-	private $stringValidator;
-	private $subjects = [];
-
-	private $stringBuilder;
-
-	private $queryResultValidator;
-	private $queryParser;
-	private $semanticDataFactory;
-	private $pageCreator;
-	private $oldInterwikiCache;
-
 	protected function setUp(): void {
 		parent::setUp();
 
-		$utilityFactory = UtilityFactory::getInstance();
-
-		$this->semanticDataFactory = $utilityFactory->newSemanticDataFactory();
-		$this->stringValidator = $utilityFactory->newValidatorFactory()->newStringValidator();
-		$this->stringBuilder = $utilityFactory->newStringBuilder();
-		$this->pageCreator = $utilityFactory->newPageCreator();
-
-		$this->queryResultValidator = $utilityFactory->newValidatorFactory()->newQueryResultValidator();
-		$this->queryParser = ApplicationFactory::getInstance()->getQueryFactory()->newQueryParser();
-
-		// Register a test interwiki prefix via the interwiki cache.
-		$this->oldInterwikiCache = $GLOBALS['wgInterwikiCache'] ?? false;
-		$GLOBALS['wgInterwikiCache'] = ClassicInterwikiLookup::buildCdbHash( [
-			[
-				'iw_prefix' => 'iw-test',
-				'iw_url' => 'http://www.example.org/$1',
-				'iw_api' => '',
-				'iw_wikiid' => 'foo',
-				'iw_local' => 1,
-			],
-		] );
-		MediaWikiServices::getInstance()->resetServiceForTesting( 'InterwikiLookup' );
+		$this->registerInterwikiPrefix();
 	}
 
-	protected function tearDown(): void {
-		$GLOBALS['wgInterwikiCache'] = $this->oldInterwikiCache;
-		parent::tearDown();
-	}
-
-	public function testRdfSerializationForInterwikiAnnotation() {
-		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
-
-		$this->stringBuilder
-			->addString( '[[Has type::Page]]' );
-
-		$this->pageCreator
-			->createPage( $titleFactory->newFromText( 'Use for interwiki annotation', SMW_NS_PROPERTY ) )
-			->doEdit( $this->stringBuilder->getString() );
-
-		$this->stringBuilder
-			->addString( '[[Use for interwiki annotation::Interwiki link]]' )
-			->addString( '[[Use for interwiki annotation::iw-test:Interwiki link]]' );
-
-		// parent::editPage( $wikiPageTwo, $this->stringBuilder->getString() );
-
-		$this->pageCreator
-			->createPage( $titleFactory->newFromText( __METHOD__ ) )
-			->doEdit( $this->stringBuilder->getString() );
-
-		$output = $this->fetchSerializedRdfOutputFor(
-			[ __METHOD__ ]
+	private function registerInterwikiPrefix(): void {
+		$this->overrideConfigValue(
+			MainConfigNames::InterwikiCache,
+			ClassicInterwikiLookup::buildCdbHash( [
+				[
+					'iw_prefix' => 'iw-test',
+					'iw_url' => 'http://www.example.org/$1',
+					'iw_api' => '',
+					'iw_wikiid' => 'foo',
+					'iw_local' => 1,
+				],
+			] )
 		);
 
-		$expectedOutputContent = [
-			'<property:Use_for_interwiki_annotation rdf:resource="&wiki;Interwiki_link"/>',
-			'<property:Use_for_interwiki_annotation rdf:resource="&wiki;Iw-2Dtest-3AInterwiki_link"/>'
-		];
-
-		$this->stringValidator->assertThatStringContains(
-			$expectedOutputContent,
-			$output
+		$this->assertTrue(
+			MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'iw-test:Foo' )->isExternal(),
+			'iw-test must be an interwiki prefix'
 		);
 	}
 
-	public function testQueryForInterwikiAnnotation() {
-		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
+	public function testRdfExportKeepsPrefixOfInterwikiValue() {
+		$this->createPage( __METHOD__, '[[Has interwiki value::iw-test:Interwiki link]]' );
 
-		$this->stringBuilder
-			->addString( '[[Has type::Page]]' );
+		// The export must read the stored value, not the one cached by the edit
+		$this->getStore()->clear();
 
-		$this->pageCreator
-			->createPage( $titleFactory->newFromText( 'Use for interwiki annotation', SMW_NS_PROPERTY ) )
-			->doEdit( $this->stringBuilder->getString() );
-		$this->pageCreator
-			->createPage( $titleFactory->newFromText( __METHOD__ . '-1' ) )
-			->doEdit( '[[Use for interwiki annotation::Interwiki link]]' );
-		$this->pageCreator
-			->createPage( $titleFactory->newFromText( __METHOD__ . '-2' ) )
-			->doEdit( '[[Use for interwiki annotation::iw-test:Interwiki link]]' );
+		$this->assertStringContainsString(
+			'<property:Has_interwiki_value rdf:resource="&wiki;iw-2Dtest-3AInterwiki_link"/>',
+			$this->exportToRdf( __METHOD__ )
+		);
+	}
 
-		$this->stringBuilder
-			->addString( '[[Use for interwiki annotation::iw-test:Interwiki link]]' );
+	private function exportToRdf( string $titleText ): string {
+		$exporterFactory = new ExporterFactory();
 
-		$description = $this->queryParser->getQueryDescription( $this->stringBuilder->getString() );
-
-		$query = new Query(
-			$description,
-			false,
-			false
+		$exportController = $exporterFactory->newExportController(
+			$exporterFactory->newRDFXMLSerializer()
 		);
 
-		$query->querymode = Query::MODE_INSTANCES;
-		$query->setLimit( 10 );
+		ob_start();
+		$exportController->printPages( [ $titleText ] );
+		return ob_get_clean();
+	}
 
-		// Expects only one result with an interwiki being used as differentiator
-		$this->subjects[] = WikiPage::newFromTitle( $titleFactory->newFromText( __METHOD__ . '-2' ) );
+	public function testQueryForInterwikiValueDoesNotFindLocalPageOfSameName() {
+		$this->createPage( __METHOD__ . '-local', '[[Has interwiki value::Interwiki link]]' );
+		$this->createPage( __METHOD__ . '-interwiki', '[[Has interwiki value::iw-test:Interwiki link]]' );
 
-		$this->queryResultValidator->assertThatQueryResultHasSubjects(
-			$this->subjects,
-			$this->getStore()->getQueryResult( $query )
+		$this->assertSame(
+			[ __METHOD__ . '-interwiki' ],
+			$this->findPagesWithValue( 'iw-test:Interwiki link' )
 		);
+	}
 
-		$this->subjects[] = WikiPage::newFromTitle( $titleFactory->newFromText( __METHOD__ . '-1' ) );
+	public function testQueryForLocalPageDoesNotFindInterwikiValueOfSameName() {
+		$this->createPage( __METHOD__ . '-local', '[[Has interwiki value::Interwiki link]]' );
+		$this->createPage( __METHOD__ . '-interwiki', '[[Has interwiki value::iw-test:Interwiki link]]' );
+
+		$this->assertSame(
+			[ __METHOD__ . '-local' ],
+			$this->findPagesWithValue( 'Interwiki link' )
+		);
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function findPagesWithValue( string $value ): array {
+		$description = ApplicationFactory::getInstance()->getQueryFactory()->newQueryParser()
+			->getQueryDescription( "[[Has interwiki value::$value]]" );
+
+		return array_map(
+			static fn ( WikiPage $page ) => $page->getDBkey(),
+			$this->getStore()->getQueryResult( new Query( $description ) )->getResults()
+		);
 	}
 
 	public function testInterwikiRedirectDoesNotResolveToLocalPage() {
-		$this->pageCreator
-			->createPage( MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Interwiki redirect target' ) )
-			->doEdit( '[[Has local value::Foo]]' );
+		$this->createPage( 'Interwiki redirect target', '[[Has local value::Foo]]' );
 
 		$subject = WikiPage::newFromTitle( $this->createInterwikiRedirect( __METHOD__ ) );
 
@@ -173,11 +138,7 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 
 	public function testLocalRedirectWithoutAnnotationIsListedAsMissingAnnotation() {
 		// Talk pages have no semantic links, so their redirects get no annotation
-		$redirectPage = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__, NS_TALK );
-
-		$this->pageCreator
-			->createPage( $redirectPage )
-			->doEdit( '#REDIRECT [[Interwiki redirect target]]' );
+		$redirectPage = $this->createPage( 'Talk:' . __METHOD__, '#REDIRECT [[Interwiki redirect target]]' );
 
 		$this->assertContains(
 			$redirectPage->getDBkey(),
@@ -186,22 +147,15 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	private function createInterwikiRedirect( string $titleText ): Title {
-		// The title parser was built before setUp() registered the test prefix
-		$this->resetServices();
+		return $this->createPage( $titleText, '#REDIRECT [[iw-test:Interwiki redirect target]]' );
+	}
 
-		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
+	private function createPage( string $titleText, string $wikitext ): Title {
+		$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( $titleText );
 
-		$this->assertTrue(
-			$titleFactory->newFromText( 'iw-test:Interwiki redirect target' )->isExternal()
-		);
+		UtilityFactory::getInstance()->newPageCreator()->createPage( $title, $wikitext );
 
-		$redirectPage = $titleFactory->newFromText( $titleText );
-
-		$this->pageCreator
-			->createPage( $redirectPage )
-			->doEdit( '#REDIRECT [[iw-test:Interwiki redirect target]]' );
-
-		return $redirectPage;
+		return $title;
 	}
 
 	/**
@@ -215,18 +169,5 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 			static fn ( $row ) => $row->page_title,
 			iterator_to_array( $missingRedirectLookup->findMissingRedirects() )
 		);
-	}
-
-	private function fetchSerializedRdfOutputFor( array $pages ) {
-		$this->subjects = $pages;
-		$exporterFactory = new ExporterFactory();
-
-		$instance = $exporterFactory->newExportController(
-			$exporterFactory->newRDFXMLSerializer()
-		);
-
-		ob_start();
-		$instance->printPages( $pages );
-		return ob_get_clean();
 	}
 }
