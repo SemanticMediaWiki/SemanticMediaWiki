@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Property\Annotators;
 
+use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
@@ -68,6 +69,25 @@ class RedirectPropertyAnnotatorTest extends TestCase {
 
 		$this->semanticDataValidator->assertThatPropertiesAreSet(
 			$expected,
+			$instance->getSemanticData()
+		);
+	}
+
+	public function testInterwikiRedirectTargetIsNotAnnotated() {
+		$semanticData = $this->semanticDataFactory->newEmptySemanticData( __METHOD__ );
+
+		$redirectTargetFinder = new RedirectTargetFinder();
+		$redirectTargetFinder->setRedirectTarget( Title::makeTitle( NS_MAIN, 'Lala', '', 'iw-test' ) );
+
+		$instance = new RedirectPropertyAnnotator(
+			new NullPropertyAnnotator( $semanticData ),
+			$redirectTargetFinder
+		);
+
+		$instance->addAnnotation();
+
+		$this->semanticDataValidator->assertThatPropertiesAreSet(
+			[ 'propertyCount' => 0 ],
 			$instance->getSemanticData()
 		);
 	}

@@ -50,20 +50,12 @@ class MissingRedirectLookupTest extends TestCase {
 			->willReturnSelf();
 
 		$queryBuilder->expects( $this->once() )
-			->method( 'leftJoin' )
-			->with(
-				'smw_fpt_redi',
-				null,
-				[ 's_title=page_title', 's_namespace=page_namespace' ]
-			)
-			->willReturnSelf();
-
-		$queryBuilder->expects( $this->once() )
 			->method( 'where' )
 			->with( [
 				'page_is_redirect' => 1,
 				'page_namespace' => [ NS_MAIN, SMW_NS_PROPERTY ],
-				's_title IS NULL'
+				's_title IS NULL',
+				'rd_from IS NULL'
 			] )
 			->willReturnSelf();
 

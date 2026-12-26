@@ -2,6 +2,8 @@
 
 namespace SMW\SPARQLStore\QueryEngine;
 
+use MediaWiki\Page\RedirectLookup;
+use MediaWiki\Title\Title;
 use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
@@ -42,6 +44,8 @@ class ConditionBuilder {
 	private ?CircularReferenceGuard $circularReferenceGuard = null;
 
 	private ?HierarchyLookup $hierarchyLookup = null;
+
+	private ?RedirectLookup $redirectLookup = null;
 
 	private DescriptionFactory $descriptionFactory;
 
@@ -194,6 +198,13 @@ class ConditionBuilder {
 	 */
 	public function getHierarchyLookup(): ?HierarchyLookup {
 		return $this->hierarchyLookup;
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function setRedirectLookup( RedirectLookup $redirectLookup ): void {
+		$this->redirectLookup = $redirectLookup;
 	}
 
 	/**
@@ -358,6 +369,11 @@ class ConditionBuilder {
 			return null;
 		}
 
+		// No redirect is stored for a page that redirects to another wiki, so there is none to match
+		if ( $this->isRedirectToOtherWiki( $dataItem->getTitle() ) ) {
+			return null;
+		}
+
 		$redirectExpElement = Exporter::getInstance()->getResourceElementForWikiPage( $dataItem );
 
 		// If the resource was matched to an imported vocab then no redirect is required
@@ -384,6 +400,10 @@ class ConditionBuilder {
 		[ $redirectByVariable, $namespaces ] = $this->redirectByVariableReplacementMap[$valueName];
 
 		return $redirectByVariable;
+	}
+
+	private function isRedirectToOtherWiki( Title $title ): bool {
+		return $this->redirectLookup?->getRedirectTarget( $title )?->isExternal() ?? false;
 	}
 
 	/**
