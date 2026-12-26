@@ -219,6 +219,7 @@
 				"SMW.NamespaceExaminer",
 				"SMW.RevisionGuard",
 				"SMW.PurgedPages",
+				"ParserOutputAccess",
 				"SMW.Settings",
 				"SMW.EventDispatcher"
 			]

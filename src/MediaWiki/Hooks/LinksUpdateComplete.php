@@ -8,7 +8,6 @@ use MediaWiki\Parser\ParserOutputLinkTypes;
 use MediaWiki\Title\Title;
 use Psr\Log\LoggerInterface;
 use SMW\DataModel\SemanticData;
-use SMW\Enum;
 use SMW\MediaWiki\CachedRenderings;
 use SMW\MediaWiki\Jobs\ContentParserFactory;
 use SMW\MediaWiki\PageRendering;
@@ -117,34 +116,16 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		// A rendering that MediaWiki did not cache, such as that of RefreshLinksJob, leaves an older one in the
 		// cache, which shows what the queries found back then
 		if ( $this->cachedRenderings->contains( $parserOutput ) ) {
-			$this->purgeOnlyForShownChanges( $parserData, $title, PageRendering::fromParserOutput( $parserOutput ) );
+			PageRendering::fromParserOutput( $parserOutput )->purgeOnlyForShownChanges(
+				$parserData,
+				$this->settings->get( 'smwgQueryDependencyPropertyExemptionList' )
+			);
 		}
 
 		$parserData->setOrigin( 'LinksUpdateConstructed' );
 		$parserData->updateStore( $opts );
 
 		return true;
-	}
-
-	/**
-	 * While a page renders, only its queries read its stored data, except on a property page, which shows its own
-	 * specification
-	 */
-	private function purgeOnlyForShownChanges( ParserData $parserData, Title $title, PageRendering $rendering ): void {
-		if ( $title->getNamespace() === SMW_NS_PROPERTY ) {
-			$parserData->getSemanticData()->setOption( Enum::OPT_UNSHOWN_PROPERTIES, [] );
-			return;
-		}
-
-		if ( !$rendering->ranQueries() ) {
-			$parserData->setOption( Enum::OPT_SUSPEND_PURGE, true );
-			return;
-		}
-
-		$parserData->getSemanticData()->setOption(
-			Enum::OPT_UNSHOWN_PROPERTIES,
-			$rendering->unshownPropertyKeys( $this->settings->get( 'smwgQueryDependencyPropertyExemptionList' ) )
-		);
 	}
 
 	/**

@@ -123,6 +123,22 @@
 		}, 0 );
 	} );
 
+	QUnit.test( 'run() gives the purge two minutes to respond, as it responds once the page has rendered', function ( assert ) {
+		assert.expect( 1 );
+		var ajaxOptions = null;
+
+		mw.smw.purge.reload = function () {};
+		mw.Api = function () {};
+		mw.Api.prototype.post = function ( params, options ) {
+			ajaxOptions = options;
+			return $.Deferred().promise();
+		};
+
+		mw.smw.purge.run( $( '<a>' ).attr( 'href', '#' ), false );
+
+		assert.strictEqual( ajaxOptions && ajaxOptions.timeout, 120000, 'the request times out after two minutes' );
+	} );
+
 	QUnit.test( 'run() on a click-triggered purge notifies on failure and does not reload', function ( assert ) {
 		assert.expect( 2 );
 		var done = assert.async();

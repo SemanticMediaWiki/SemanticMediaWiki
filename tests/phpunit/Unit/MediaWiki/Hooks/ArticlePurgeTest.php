@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\Json\JsonCodec;
+use MediaWiki\Page\ParserOutputAccess;
 use MediaWiki\Parser\ParserOutput;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage as DIWikiPage;
@@ -115,6 +116,7 @@ class ArticlePurgeTest extends TestCase {
 			$namespaceExaminer,
 			$this->createStub( RevisionGuard::class ),
 			new PurgedPages( new JsonCodec() ),
+			$this->createStub( ParserOutputAccess::class ),
 			$settings,
 			$this->eventDispatcher
 		);

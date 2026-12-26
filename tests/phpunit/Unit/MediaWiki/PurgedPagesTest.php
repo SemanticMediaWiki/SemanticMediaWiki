@@ -10,8 +10,12 @@ use SMW\DataItems\Blob;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\MediaWiki\PageRendering;
 use SMW\MediaWiki\PurgedPages;
 use SMW\ParserData;
+use SMW\Query\Language\NamespaceDescription;
+use SMW\Query\Query;
+use SMW\Store;
 
 /**
  * @covers \SMW\MediaWiki\PurgedPages
@@ -82,6 +86,75 @@ class PurgedPagesTest extends TestCase {
 		$purgedPages->addOutput( $this->newTitle( 'Purged' ), 42, $parserOutput );
 
 		$this->assertFalse( $purgedPages->refreshStoresDataOf( $parserOutput ) );
+	}
+
+	public function testKeepsTheRenderingOfAnOutputThatMediaWikiCached(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$parserOutput = $this->newParserOutput( $this->newSemanticData() );
+		PageRendering::addQuery( $parserOutput, new Query( new NamespaceDescription( NS_MAIN ) ), $this->createStub( Store::class ) );
+		$purgedPages->addCachedOutput( $this->newTitle( 'Purged' ), 42, $parserOutput );
+
+		$this->assertEquals( PageRendering::fromParserOutput( $parserOutput ), $purgedPages->cachedRendering( $this->newTitle( 'Purged' ) ) );
+	}
+
+	public function testKeepsNoRenderingOfAnOutputThatMediaWikiDidNotCache(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$purgedPages->addOutput( $this->newTitle( 'Purged' ), 42, $this->newParserOutput( $this->newSemanticData() ) );
+
+		$this->assertNull( $purgedPages->cachedRendering( $this->newTitle( 'Purged' ) ) );
+	}
+
+	public function testKeepsTheRenderingWhenTheLinksUpdateGetsTheCachedOutput(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$parserOutput = $this->newParserOutput( $this->newSemanticData() );
+		$purgedPages->addCachedOutput( $this->newTitle( 'Purged' ), 42, $parserOutput );
+		$purgedPages->addOutput( $this->newTitle( 'Purged' ), 42, $parserOutput );
+
+		$this->assertNotNull( $purgedPages->cachedRendering( $this->newTitle( 'Purged' ) ) );
+	}
+
+	public function testTakesEmptyDataOfACachedOutputWithoutData(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$purgedPages->addCachedOutput( $this->newTitle( 'Purged' ), 42, new ParserOutput() );
+
+		$this->assertTrue( $purgedPages->takeData( $this->newTitle( 'Purged' ), 42 )->isEmpty() );
+	}
+
+	public function testTakesTheDataOfARendering(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$purgedPages->addRendering( $this->newTitle( 'Purged' ), 42, $this->newParserOutput( $this->newSemanticData() ) );
+
+		$this->assertEquals( $this->newSemanticData(), $purgedPages->takeData( $this->newTitle( 'Purged' ), 42 ) );
+	}
+
+	public function testTakesEmptyDataOfARenderingWithoutData(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$purgedPages->addRendering( $this->newTitle( 'Purged' ), 42, new ParserOutput() );
+
+		$this->assertTrue( $purgedPages->takeData( $this->newTitle( 'Purged' ), 42 )->isEmpty() );
+	}
+
+	public function testKeepsTheCachedRenderingOfARenderingThatMediaWikiCached(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$parserOutput = $this->newParserOutput( $this->newSemanticData() );
+		$purgedPages->addCachedOutput( $this->newTitle( 'Purged' ), 42, $parserOutput );
+		$purgedPages->addRendering( $this->newTitle( 'Purged' ), 42, $parserOutput );
+
+		$this->assertNotNull( $purgedPages->cachedRendering( $this->newTitle( 'Purged' ) ) );
+	}
+
+	public function testKnowsWhichRevisionsWereRenderedSinceThePurge(): void {
+		$purgedPages = $this->newPurgedPages( 'Purged' );
+		$purgedPages->addOutput( $this->newTitle( 'Purged' ), 42, $this->newParserOutput( $this->newSemanticData() ) );
+
+		$this->assertSame(
+			[ false, true, false ],
+			[
+				$purgedPages->hasRendering( $this->newTitle( 'Purged' ), 41 ),
+				$purgedPages->hasRendering( $this->newTitle( 'Purged' ), 42 ),
+				$purgedPages->hasRendering( $this->newTitle( 'Purged' ), 43 )
+			]
+		);
 	}
 
 	private function newPurgedPages( string $purgedPrefixedDBkey ): PurgedPages {

@@ -12,7 +12,7 @@ use WeakReference;
 
 /**
  * The pages purged in the current request, each with a copy of the data that a render of it in the request holds,
- * until the refresh of the page's data takes it.
+ * until the refresh of the page's data takes it, and what the queries of the render named when MediaWiki cached it.
  *
  * @private
  *
@@ -22,8 +22,8 @@ use WeakReference;
 class PurgedPages {
 
 	/**
-	 * @var array<string,array{int,string,WeakReference}|null> by prefixed DB key: the ID of the rendered revision,
-	 * its data as JSON and the ParserOutput holding the data
+	 * @var array<string,array{int,string,WeakReference,?PageRendering}|null> by prefixed DB key: the ID of the rendered
+	 * revision, its data as JSON, the ParserOutput holding the data and the rendering when MediaWiki cached it
 	 */
 	private array $pages = [];
 
@@ -52,23 +52,75 @@ class PurgedPages {
 	 * @since 7.5.1
 	 */
 	public function addOutput( Title $title, int $revisionId, ParserOutput $parserOutput ): void {
-		$key = $title->getPrefixedDBkey();
-		$semanticData = $parserOutput->getExtensionData( ParserData::DATA_ID );
-
-		if ( !array_key_exists( $key, $this->pages ) || !$semanticData instanceof SemanticData ) {
-			return;
+		// A links update can carry an output without the page's data (#347)
+		if ( $parserOutput->getExtensionData( ParserData::DATA_ID ) instanceof SemanticData ) {
+			$this->addRendering( $title, $revisionId, $parserOutput );
 		}
+	}
 
+	/**
+	 * Keeps a copy of the data of a rendering of the whole page, which holds none where the page has none
+	 *
+	 * @since 7.5.3
+	 */
+	public function addCachedOutput( Title $title, int $revisionId, ParserOutput $parserOutput ): void {
+		if ( $this->isPurged( $title ) ) {
+			$this->keep( $title, $revisionId, $parserOutput, PageRendering::fromParserOutput( $parserOutput ) );
+		}
+	}
+
+	/**
+	 * Keeps a copy of the data of a rendering of the whole page that MediaWiki need not have cached
+	 *
+	 * @since 7.5.3
+	 */
+	public function addRendering( Title $title, int $revisionId, ParserOutput $parserOutput ): void {
 		// With forcelinkupdate, the parser cache and the links update get the same output
-		if ( $this->pages[$key] !== null && $this->pages[$key][2]->get() === $parserOutput ) {
-			return;
+		if ( $this->isPurged( $title ) && !$this->holds( $title, $parserOutput ) ) {
+			$this->keep( $title, $revisionId, $parserOutput, null );
 		}
+	}
 
-		$this->pages[$key] = [
+	private function holds( Title $title, ParserOutput $parserOutput ): bool {
+		return ( $this->pages[$title->getPrefixedDBkey()][2] ?? null )?->get() === $parserOutput;
+	}
+
+	private function isPurged( Title $title ): bool {
+		return array_key_exists( $title->getPrefixedDBkey(), $this->pages );
+	}
+
+	private function keep( Title $title, int $revisionId, ParserOutput $parserOutput, ?PageRendering $rendering ): void {
+		$this->pages[$title->getPrefixedDBkey()] = [
 			$revisionId,
-			$this->jsonCodec->serialize( $semanticData ),
-			WeakReference::create( $parserOutput )
+			$this->jsonCodec->serialize( ( new ParserData( $title, $parserOutput ) )->getSemanticData() ),
+			WeakReference::create( $parserOutput ),
+			$rendering
 		];
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function hasRendering( Title $title, int $revisionId ): bool {
+		return ( $this->pages[$title->getPrefixedDBkey()][0] ?? null ) === $revisionId;
+	}
+
+	/**
+	 * The rendering whose data takeData() returns, when MediaWiki cached it
+	 *
+	 * @since 7.5.3
+	 */
+	public function cachedRendering( Title $title ): ?PageRendering {
+		return $this->pages[$title->getPrefixedDBkey()][3] ?? null;
+	}
+
+	/**
+	 * The number of purged pages whose data is yet to be taken
+	 *
+	 * @since 7.5.3
+	 */
+	public function count(): int {
+		return count( $this->pages );
 	}
 
 	/**

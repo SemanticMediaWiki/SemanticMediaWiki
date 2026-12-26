@@ -1,7 +1,7 @@
 [Hooks][hooks] are so-called event handlers that allow custom code to be executed. Semantic MediaWiki (SMW) uses several of those hooks to enable specific process logic to be integrated with MediaWiki. SMW currently uses the following hooks:
 
 #### ArticlePurge
-ArticlePurge is executed during a manual purge action of an article and, depending on `$smwgAutoRefreshOnPurge`, updates the page's stored data from its own revision.
+ArticlePurge is executed during a manual purge action of an article and, depending on `$smwgAutoRefreshOnPurge`, updates the page's stored data from its own revision. A web request that purges only that page also renders it into the parser cache before responding, for the reload that follows, and the store update purges that rendering only when the page's queries can show the change.
 
 #### BeforePageDisplay
 BeforePageDisplay allows last minute changes to the output page and is being used to render a ExportRDF link into each individual article.

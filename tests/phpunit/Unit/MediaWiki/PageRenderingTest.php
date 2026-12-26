@@ -3,12 +3,15 @@
 namespace SMW\Tests\Unit\MediaWiki;
 
 use MediaWiki\Parser\ParserOutput;
+use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Concept;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
+use SMW\Enum;
 use SMW\MediaWiki\PageRendering;
+use SMW\ParserData;
 use SMW\Query\Language\ClassDescription;
 use SMW\Query\Language\ConceptDescription;
 use SMW\Query\Language\Conjunction;
@@ -40,14 +43,10 @@ class PageRenderingTest extends TestCase {
 		'Shared_items' => '[[Has project::+]]',
 	];
 
-	public function testRenderingWithoutAQueryRanNoQueries(): void {
-		$this->assertFalse( PageRendering::fromParserOutput( new ParserOutput() )->ranQueries() );
-	}
-
-	public function testRenderingWithAQueryThatNamesNoPropertyRanQueries(): void {
+	public function testExemptPropertiesOfAQueryThatNamesNoPropertyAreUnshown(): void {
 		$rendering = $this->renderingWith( new Query( new NamespaceDescription( NS_MAIN ) ) );
 
-		$this->assertTrue( $rendering->ranQueries() );
+		$this->assertSame( self::EXEMPT_PROPERTY_KEYS, $this->unshown( $rendering ) );
 	}
 
 	public function testExemptPropertiesThatNoQueryNamesAreUnshown(): void {
@@ -92,7 +91,7 @@ class PageRenderingTest extends TestCase {
 	public function testExemptCategoryMembershipThatACategoryConditionNamesIsShown(): void {
 		$rendering = $this->renderingWith( new Query( new ClassDescription( new WikiPage( 'Open', NS_CATEGORY ) ) ) );
 
-		$this->assertSame( [ '_MDAT' ], $rendering->unshownPropertyKeys( [ '_MDAT', '_INST' ] ) );
+		$this->assertSame( [ '_MDAT' ], $this->unshownAmong( $rendering, [ '_MDAT', '_INST' ] ) );
 	}
 
 	public function testConceptThatSeveralConceptsOfAQueryShareIsReadOnce(): void {
@@ -130,7 +129,7 @@ class PageRenderingTest extends TestCase {
 
 		$rendering = $this->renderingWith( new Query( $description ) );
 
-		$this->assertSame( [ '_MDAT' ], $rendering->unshownPropertyKeys( [ '_MDAT', 'Has_project' ] ) );
+		$this->assertSame( [ '_MDAT' ], $this->unshownAmong( $rendering, [ '_MDAT', 'Has_project' ] ) );
 	}
 
 	/**
@@ -142,7 +141,7 @@ class PageRenderingTest extends TestCase {
 
 		$rendering = $this->renderingWith( new Query( $description ) );
 
-		$this->assertSame( [ '_MDAT' ], $rendering->unshownPropertyKeys( [ '_MDAT', '_INST' ] ) );
+		$this->assertSame( [ '_MDAT' ], $this->unshownAmong( $rendering, [ '_MDAT', '_INST' ] ) );
 	}
 
 	public static function categoryPrintoutProvider(): iterable {
@@ -170,7 +169,27 @@ class PageRenderingTest extends TestCase {
 	public function testExemptPropertyListedByItsLabelIsShownWhereAQueryNamesIt(): void {
 		$rendering = $this->renderingWith( new Query( $this->condition( 'Has_status' ) ) );
 
-		$this->assertSame( [], $rendering->unshownPropertyKeys( [ 'Has status' ] ) );
+		$this->assertSame( [], $this->unshownAmong( $rendering, [ 'Has status' ] ) );
+	}
+
+	public function testStoreUpdateOfARenderingWithoutQueriesLeavesItCached(): void {
+		$parserData = $this->parserDataOf( NS_MAIN );
+
+		PageRendering::fromParserOutput( new ParserOutput() )->purgeOnlyForShownChanges( $parserData, self::EXEMPT_PROPERTY_KEYS );
+
+		$this->assertTrue( $parserData->getOption( Enum::OPT_SUSPEND_PURGE ) );
+	}
+
+	public function testStoreUpdateOfAPropertyPagePurgesItsRenderingForAnyChange(): void {
+		$parserData = $this->parserDataOf( SMW_NS_PROPERTY );
+
+		PageRendering::fromParserOutput( new ParserOutput() )->purgeOnlyForShownChanges( $parserData, self::EXEMPT_PROPERTY_KEYS );
+
+		$this->assertSame( [], $parserData->getSemanticData()->getOption( Enum::OPT_UNSHOWN_PROPERTIES ) );
+	}
+
+	private function parserDataOf( int $namespace ): ParserData {
+		return new ParserData( Title::makeTitle( $namespace, 'Rendered' ), new ParserOutput() );
 	}
 
 	private function renderingWith( Query $query, ?Store $store = null ): PageRendering {
@@ -185,10 +204,23 @@ class PageRenderingTest extends TestCase {
 	}
 
 	/**
-	 * @return string[]
+	 * @return string[]|null the exempt properties whose changes leave the rendering cached
 	 */
-	private function unshown( PageRendering $rendering ): array {
-		return $rendering->unshownPropertyKeys( self::EXEMPT_PROPERTY_KEYS );
+	private function unshown( PageRendering $rendering ): ?array {
+		return $this->unshownAmong( $rendering, self::EXEMPT_PROPERTY_KEYS );
+	}
+
+	/**
+	 * @param PageRendering $rendering
+	 * @param string[] $exemptPropertyKeys
+	 *
+	 * @return string[]|null
+	 */
+	private function unshownAmong( PageRendering $rendering, array $exemptPropertyKeys ): ?array {
+		$parserData = $this->parserDataOf( NS_MAIN );
+		$rendering->purgeOnlyForShownChanges( $parserData, $exemptPropertyKeys );
+
+		return $parserData->getSemanticData()->getOption( Enum::OPT_UNSHOWN_PROPERTIES );
 	}
 
 }
