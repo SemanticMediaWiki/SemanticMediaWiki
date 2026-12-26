@@ -11,6 +11,7 @@ use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Connection\LegacyOptionsApplier;
 use SMW\RequestOptions;
 use stdClass;
+use Throwable;
 use Wikimedia\Rdbms\DBError;
 use Wikimedia\Rdbms\SelectQueryBuilder;
 
@@ -132,6 +133,48 @@ class PropertyTableIdReferenceDisposer {
 		}
 
 		$this->cleanUpSecondaryReferencesById( $id, false );
+	}
+
+	/**
+	 * Removes the data stored about an entity but not about its subobjects, and the entity itself
+	 * unless another entity or a query refers to it.
+	 *
+	 * @since 7.5.3
+	 */
+	public function removeSubjectById( int $id ): void {
+		$subject = $this->store->getObjectIds()->getDataItemById( $id );
+
+		try {
+			$this->connection->doSectionTransaction( __METHOD__, function () use ( $id ): void {
+				$this->removeSubjectRowsById( $id );
+			} );
+		} catch ( Throwable $e ) {
+			// The rollback restores the hashes in the table, but the cache still has them as removed
+			$this->store->getObjectIds()->initCache();
+			throw $e;
+		}
+
+		$this->runCleanUpCompleteHook( $id, $this->withoutInterwiki( $subject ), false );
+	}
+
+	private function removeSubjectRowsById( int $id ): void {
+		foreach ( $this->store->getPropertyTables() as $proptable ) {
+			if ( $proptable->usesIdSubject() ) {
+				$this->deleteByIdList( $proptable->getName(), 's_id', [ $id ] );
+			}
+		}
+
+		// Without hashes the entity counts as a value, no longer as a subject
+		$this->store->getObjectIds()->setPropertyTableHashes( $id, null );
+
+		if ( $this->isDisposable( $id ) ) {
+			$this->cleanUpSecondaryReferencesById( $id, false );
+		} else {
+			$this->deleteFulltextEntriesByIdList( [ $id ] );
+
+			// Cached pages whose queries list the entity then render again
+			( new TableFieldUpdater( $this->store ) )->updateTouchedField( $id );
+		}
 	}
 
 	/**
@@ -280,12 +323,7 @@ class PropertyTableIdReferenceDisposer {
 				$redirect = $subject->getInterwiki() === SMW_SQL3_SMWREDIIW;
 
 				// Use the subject without an internal 'smw-delete' iw marker
-				$subject = new WikiPage(
-					$subject->getDBKey(),
-					$subject->getNamespace(),
-					'',
-					$subject->getSubobjectName()
-				);
+				$subject = $this->withoutInterwiki( $subject );
 			}
 
 			$subjects[$id] = $subject;
@@ -320,14 +358,25 @@ class PropertyTableIdReferenceDisposer {
 		$this->cleanUpSecondaryReferencesByIdList( $ids, $nonRedirectIds );
 		$this->connection->endAtomicTransaction( __METHOD__ );
 
-		$hookContainer = MediaWikiServices::getInstance()->getHookContainer();
-
 		foreach ( $ids as $id ) {
-			$hookContainer->run(
-				'SMW::SQLStore::EntityReferenceCleanUpComplete',
-				[ $this->store, $id, $subjects[$id], $isRedirect[$id] ]
-			);
+			$this->runCleanUpCompleteHook( $id, $subjects[$id], $isRedirect[$id] );
 		}
+	}
+
+	private function withoutInterwiki( WikiPage $subject ): WikiPage {
+		return new WikiPage(
+			$subject->getDBKey(),
+			$subject->getNamespace(),
+			'',
+			$subject->getSubobjectName()
+		);
+	}
+
+	private function runCleanUpCompleteHook( int $id, ?WikiPage $subject, bool $isRedirect ): void {
+		MediaWikiServices::getInstance()->getHookContainer()->run(
+			'SMW::SQLStore::EntityReferenceCleanUpComplete',
+			[ $this->store, $id, $subject, $isRedirect ]
+		);
 	}
 
 	private function deleteByIdList( string $table, string $field, array $ids ): void {
@@ -354,7 +403,10 @@ class PropertyTableIdReferenceDisposer {
 		$this->deleteByIdList( SQLStore::PROPERTY_STATISTICS_TABLE, 'p_id', $ids );
 		$this->deleteByIdList( SQLStore::QUERY_LINKS_TABLE, 's_id', $ids );
 		$this->deleteByIdList( SQLStore::QUERY_LINKS_TABLE, 'o_id', $ids );
+		$this->deleteFulltextEntriesByIdList( $ids );
+	}
 
+	private function deleteFulltextEntriesByIdList( array $ids ): void {
 		$tableExists = false;
 
 		// Avoid Query: DELETE FROM `smw_ft_search` WHERE s_id = '92575'
