@@ -49,15 +49,6 @@ class MissingRedirectLookupTest extends TestCase {
 			->with( 'page' )
 			->willReturnSelf();
 
-		$joins = [];
-
-		$queryBuilder->expects( $this->exactly( 2 ) )
-			->method( 'leftJoin' )
-			->willReturnCallback( static function ( ...$args ) use ( &$joins, $queryBuilder ) {
-				$joins[] = $args;
-				return $queryBuilder;
-			} );
-
 		$queryBuilder->expects( $this->once() )
 			->method( 'where' )
 			->with( [
@@ -98,14 +89,6 @@ class MissingRedirectLookupTest extends TestCase {
 		);
 
 		$instance->findMissingRedirects();
-
-		$this->assertSame(
-			[
-				[ 'smw_fpt_redi', null, [ 's_title=page_title', 's_namespace=page_namespace' ] ],
-				[ 'redirect', null, [ 'rd_from=page_id', "rd_interwiki <> ''" ] ]
-			],
-			$joins
-		);
 	}
 
 }

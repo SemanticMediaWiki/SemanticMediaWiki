@@ -2,7 +2,10 @@
 
 namespace SMW\Tests\Unit\SPARQLStore\QueryEngine;
 
+use MediaWiki\Linker\LinkTarget;
+use MediaWiki\Page\RedirectLookup;
 use MediaWiki\Title\Title;
+use MediaWiki\Title\TitleValue;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
@@ -817,43 +820,12 @@ class ConditionBuilderTest extends TestCase {
 	}
 
 	public function testExtendConditionUsingPropertyPathForWpgValueRedirect() {
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
+		$instance = $this->newConditionBuilderMatchingRedirects();
+		$instance->setRedirectLookup( $this->newRedirectLookupTo( new TitleValue( NS_MAIN, 'Foo' ) ) );
 
-		$title->expects( $this->atLeastOnce() )
-			->method( 'isRedirect' )
-			->willReturn( true );
-
-		$diWikiPage = $this->getMockBuilder( WikiPage::class )
-			->setConstructorArgs( [ 'Bar', NS_MAIN ] )
-			->setMethods( [ 'getTitle' ] )
-			->getMock();
-
-		$diWikiPage->expects( $this->atLeastOnce() )
-			->method( 'getTitle' )
-			->willReturn( $title );
-
-		$description = new ValueDescription( $diWikiPage, null );
-
-		$instance = $this->getMockBuilder( ConditionBuilder::class )
-			->setConstructorArgs( [ $this->descriptionInterpreterFactory ] )
-			->setMethods( [ 'isSetFlag' ] )
-			->getMock();
-
-		$instance->expects( $this->atLeastOnce() )
-			->method( 'isSetFlag' )
-			->willReturnCallback( static function ( $flag ) {
-				if ( $flag === SMW_SPARQL_QF_NOCASE ) {
-					return false;
-				}
-				if ( $flag === SMW_SPARQL_QF_REDI ) {
-					return true;
-				}
-				return false;
-			} );
-
-		$condition = $instance->getConditionFrom( $description );
+		$condition = $instance->getConditionFrom(
+			new ValueDescription( $this->newRedirectPage( 'Bar' ), null )
+		);
 
 		$this->assertInstanceOf(
 			FilterCondition::class,
@@ -866,6 +838,26 @@ class ConditionBuilderTest extends TestCase {
 			->addString( 'FILTER( ?result = ?r1 )' )->addNewLine()
 			->addString( ' OPTIONAL { ?result swivt:redirectsTo ?o2 } .' )->addNewLine()
 			->addString( ' FILTER ( !bound( ?o2 ) ) .' )->addNewLine()
+			->getString();
+
+		$this->assertEquals(
+			$expectedConditionString,
+			$instance->convertConditionToString( $condition )
+		);
+	}
+
+	public function testRedirectToOtherWikiIsMatchedLikeAnyOtherPage() {
+		$instance = $this->newConditionBuilderMatchingRedirects();
+		$instance->setRedirectLookup( $this->newRedirectLookupTo( new TitleValue( NS_MAIN, 'Foo', '', 'iw-test' ) ) );
+
+		$condition = $instance->getConditionFrom(
+			new ValueDescription( $this->newRedirectPage( 'Bar' ), null )
+		);
+
+		$expectedConditionString = $this->stringBuilder
+			->addString( 'wiki:Bar swivt:page ?url .' )->addNewLine()
+			->addString( ' OPTIONAL { wiki:Bar swivt:redirectsTo ?o1 } .' )->addNewLine()
+			->addString( ' FILTER ( !bound( ?o1 ) ) .' )->addNewLine()
 			->getString();
 
 		$this->assertEquals(
@@ -899,6 +891,39 @@ class ConditionBuilderTest extends TestCase {
 			$expectedConditionString,
 			$instance->convertConditionToString( $condition )
 		);
+	}
+
+	private function newConditionBuilderMatchingRedirects(): ConditionBuilder {
+		$instance = $this->getMockBuilder( ConditionBuilder::class )
+			->setConstructorArgs( [ $this->descriptionInterpreterFactory ] )
+			->onlyMethods( [ 'isSetFlag' ] )
+			->getMock();
+
+		$instance->method( 'isSetFlag' )
+			->willReturnCallback( static fn ( $flag ) => $flag === SMW_SPARQL_QF_REDI );
+
+		return $instance;
+	}
+
+	private function newRedirectPage( string $titleText ): WikiPage {
+		$title = $this->createStub( Title::class );
+		$title->method( 'isRedirect' )->willReturn( true );
+
+		$page = $this->getMockBuilder( WikiPage::class )
+			->setConstructorArgs( [ $titleText, NS_MAIN ] )
+			->onlyMethods( [ 'getTitle' ] )
+			->getMock();
+
+		$page->method( 'getTitle' )->willReturn( $title );
+
+		return $page;
+	}
+
+	private function newRedirectLookupTo( LinkTarget $target ): RedirectLookup {
+		$redirectLookup = $this->createStub( RedirectLookup::class );
+		$redirectLookup->method( 'getRedirectTarget' )->willReturn( $target );
+
+		return $redirectLookup;
 	}
 
 }

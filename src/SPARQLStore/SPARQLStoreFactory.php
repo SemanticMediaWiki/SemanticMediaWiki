@@ -2,6 +2,7 @@
 
 namespace SMW\SPARQLStore;
 
+use MediaWiki\MediaWikiServices;
 use SMW\Connection\ConnectionManager;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
@@ -60,6 +61,10 @@ class SPARQLStoreFactory {
 
 		$conditionBuilder->setHierarchyLookup(
 			ApplicationFactory::getInstance()->newHierarchyLookup()
+		);
+
+		$conditionBuilder->setRedirectLookup(
+			MediaWikiServices::getInstance()->getRedirectLookup()
 		);
 
 		$queryEngine = new QueryEngine(

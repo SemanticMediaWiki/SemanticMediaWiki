@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration;
 
 use MediaWiki\Interwiki\ClassicInterwikiLookup;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Exporter\ExporterFactory;
@@ -143,30 +144,12 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->subjects[] = WikiPage::newFromTitle( $titleFactory->newFromText( __METHOD__ . '-1' ) );
 	}
 
-	/**
-	 * @see https://github.com/SemanticMediaWiki/SemanticMediaWiki/issues/7099
-	 */
 	public function testInterwikiRedirectDoesNotResolveToLocalPage() {
-		// Rebuilds the title parser, which would otherwise not know the test prefix
-		$this->setService( 'InterwikiLookup', MediaWikiServices::getInstance()->getInterwikiLookup() );
-
-		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
-
-		$localPage = $titleFactory->newFromText( 'Interwiki redirect target' );
-		$redirectPage = $titleFactory->newFromText( __METHOD__ );
-
 		$this->pageCreator
-			->createPage( $localPage )
+			->createPage( MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'Interwiki redirect target' ) )
 			->doEdit( '[[Has local value::Foo]]' );
-		$this->pageCreator
-			->createPage( $redirectPage )
-			->doEdit( '#REDIRECT [[iw-test:Interwiki redirect target]]' );
 
-		$this->assertTrue(
-			$titleFactory->newFromText( 'iw-test:Interwiki redirect target' )->isExternal()
-		);
-
-		$subject = WikiPage::newFromTitle( $redirectPage );
+		$subject = WikiPage::newFromTitle( $this->createInterwikiRedirect( __METHOD__ ) );
 
 		$this->assertEquals(
 			$subject,
@@ -177,17 +160,61 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 			[],
 			$this->getStore()->getPropertyValues( $subject, new Property( 'Has_local_value' ) )
 		);
+	}
 
+	public function testInterwikiRedirectIsNotListedAsMissingAnnotation() {
+		$redirectPage = $this->createInterwikiRedirect( __METHOD__ );
+
+		$this->assertNotContains(
+			$redirectPage->getDBkey(),
+			$this->findMissingRedirectTitles( NS_MAIN )
+		);
+	}
+
+	public function testLocalRedirectWithoutAnnotationIsListedAsMissingAnnotation() {
+		// Talk pages have no semantic links, so their redirects get no annotation
+		$redirectPage = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__, NS_TALK );
+
+		$this->pageCreator
+			->createPage( $redirectPage )
+			->doEdit( '#REDIRECT [[Interwiki redirect target]]' );
+
+		$this->assertContains(
+			$redirectPage->getDBkey(),
+			$this->findMissingRedirectTitles( NS_TALK )
+		);
+	}
+
+	private function createInterwikiRedirect( string $titleText ): Title {
+		// The title parser was built before setUp() registered the test prefix
+		$this->resetServices();
+
+		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
+
+		$this->assertTrue(
+			$titleFactory->newFromText( 'iw-test:Interwiki redirect target' )->isExternal()
+		);
+
+		$redirectPage = $titleFactory->newFromText( $titleText );
+
+		$this->pageCreator
+			->createPage( $redirectPage )
+			->doEdit( '#REDIRECT [[iw-test:Interwiki redirect target]]' );
+
+		return $redirectPage;
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function findMissingRedirectTitles( int $namespace ): array {
 		$missingRedirectLookup = $this->getStore()->service( 'MissingRedirectLookup' );
-		$missingRedirectLookup->setNamespaceMatrix( [ NS_MAIN => true ] );
+		$missingRedirectLookup->setNamespaceMatrix( [ $namespace => true ] );
 
-		$missingRedirects = [];
-
-		foreach ( $missingRedirectLookup->findMissingRedirects() as $row ) {
-			$missingRedirects[] = $row->page_title;
-		}
-
-		$this->assertNotContains( $redirectPage->getDBkey(), $missingRedirects );
+		return array_map(
+			static fn ( $row ) => $row->page_title,
+			iterator_to_array( $missingRedirectLookup->findMissingRedirects() )
+		);
 	}
 
 	private function fetchSerializedRdfOutputFor( array $pages ) {
