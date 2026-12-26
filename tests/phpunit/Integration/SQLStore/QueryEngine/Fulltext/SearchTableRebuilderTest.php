@@ -120,6 +120,32 @@ class SearchTableRebuilderTest extends SMWIntegrationTestCase {
 		$this->assertFalse( $this->readIndexEntry( $sid, $pid + 100000 ) );
 	}
 
+	public function testSubjectRebuildIndexesAPageValueByTheSortKeyOfItsTarget() {
+		$this->enableIndexingOfPageValues();
+		$this->storeSortKey( 'SubjectRebuildTarget', 'sortkeyword' );
+		[ $sid, $pid ] = $this->storePageValue( 'SubjectRebuildPageValue', 'Has rebuilt page', 'SubjectRebuildTarget' );
+		$this->flushIndex();
+
+		$this->newSearchTableRebuilder()->rebuildSubjects( [ $sid ] );
+
+		$this->assertStringContainsString( 'sortkeyword', $this->readIndexEntry( $sid, $pid ) );
+	}
+
+	public function testTableRebuildIndexesAPageValueByTheSortKeyOfItsTarget() {
+		$this->enableIndexingOfPageValues();
+		$this->storeSortKey( 'TableRebuildTarget', 'sortkeyword' );
+		[ $sid, $pid ] = $this->storePageValue( 'TableRebuildPageValue', 'Has rebuilt page', 'TableRebuildTarget' );
+		$this->flushIndex();
+
+		$this->newSearchTableRebuilder()->rebuildByTable( 'smw_di_wikipage' );
+
+		$this->assertStringContainsString( 'sortkeyword', $this->readIndexEntry( $sid, $pid ) );
+	}
+
+	private function enableIndexingOfPageValues(): void {
+		$this->testEnvironment->addConfiguration( 'smwgFulltextSearchIndexableDataTypes', [ 'blob', 'uri', 'wikipage' ] );
+	}
+
 	private function newSearchTableRebuilder(): SearchTableRebuilder {
 		return ( new FulltextSearchTableFactory() )->newSearchTableRebuilder( $this->getStore() );
 	}

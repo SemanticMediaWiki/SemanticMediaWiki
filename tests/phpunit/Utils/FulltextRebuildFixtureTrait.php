@@ -56,6 +56,21 @@ trait FulltextRebuildFixtureTrait {
 	}
 
 	/**
+	 * @return int[] The subject ID and the property ID
+	 */
+	private function storePageValue( string $page, string $propertyLabel, string $targetPage ): array {
+		return $this->storeValues(
+			$page,
+			$this->storeTypedProperty( $propertyLabel, '_wpg' ),
+			[ WikiPage::newFromText( $targetPage ) ]
+		);
+	}
+
+	private function storeSortKey( string $page, string $sortKey ): void {
+		$this->storeValues( $page, new Property( '_SKEY' ), [ new Blob( $sortKey ) ] );
+	}
+
+	/**
 	 * @param string $page
 	 * @param Property $property
 	 * @param DataItem[] $dataItems

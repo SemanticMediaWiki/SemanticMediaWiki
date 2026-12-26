@@ -13,6 +13,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;
 use SMW\Utils\PeriodicStatsFlusher;
 use Throwable;
+use Wikimedia\Rdbms\SelectQueryBuilder;
 
 /**
  * @license GPL-2.0-or-later
@@ -441,7 +442,6 @@ class SearchTableRebuilder {
 
 	private function doRebuildByPropertyTable( $proptable ) {
 		$searchTable = $this->getSearchTable();
-		$fetchFields = $this->getFetchFields( $proptable );
 
 		$table = $proptable->getName();
 		$pid = '';
@@ -466,9 +466,7 @@ class SearchTableRebuilder {
 			}
 		}
 
-		$rows = $this->connection->newSelectQueryBuilder()
-			->select( $fetchFields )
-			->from( $table )
+		$rows = $this->selectValues( $this->connection->newSelectQueryBuilder(), $proptable )
 			->caller( __METHOD__ )
 			->fetchResultSet();
 
@@ -478,6 +476,23 @@ class SearchTableRebuilder {
 		}
 
 		$this->doRebuildFromRows( $searchTable, $table, $pid, $rows );
+	}
+
+	/**
+	 * A page value's text is the sort key of the page it points to. Reading it
+	 * with the value keeps both on one server, so that a read from the primary
+	 * also finds a page that the edit has just added.
+	 */
+	private function selectValues( SelectQueryBuilder $queryBuilder, PropertyTableDefinition $proptable ): SelectQueryBuilder {
+		$queryBuilder
+			->select( $this->getFetchFields( $proptable ) )
+			->from( $proptable->getName() );
+
+		if ( $proptable->getDiType() === DataItem::TYPE_WIKIPAGE ) {
+			$queryBuilder->join( SQLStore::ID_TABLE, null, 'smw_id=o_id' );
+		}
+
+		return $queryBuilder;
 	}
 
 	/**
@@ -492,7 +507,7 @@ class SearchTableRebuilder {
 		if ( $proptable->getDiType() === DataItem::TYPE_URI ) {
 			$fetchFields = [ 's_id', 'p_id', 'o_blob', 'o_serialized' ];
 		} elseif ( $proptable->getDiType() === DataItem::TYPE_WIKIPAGE ) {
-			$fetchFields = [ 's_id', 'p_id', 'o_id' ];
+			$fetchFields = [ 's_id', 'p_id', 'smw_sortkey' ];
 		} else {
 			$fetchFields = [ 's_id', 'p_id', 'o_blob', 'o_hash' ];
 		}
@@ -549,10 +564,7 @@ class SearchTableRebuilder {
 			$sid = $row->s_id;
 			$pid = !isset( $row->p_id ) ? $pid : $row->p_id;
 
-			$indexableText = $this->getIndexableTextFromRow(
-				$searchTable,
-				$row
-			);
+			$indexableText = $this->getIndexableTextFromRow( $row );
 
 			if ( $this->isExemptedProperty( $pid ) ||
 				!$searchTable->hasMinTokenLength( $indexableText ) ) {
@@ -619,7 +631,7 @@ class SearchTableRebuilder {
 		$searchTable = $this->getSearchTable();
 
 		foreach ( $this->getRows( $conditions, $newSelectQueryBuilder ) as [ $sid, $pid, $row ] ) {
-			$indexableText = $this->getIndexableTextFromRow( $searchTable, $row );
+			$indexableText = $this->getIndexableTextFromRow( $row );
 
 			// Exclude rows from exempted properties and those
 			// with text below the minimum token length
@@ -654,9 +666,7 @@ class SearchTableRebuilder {
 		$allRows = [];
 
 		foreach ( $this->getChunkTables() as $spec ) {
-			$rows = $newSelectQueryBuilder()
-				->select( $spec['fields'] )
-				->from( $spec['table'] )
+			$rows = $this->selectValues( $newSelectQueryBuilder(), $spec['proptable'] )
 				->where( $conditions )
 				->caller( __METHOD__ )
 				->fetchResultSet();
@@ -679,9 +689,9 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @return array[] Each entry has the keys `table`, `fields` and
-	 *     `pid`, where `pid` is the fixed property's ID or an empty
-	 *     string if the table has a `p_id` column
+	 * @return array[] Each entry has the keys `proptable` and `pid`,
+	 *     where `pid` is the fixed property's ID or an empty string if
+	 *     the table has a `p_id` column
 	 */
 	private function getChunkTables(): array {
 		if ( $this->chunkTables !== null ) {
@@ -718,8 +728,7 @@ class SearchTableRebuilder {
 			}
 
 			$this->chunkTables[] = [
-				'table' => $table,
-				'fields' => $this->getFetchFields( $proptable ),
+				'proptable' => $proptable,
 				'pid' => $pid
 			];
 		}
@@ -728,17 +737,16 @@ class SearchTableRebuilder {
 	}
 
 	/**
-	 * @param SearchTable $searchTable
 	 * @param mixed $row
 	 * @return string
 	 */
-	private function getIndexableTextFromRow( SearchTable $searchTable, $row ): string {
+	private function getIndexableTextFromRow( $row ): string {
 		$indexableText = '';
 
 		// Page, Uri, or blob?
-		if ( isset( $row->o_id ) ) {
-			$dataItem = $searchTable->getDataItemById( $row->o_id );
-			$indexableText = $dataItem instanceof DataItem ? $dataItem->getSortKey() : '';
+		if ( isset( $row->smw_sortkey ) ) {
+			// As WikiPage::setSortKey() spells it
+			$indexableText = str_replace( '_', ' ', $row->smw_sortkey );
 		} elseif ( isset( $row->o_serialized ) ) {
 			$indexableText = $row->o_blob === null ? $row->o_serialized : $row->o_blob;
 		} elseif ( isset( $row->o_blob ) ) {
