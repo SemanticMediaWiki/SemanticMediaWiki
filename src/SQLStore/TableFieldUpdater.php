@@ -35,7 +35,7 @@ class TableFieldUpdater {
 	/**
 	 * @since 3.1
 	 *
-	 * @param int $id
+	 * @param int|int[] $id
 	 * @param string|int $tz
 	 *
 	 * @return void
@@ -102,8 +102,7 @@ class TableFieldUpdater {
 		$connection->newUpdateQueryBuilder()
 			->update( SQLStore::ID_TABLE )
 			->set( [
-				'smw_rev' => $rev_id,
-				'smw_touched' => $connection->timestamp()
+				'smw_rev' => $rev_id
 			] )
 			->where( [
 				'smw_id' => $sid
@@ -128,7 +127,8 @@ class TableFieldUpdater {
 			->update( SQLStore::ID_TABLE )
 			->set( [
 				'smw_iw' => $iw,
-				'smw_hash' => $connection->escape_bytea( $hash )
+				'smw_hash' => $connection->escape_bytea( $hash ),
+				'smw_touched' => $connection->timestamp()
 			] )
 			->where( [
 				'smw_id' => $sid

@@ -7,6 +7,7 @@ use SMW\MediaWiki\Connection\Sequence;
 use SMW\MediaWiki\JobFactory;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\FieldType;
+use SMW\SQLStore\TableFieldUpdater;
 use stdClass;
 
 /**
@@ -22,6 +23,7 @@ class IdChanger {
 	 */
 	public function __construct(
 		private readonly SQLStore $store,
+		private readonly TableFieldUpdater $tableFieldUpdater,
 		private ?JobFactory $jobFactory = null,
 	) {
 		if ( $this->jobFactory === null ) {
@@ -210,6 +212,9 @@ class IdChanger {
 		}
 
 		$this->update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data );
+
+		// References to the old ID now name the new one, which changes what queries naming either find
+		$this->tableFieldUpdater->updateTouchedField( [ $old_id, $new_id ] );
 	}
 
 	private function update_concept( $old_id, $new_id, $old_ns, $new_ns, $s_data, $po_data ): void {

@@ -1,0 +1,320 @@
+<?php
+
+namespace SMW\Tests\Integration\SQLStore\QueryDependency;
+
+use Article;
+use MediaWiki\Context\RequestContext;
+use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MainConfigNames;
+use MediaWiki\MediaWikiServices;
+use MediaWiki\Title\Title;
+use SMW\Listener\EventListener\EventHandler;
+use SMW\Services\ServicesFactory as ApplicationFactory;
+use SMW\Tests\SMWIntegrationTestCase;
+use SMW\Tests\Utils\SMWDeclarativeHookReseater;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
+use WikiPage;
+
+/**
+ * Needs the database and a parser cache: a view of a page with a query checks its cached rendering against the
+ * changes of the pages and properties the query depends on.
+ *
+ * @covers \SMW\DependencyValidator
+ * @covers \SMW\SQLStore\PropertyTableUpdater
+ * @covers \SMW\SQLStore\QueryDependency\DependencyLinksValidator
+ * @covers \SMW\SQLStore\QueryDependency\QueryResultDependencyListResolver
+ * @covers \SMW\SQLStore\RedirectUpdater
+ * @covers \SMW\SQLStore\SQLStoreUpdater
+ * @covers \SMW\SQLStore\TableFieldUpdater
+ * @group semantic-mediawiki
+ * @group Database
+ * @group medium
+ *
+ * @license GPL-2.0-or-later
+ * @since 7.5.3
+ */
+class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
+
+	private const STATUS_PROPERTY = 'Has dependent status';
+
+	private const DASHBOARD = '{{#ask: [[' . self::STATUS_PROPERTY . '::+]] |?' . self::STATUS_PROPERTY . ' |?Category |format=list }}';
+
+	private const TASK_DASHBOARD = '{{#ask: [[Category:Dependent project]] |?Has subobject.' . self::STATUS_PROPERTY . ' |format=list }}';
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		// Integration tests run without a parser cache, which wikis have
+		$this->overrideConfigValues( [
+			MainConfigNames::ParserCacheType => CACHE_HASH,
+		] );
+		$this->testEnvironment->addConfiguration( 'smwgEnabledQueryDependencyLinksStore', true );
+
+		// Its listeners hold the services of the test that first dispatched an event
+		EventHandler::clear();
+		$this->reseatHookHandlers();
+	}
+
+	protected function tearDown(): void {
+		EventHandler::clear();
+		ApplicationFactory::getInstance()->clear();
+		$this->reseatHookHandlers();
+
+		parent::tearDown();
+	}
+
+	public function testViewAfterATextEditOfAListedPageUsesTheCachedRendering(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( 'Text edit', $this->itemWithStatus( 'Open' ), self::DASHBOARD );
+
+		$this->editAt( 2, $item, $this->itemWithStatus( 'Open' ) . ' More text.' );
+
+		$this->assertSame( 0, $this->parsesToViewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterADataEditOfAListedPageShowsTheNewValue(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( 'Data edit', $this->itemWithStatus( 'Open' ), self::DASHBOARD );
+
+		$this->editAt( 2, $item, $this->itemWithStatus( 'Closed' ) );
+
+		$this->assertStringContainsString( 'Closed', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterACategoryEditOfAListedPageShowsTheNewCategory(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( 'Category edit', $this->itemWithStatus( 'Open' ), self::DASHBOARD );
+
+		$this->editAt( 2, $item, $this->itemWithStatus( 'Open' ) . ' [[Category:Dependent reviewed]]' );
+
+		$this->assertStringContainsString( 'Dependent reviewed', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterASubobjectEditOfAListedPageShowsTheNewValueOfAChainPrintout(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Subobject edit',
+			$this->itemWithTaskStatus( 'Open' ),
+			self::TASK_DASHBOARD
+		);
+
+		$this->editAt( 2, $item, $this->itemWithTaskStatus( 'Done' ) );
+
+		$this->assertStringContainsString( 'Done', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterASubobjectIsAddedToAListedPageShowsItsValueInAChainPrintout(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Subobject added',
+			$this->itemWithTaskStatus( 'Open' ),
+			self::TASK_DASHBOARD
+		);
+
+		$this->editAt(
+			2,
+			$item,
+			$this->itemWithTaskStatus( 'Open' ) . ' {{#subobject:Review|' . self::STATUS_PROPERTY . '=Done}}'
+		);
+
+		$this->assertStringContainsString( 'Done', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAStatusEditOfAnUnlistedPageUsesTheCachedRenderingOfAChainPrintout(): void {
+		[ , $dashboard ] = $this->createDashboardListing(
+			'Unlisted edit',
+			$this->itemWithTaskStatus( 'Open' ),
+			self::TASK_DASHBOARD
+		);
+		$unlisted = $this->getNonexistingTestPage( 'Dependent unlisted item' );
+		$this->editAt( 0, $unlisted, $this->itemWithStatus( 'Open' ) );
+
+		$this->editAt( 2, $unlisted, $this->itemWithStatus( 'Closed' ) );
+
+		$this->assertSame( 0, $this->parsesToViewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAnEditThatReordersTheValuesOfAListedPageRendersItAgain(): void {
+		[ $item, $dashboard ] = $this->createListingWithOrderedValues( 'Reorder', 'Zoe', 'Charlotte' );
+
+		$this->editAt( 2, $item, $this->itemWithAuthors( 'Reorder', 'Charlotte', 'Zoe' ) );
+
+		$this->assertSame( 1, $this->parsesToViewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterATextEditOfAListedPageWithOrderedValuesUsesTheCachedRendering(): void {
+		[ $item, $dashboard ] = $this->createListingWithOrderedValues( 'Ordered text edit', 'Zoe', 'Charlotte' );
+
+		$this->editAt( 2, $item, $this->itemWithAuthors( 'Ordered text edit', 'Zoe', 'Charlotte' ) . ' More text.' );
+
+		$this->assertSame( 0, $this->parsesToViewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterTheDeletionOfAListedPageNoLongerListsIt(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Deletion',
+			'Text.',
+			'{{#ask: [[Dependent item Deletion]] |link=none |default=Nothing listed }}'
+		);
+
+		$this->setClock( 2 );
+		$this->deletePage( $item );
+		$this->runUpdates();
+
+		$this->assertStringContainsString( 'Nothing listed', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAListedPageBecomesARedirectListsItsTarget(): void {
+		$this->editAt( 0, $this->getNonexistingTestPage( 'Dependent item Redirect target' ), 'Text.' );
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Redirect source',
+			'Text.',
+			'{{#ask: [[Dependent item Redirect source]] |link=none }}'
+		);
+
+		$this->editAt( 2, $item, '#REDIRECT [[Dependent item Redirect target]]' );
+
+		$this->assertStringContainsString( 'Dependent item Redirect target', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAPageBecomesARedirectListsThePagesThatNamedIt(): void {
+		$author = $this->getNonexistingTestPage( 'Dependent author' );
+		$alias = $this->getNonexistingTestPage( 'Dependent author alias' );
+		$book = $this->getNonexistingTestPage( 'Dependent book' );
+		$dashboard = $this->getNonexistingTestPage( 'Dependent dashboard Redirect target' );
+		$this->editAt( 0, $author, 'Text.' );
+		$this->editAt( 0, $alias, 'Text.' );
+		$this->editAt( 0, $book, '[[Has dependent author::Dependent author alias]]' );
+		$this->editAt( 0, $dashboard, '{{#ask: [[Has dependent author::Dependent author]] |format=list }}' );
+
+		$this->editAt( 2, $alias, '#REDIRECT [[Dependent author]]' );
+
+		$this->assertStringContainsString( 'Dependent book', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterARedirectBecomesAPageAgainListsThePage(): void {
+		$this->editAt( 0, $this->getNonexistingTestPage( 'Dependent item Unredirect target' ), 'Text.' );
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Unredirect',
+			'#REDIRECT [[Dependent item Unredirect target]]',
+			'{{#ask: [[Dependent item Unredirect]] |link=none }}'
+		);
+
+		$this->editAt( 2, $item, 'Text.' );
+
+		$this->assertMatchesRegularExpression( '/Dependent item Unredirect(?! target)/', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAListedPageMovesListsItsNewTitle(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			'Move',
+			'Text.',
+			'{{#ask: [[Dependent item Move]] |link=none }}'
+		);
+
+		$this->setClock( 2 );
+		$this->getServiceContainer()->getMovePageFactory()
+			->newMovePage( $item->getTitle(), Title::newFromText( 'Dependent item Moved' ) )
+			->move( $this->getTestSysop()->getUser(), '', true );
+		$this->runUpdates();
+
+		$this->assertStringContainsString( 'Dependent item Moved', $this->viewAt( 3, $dashboard ) );
+	}
+
+	/**
+	 * @return WikiPage[] the item and the page whose query lists it
+	 */
+	private function createDashboardListing( string $name, string $itemText, string $dashboardText ): array {
+		$item = $this->getNonexistingTestPage( "Dependent item $name" );
+		$dashboard = $this->getNonexistingTestPage( "Dependent dashboard $name" );
+
+		$this->editAt( 0, $item, $itemText );
+		$this->editAt( 0, $dashboard, $dashboardText );
+
+		return [ $item, $dashboard ];
+	}
+
+	private function itemWithStatus( string $status ): string {
+		return '[[' . self::STATUS_PROPERTY . '::' . $status . ']]';
+	}
+
+	/**
+	 * Each listing has a property of its own: a store of data it already holds is skipped, and the tests share
+	 * the IDs of entities but not their data.
+	 *
+	 * @return WikiPage[] the item and the page whose query lists it
+	 */
+	private function createListingWithOrderedValues( string $name, string ...$authors ): array {
+		$this->editAt(
+			0,
+			$this->getNonexistingTestPage( Title::makeTitle( SMW_NS_SCHEMA, "Profile:Dependent sequence $name" ) ),
+			'{"type":"PROPERTY_PROFILE_SCHEMA","profile":{"sequence_map":true}}'
+		);
+		$this->editAt(
+			0,
+			$this->getNonexistingTestPage( Title::makeTitle( SMW_NS_PROPERTY, "Has dependent authors $name" ) ),
+			"[[Has type::Text]] [[Profile schema::Profile:Dependent sequence $name]]"
+		);
+
+		return $this->createDashboardListing(
+			$name,
+			$this->itemWithAuthors( $name, ...$authors ),
+			"{{#ask: [[Has dependent authors $name::+]] |?Has dependent authors $name |format=list }}"
+		);
+	}
+
+	private function itemWithAuthors( string $name, string ...$authors ): string {
+		return implode( ' ', array_map( static fn ( string $author ): string => "[[Has dependent authors $name::$author]]", $authors ) );
+	}
+
+	private function itemWithTaskStatus( string $status ): string {
+		return '[[Category:Dependent project]] {{#subobject:Task|' . self::STATUS_PROPERTY . '=' . $status . '}}';
+	}
+
+	/**
+	 * MediaWiki's clock stands still, so that each step lands in a second of its own: touched times count whole seconds.
+	 * It runs ahead of the real one, past the cache epoch the test case sets to its start, and stays before 2038, where
+	 * TIMESTAMP columns end on MySQL and on MariaDB before 11.5.
+	 */
+	private function setClock( int $second ): void {
+		ConvertibleTimestamp::setFakeTime( '203701010000' . sprintf( '%02d', $second ) );
+	}
+
+	private function editAt( int $second, WikiPage $page, string $text ): void {
+		$this->setClock( $second );
+		$this->editPage( $page, $text );
+		$this->runUpdates();
+	}
+
+	private function runUpdates(): void {
+		DeferredUpdates::doUpdates();
+		$this->runJobs( [ 'minJobs' => 0 ] );
+	}
+
+	private function parsesToViewAt( int $second, WikiPage $page ): int {
+		$parses = 0;
+		$this->setTemporaryHook( 'ContentAlterParserOutput', static function () use ( &$parses ): void {
+			$parses++;
+		}, false );
+
+		$this->viewAt( $second, $page );
+
+		return $parses;
+	}
+
+	private function viewAt( int $second, WikiPage $page ): string {
+		$this->setClock( $second );
+
+		// A view is a request of its own, which starts without the caches this one filled
+		$this->getStore()->clear();
+
+		$context = new RequestContext();
+		$context->setTitle( $page->getTitle() );
+		Article::newFromTitle( $page->getTitle(), $context )->view();
+		DeferredUpdates::doUpdates();
+
+		return $context->getOutput()->getHTML();
+	}
+
+	private function reseatHookHandlers(): void {
+		( new SMWDeclarativeHookReseater(
+			MediaWikiServices::getInstance()->getHookContainer()
+		) )->reseatDeclarativeHandlers();
+	}
+
+}

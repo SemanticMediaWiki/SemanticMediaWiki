@@ -407,6 +407,43 @@ class RedirectUpdaterTest extends TestCase {
 		);
 	}
 
+	public function testMoveToATitleWithoutAnEntityTouchesTheMovedEntity() {
+		$idTable = $this->getMockBuilder( EntityIdManager::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$idTable->method( 'getSMWPageID' )->willReturnOnConsecutiveCalls( 1, 0 );
+		$idTable->method( 'getSMWPropertyID' )->willReturn( 5 );
+
+		$capturedTables = $capturedSets = $capturedWheres = [];
+
+		$connection = $this->getMockBuilder( Database::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$connection->method( 'timestamp' )->willReturn( '1970' );
+		$connection->method( 'newUpdateQueryBuilder' )
+			->willReturn( $this->createMockUpdateQueryBuilder( $capturedTables, $capturedSets, $capturedWheres ) );
+
+		$store = $this->getMockBuilder( SQLStore::class )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$store->method( 'getObjectIds' )->willReturn( $idTable );
+		$store->method( 'getConnection' )->willReturn( $connection );
+
+		$instance = $this->newRedirectUpdater( $store );
+		$instance->setEqualitySupport( SMW_EQ_SOME );
+
+		$instance->doUpdate(
+			WikiPage::newFromText( __METHOD__ . '-old', NS_MAIN ),
+			WikiPage::newFromText( __METHOD__ . '-new', NS_MAIN ),
+			[ 'page_id' => 9999, 'redirect_id' => 0 ]
+		);
+
+		$this->assertSame( '1970', $capturedSets[0]['smw_touched'] ?? null );
+	}
+
 	private function newRedirectUpdater( SQLStore $store ): RedirectUpdater {
 		return new RedirectUpdater( $store, $this->idChanger, $this->tableFieldUpdater, $this->propertyTableUpdater );
 	}

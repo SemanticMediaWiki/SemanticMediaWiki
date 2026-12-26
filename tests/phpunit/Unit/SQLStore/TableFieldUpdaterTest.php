@@ -88,7 +88,7 @@ class TableFieldUpdaterTest extends TestCase {
 		);
 	}
 
-	public function testUpdateRevField() {
+	public function testUpdateRevFieldLeavesTheTouchedTimeAlone() {
 		$capturedTables = [];
 		$capturedSets = [];
 		$capturedWheres = [];
@@ -102,7 +102,6 @@ class TableFieldUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$connection->method( 'timestamp' )->willReturn( '1970' );
 		$connection->method( 'newUpdateQueryBuilder' )->willReturn( $updateBuilder );
 
 		$store = $this->getMockBuilder( SQLStore::class )
@@ -122,7 +121,7 @@ class TableFieldUpdaterTest extends TestCase {
 		$this->assertSame( [ SQLStore::ID_TABLE ], $capturedTables );
 
 		$this->assertSame(
-			[ [ 'smw_rev' => 1001, 'smw_touched' => '1970' ] ],
+			[ [ 'smw_rev' => 1001 ] ],
 			$capturedSets
 		);
 
@@ -176,7 +175,7 @@ class TableFieldUpdaterTest extends TestCase {
 		);
 	}
 
-	public function testUpdateIwField() {
+	public function testUpdateIwFieldTouchesTheEntity() {
 		$capturedTables = [];
 		$capturedSets = [];
 		$capturedWheres = [];
@@ -190,6 +189,7 @@ class TableFieldUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
+		$connection->method( 'timestamp' )->willReturn( '1970' );
 		$connection->method( 'newUpdateQueryBuilder' )->willReturn( $updateBuilder );
 		$connection->method( 'escape_bytea' )->willReturnArgument( 0 );
 
@@ -210,7 +210,7 @@ class TableFieldUpdaterTest extends TestCase {
 		$this->assertSame( [ SQLStore::ID_TABLE ], $capturedTables );
 
 		$this->assertSame(
-			[ [ 'smw_iw' => 'foo', 'smw_hash' => 'abc1234' ] ],
+			[ [ 'smw_iw' => 'foo', 'smw_hash' => 'abc1234', 'smw_touched' => '1970' ] ],
 			$capturedSets
 		);
 

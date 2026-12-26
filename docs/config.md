@@ -1666,7 +1666,9 @@ auto-commit for such temporary table operations.
 ## $smwgQueryDependencyPropertyExemptionList
 
 Property keys excluded from query-dependency detection to avoid spurious
-cache purges.
+cache purges: when an edit changes only these properties of a page, pages
+whose queries list it keep their cached rendering, unless a query prints a
+changed one.
 
 - `_MDAT` excluded to avoid a purge on every page edit that changes
   `Modification date`.
