@@ -2,14 +2,10 @@
 
 namespace SMW\Tests\Integration\MediaWiki\Hooks;
 
-use MediaWiki\Api\ApiMain;
 use MediaWiki\Content\WikitextContent;
-use MediaWiki\Context\RequestContext;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MainConfigNames;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOptions;
-use MediaWiki\Request\FauxRequest;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
@@ -19,8 +15,9 @@ use SMW\DataValues\TypesValue;
 use SMW\MediaWiki\Jobs\ParserCachePurgeJob;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
-use SMW\Tests\Utils\SMWDeclarativeHookReseater;
+use SMW\Tests\Utils\WebRequestsTrait;
 use Wikimedia\Parsoid\Parsoid;
+use WikiPage as MediaWikiPage;
 
 /**
  * Needs the database: a purge, the job queue and the store run as they do in a wiki.
@@ -40,6 +37,8 @@ use Wikimedia\Parsoid\Parsoid;
  * @since 7.5.0
  */
 class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
+
+	use WebRequestsTrait;
 
 	private const VALUE_PROPERTY = 'Has purge refresh value';
 
@@ -135,7 +134,8 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$title = $this->createPage( __METHOD__, '[[' . self::VALUE_PROPERTY . '::Own]] [[Category:Purge refresh own]]' );
 		$this->storeOtherData( $title, 'Outdated' );
 
-		$this->purgeWithLinksUpdate( $title );
+		$this->purgeWithLinksUpdateUntilTheResponse( $title );
+		$this->finishTheRequest();
 
 		$this->assertSame( [ 'Own' ], $this->storedValues( $title ) );
 		$this->assertSame( [ 'Purge refresh own' ], $this->storedCategories( $title ) );
@@ -146,7 +146,8 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$parses = 0;
 		$this->countParses( $parses );
 
-		$this->purgeWithLinksUpdate( $title );
+		$this->purgeWithLinksUpdateUntilTheResponse( $title );
+		$this->finishTheRequest();
 
 		$this->assertSame( 1, $parses );
 	}
@@ -157,7 +158,8 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$storeUpdates = 0;
 		$this->countStoreUpdates( $storeUpdates );
 
-		$this->purgeWithLinksUpdate( $title );
+		$this->purgeWithLinksUpdateUntilTheResponse( $title );
+		$this->finishTheRequest();
 
 		$this->assertSame( 1, $storeUpdates );
 	}
@@ -177,15 +179,33 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 	}
 
 	public function testPurgeWithLinksUpdateStoresTheDataOfTheApprovedRevision(): void {
-		$page = $this->getNonexistingTestPage( __METHOD__ );
-		$approved = $this->editPage( $page, '[[' . self::VALUE_PROPERTY . '::Approved]]' )->getNewRevision();
-		$this->editPage( $page, '[[' . self::VALUE_PROPERTY . '::Latest]]' );
-		$this->runPendingUpdatesAndJobs();
-		$this->approveOnly( $approved );
+		$page = $this->createPageWithAnApprovedOlderRevision( __METHOD__ );
 
-		$this->purgeWithLinksUpdate( $page->getTitle() );
+		$this->purgeWithLinksUpdateUntilTheResponse( $page );
+		$this->finishTheRequest();
 
 		$this->assertSame( [ 'Approved' ], $this->storedValues( $page->getTitle() ) );
+	}
+
+	public function testPurgeStoresTheDataOfTheApprovedRevision(): void {
+		$page = $this->createPageWithAnApprovedOlderRevision( __METHOD__ );
+
+		$this->purgeUntilTheResponse( $page );
+		$this->finishTheRequest();
+
+		$this->assertSame( [ 'Approved' ], $this->storedValues( $page->getTitle() ) );
+	}
+
+	public function testPurgeOfAPageWhoseApprovedRevisionIsNotItsLatestRespondsWithoutParsing(): void {
+		$page = $this->createPageWithAnApprovedOlderRevision( __METHOD__ );
+		$parses = 0;
+		$this->countParses( $parses );
+
+		$this->purgeUntilTheResponse( $page );
+		$parsesBeforeTheResponse = $parses;
+		$this->finishTheRequest();
+
+		$this->assertSame( 0, $parsesBeforeTheResponse );
 	}
 
 	public function testPurgeLeavesTheDataAsItIsWhenAutoRefreshOnPurgeIsOff(): void {
@@ -198,12 +218,6 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$this->purge( $title );
 
 		$this->assertSame( [ 'Outdated' ], $this->storedValues( $title ) );
-	}
-
-	private function reseatHookHandlers(): void {
-		( new SMWDeclarativeHookReseater(
-			MediaWikiServices::getInstance()->getHookContainer()
-		) )->reseatDeclarativeHandlers();
 	}
 
 	private function createPage( string $name, string $text ): Title {
@@ -229,30 +243,14 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$this->runPendingUpdatesAndJobs();
 	}
 
-	/**
-	 * What api.php?action=purge&forcelinkupdate=1 does in a web request, where deferred updates wait for the end
-	 * of the request
-	 */
-	private function purgeWithLinksUpdate( Title $title ): void {
-		$context = new RequestContext();
-		$context->setRequest( new FauxRequest(
-			[ 'action' => 'purge', 'titles' => $title->getPrefixedText(), 'forcelinkupdate' => true ],
-			true
-		) );
-		$context->setUser( $this->getTestSysop()->getUser() );
+	private function createPageWithAnApprovedOlderRevision( string $name ): MediaWikiPage {
+		$page = $this->getNonexistingTestPage( $name );
+		$approved = $this->editPage( $page, '[[' . self::VALUE_PROPERTY . '::Approved]]' )->getNewRevision();
+		$this->editPage( $page, '[[' . self::VALUE_PROPERTY . '::Latest]]' );
+		$this->runPendingUpdatesAndJobs();
+		$this->approveOnly( $approved );
 
-		$updatesWait = DeferredUpdates::preventOpportunisticUpdates();
-		( new ApiMain( $context, true ) )->execute();
-		unset( $updatesWait );
-
-		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
-		DeferredUpdates::doUpdates( DeferredUpdates::POSTSEND );
-	}
-
-	private function countParses( int &$parses ): void {
-		$this->setTemporaryHook( 'ContentAlterParserOutput', static function () use ( &$parses ): void {
-			$parses++;
-		}, false );
+		return $page;
 	}
 
 	private function countStoreUpdates( int &$storeUpdates ): void {

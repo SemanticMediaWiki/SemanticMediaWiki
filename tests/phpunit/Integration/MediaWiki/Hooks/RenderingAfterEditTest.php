@@ -4,19 +4,15 @@ namespace SMW\Tests\Integration\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MainConfigNames;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
-use MediaWiki\Parser\ParserOptions;
-use MediaWiki\Parser\ParserOutput;
 use RefreshLinksJob;
 use SMW\DataItems\WikiPage as WikiPageItem;
 use SMW\Listener\EventListener\EventHandler;
 use SMW\Query\QueryProcessor;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
-use SMW\Tests\Utils\SMWDeclarativeHookReseater;
+use SMW\Tests\Utils\WebRequestsTrait;
 use Wikimedia\Parsoid\Parsoid;
-use Wikimedia\Rdbms\IDBAccessObject;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 use WikiPage;
 
@@ -41,6 +37,8 @@ use WikiPage;
  * @since 7.5.3
  */
 class RenderingAfterEditTest extends SMWIntegrationTestCase {
+
+	use WebRequestsTrait;
 
 	private const STATUS_PROPERTY = 'Has rendering status';
 
@@ -256,26 +254,6 @@ class RenderingAfterEditTest extends SMWIntegrationTestCase {
 		$this->useReplacedServices();
 	}
 
-	/**
-	 * A change of configuration replaces MediaWiki's services
-	 */
-	private function useReplacedServices(): void {
-		$this->reseatHookHandlers();
-
-		// Its listeners hold the services of the test that first dispatched an event, including an EntityCache other
-		// than the one this test reads
-		EventHandler::clear();
-
-		// The tests run with a query result cache, which keeps results from before an edit
-		ApplicationFactory::getInstance()->getResultCache()->disableCache();
-	}
-
-	private function reseatHookHandlers(): void {
-		( new SMWDeclarativeHookReseater(
-			MediaWikiServices::getInstance()->getHookContainer()
-		) )->reseatDeclarativeHandlers();
-	}
-
 	private function createPage( string $name, string $text ): WikiPage {
 		$page = $this->getNonexistingTestPage( $name );
 		$this->editPage( $page, $text );
@@ -336,34 +314,6 @@ class RenderingAfterEditTest extends SMWIntegrationTestCase {
 
 		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
 		DeferredUpdates::doUpdates( DeferredUpdates::POSTSEND );
-	}
-
-	private function parsesToView( WikiPage $page ): int {
-		$parses = 0;
-		$this->setTemporaryHook( 'ContentAlterParserOutput', static function () use ( &$parses ): void {
-			$parses++;
-		}, false );
-
-		$this->view( $page );
-
-		return $parses;
-	}
-
-	private function viewText( WikiPage $page ): string {
-		return $this->view( $page )->getContentHolderText();
-	}
-
-	private function view( WikiPage $page ): ParserOutput {
-		$viewedPage = $this->getServiceContainer()->getWikiPageFactory()->newFromTitle( $page->getTitle() );
-		$viewedPage->loadPageData( IDBAccessObject::READ_LATEST );
-
-		// A view is a request of its own, which starts without the caches this one filled
-		$this->getStore()->clear();
-		$this->getServiceContainer()->resetServiceForTesting( 'ParserOutputAccess' );
-
-		return $this->getServiceContainer()->getParserOutputAccess()
-			->getParserOutput( $viewedPage, ParserOptions::newFromAnon() )
-			->getValue();
 	}
 
 }

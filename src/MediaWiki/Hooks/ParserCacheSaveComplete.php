@@ -29,7 +29,7 @@ class ParserCacheSaveComplete implements ParserCacheSaveCompleteHook {
 	 * @since 7.5.1
 	 */
 	public function onParserCacheSaveComplete( $parserCache, $parserOutput, $title, $popts, $revId ) {
-		$this->purgedPages->addOutput( $title, $revId, $parserOutput );
+		$this->purgedPages->addCachedOutput( $title, $revId, $parserOutput );
 		$this->cachedRenderings->add( $parserOutput );
 	}
 

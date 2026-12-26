@@ -140,7 +140,8 @@
 
 			var postArgs = { action: 'purge', titles: title, forcelinkupdate: forcelinkupdate };
 
-			new mw.Api().post( postArgs ).then( function () {
+			// The purge responds once it has rendered the page, which can take longer than the API's default timeout
+			new mw.Api().post( postArgs, { timeout: MAX_RETRY_MS } ).then( function () {
 				if ( isAutoTriggered ) {
 					var elapsed = Date.now() - attempt.state.startTime;
 					var remaining = MAX_RETRY_MS - elapsed;

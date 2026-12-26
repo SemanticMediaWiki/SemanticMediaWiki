@@ -7,6 +7,8 @@ use SMW\DataItems\Concept;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataValues\PropertyChainValue;
+use SMW\Enum;
+use SMW\ParserData;
 use SMW\Query\Language\ClassDescription;
 use SMW\Query\Language\ConceptDescription;
 use SMW\Query\Language\Conjunction;
@@ -163,8 +165,28 @@ class PageRendering {
 		return new self( array_keys( $parserOutput->getExtensionData( self::QUERIED_PROPERTIES ) ?? [] ) );
 	}
 
-	public function ranQueries(): bool {
-		return $this->queried !== [];
+	/**
+	 * While a page renders, only its queries read its stored data, except on a property page, which shows its own
+	 * specification
+	 *
+	 * @param ParserData $parserData the data of this rendering, for the store update that would purge it
+	 * @param string[] $exemptPropertyKeys properties whose changes count only where a query names them
+	 */
+	public function purgeOnlyForShownChanges( ParserData $parserData, array $exemptPropertyKeys ): void {
+		if ( $parserData->getTitle()->getNamespace() === SMW_NS_PROPERTY ) {
+			$parserData->getSemanticData()->setOption( Enum::OPT_UNSHOWN_PROPERTIES, [] );
+			return;
+		}
+
+		if ( $this->queried === [] ) {
+			$parserData->setOption( Enum::OPT_SUSPEND_PURGE, true );
+			return;
+		}
+
+		$parserData->getSemanticData()->setOption(
+			Enum::OPT_UNSHOWN_PROPERTIES,
+			$this->unshownPropertyKeys( $exemptPropertyKeys )
+		);
 	}
 
 	/**
@@ -172,7 +194,7 @@ class PageRendering {
 	 *
 	 * @return string[] the keys of the exempt properties whose changes the queries cannot show
 	 */
-	public function unshownPropertyKeys( array $exemptPropertyKeys ): array {
+	private function unshownPropertyKeys( array $exemptPropertyKeys ): array {
 		if ( in_array( self::TEXT, $this->queried, true ) ) {
 			return [];
 		}
