@@ -826,6 +826,9 @@ When `true`, defers fulltext index updates to a background process
 decoupled from the storage update. Disabling this runs the index update
 synchronously with the wiki page update, which may increase update lag.
 
+When a page is redirected, moved or gets another sort key, the index entries
+of the pages that refer to it are always updated by jobs.
+
 **Since:** 2.5
 **Default:** `true`
 

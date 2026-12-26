@@ -35,15 +35,25 @@ class FulltextSearchTableUpdateJob extends Job {
 	 * @since  2.5
 	 */
 	public function run(): bool {
+		// A runner that runs many jobs, as runJobs.php --wait does, would otherwise index
+		// the sort keys it cached before another process changed them
+		$this->store->getObjectIds()->initCache();
+
 		$fulltextSearchTableFactory = new FulltextSearchTableFactory();
 
-		$textChangeUpdater = $fulltextSearchTableFactory->newTextChangeUpdater(
-			$this->store
-		);
+		if ( $this->hasParameter( 'subjects' ) ) {
+			$fulltextSearchTableFactory->newReferenceChangeUpdater( $this->store )->updateSubjects(
+				$this->getParameter( 'subjects' )
+			);
+		} else {
+			$textChangeUpdater = $fulltextSearchTableFactory->newTextChangeUpdater(
+				$this->store
+			);
 
-		$textChangeUpdater->pushUpdatesFromJobParameters(
-			$this->params
-		);
+			$textChangeUpdater->pushUpdatesFromJobParameters(
+				$this->params
+			);
+		}
 
 		MediaWikiServices::getInstance()
 			->getHookContainer()

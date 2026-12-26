@@ -6,7 +6,7 @@ use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\SQLStore\EntityStore\IdChanger;
-use SMW\SQLStore\TableFieldUpdater;
+use SMW\SQLStore\SQLStoreFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use Wikimedia\Rdbms\IDatabase;
 
@@ -149,7 +149,7 @@ class IdChangerCollisionDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	private function newIdChanger(): IdChanger {
-		return new IdChanger( $this->getStore(), new TableFieldUpdater( $this->getStore() ) );
+		return ( new SQLStoreFactory( $this->getStore() ) )->newIdChanger();
 	}
 
 	private function idOf( WikiPage $page ): int {

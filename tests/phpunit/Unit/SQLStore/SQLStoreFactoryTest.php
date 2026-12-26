@@ -55,6 +55,7 @@ use SMW\SQLStore\PropertyTableRowDiffer;
 use SMW\SQLStore\PropertyTableUpdater;
 use SMW\SQLStore\PropertyTypeFinder;
 use SMW\SQLStore\QueryDependencyLinksStoreFactory;
+use SMW\SQLStore\QueryEngine\Fulltext\ReferenceChangeUpdater;
 use SMW\SQLStore\Rebuilder\Rebuilder;
 use SMW\SQLStore\RedirectStore;
 use SMW\SQLStore\RedirectUpdater;
@@ -89,6 +90,8 @@ class SQLStoreFactoryTest extends TestCase {
 		$this->store = $this->getMockBuilder( SQLStore::class )
 			->disableOriginalConstructor()
 			->getMock();
+
+		$this->store->method( 'getObjectIds' )->willReturn( $this->createStub( EntityIdManager::class ) );
 	}
 
 	public function testCanConstruct() {
@@ -420,11 +423,36 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructIdChanger() {
+		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$this->store->expects( $this->any() )
+			->method( 'getConnection' )
+			->willReturn( $connection );
+
 		$instance = new SQLStoreFactory( $this->store );
 
 		$this->assertInstanceOf(
 			IdChanger::class,
 			$instance->newIdChanger()
+		);
+	}
+
+	public function testCanConstructReferenceChangeUpdater() {
+		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+			->disableOriginalConstructor()
+			->getMock();
+
+		$this->store->expects( $this->any() )
+			->method( 'getConnection' )
+			->willReturn( $connection );
+
+		$instance = new SQLStoreFactory( $this->store );
+
+		$this->assertInstanceOf(
+			ReferenceChangeUpdater::class,
+			$instance->newReferenceChangeUpdater()
 		);
 	}
 

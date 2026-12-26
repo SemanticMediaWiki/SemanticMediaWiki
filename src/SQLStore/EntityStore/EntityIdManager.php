@@ -132,10 +132,6 @@ class EntityIdManager {
 		$this->store = $store;
 		$this->initCache();
 
-		$this->idEntityFinder = $this->factory->newIdEntityFinder(
-			$this->idCacheManager
-		);
-
 		$this->tableFieldUpdater = $this->factory->newTableFieldUpdater();
 
 		$this->equalitySupport = new Flag( 0 );
@@ -694,6 +690,10 @@ class EntityIdManager {
 		} elseif ( $sortkey !== '' && ( $sortkey != $oldsort || !$collator->isIdentical( $oldsort, $sortkey ) ) ) {
 			$this->tableFieldUpdater->updateSortField( $id, $sortkey );
 			$this->setCache( $title, $namespace, $iw, $subobjectName, $id, $sortkey );
+
+			// The full-text index holds the sort key for each subject that has this entity as a value
+			$referenceChangeUpdater = $this->factory->newReferenceChangeUpdater();
+			$referenceChangeUpdater->pushUpdates( $referenceChangeUpdater->findSubjectsByValue( $id ) );
 		}
 
 		$db->endAtomicTransaction( __METHOD__ );
@@ -1080,6 +1080,10 @@ class EntityIdManager {
 		$this->idCacheManager = $this->factory->newIdCacheManager(
 			self::POOLCACHE_ID,
 			$this->resolveCacheSizes()
+		);
+
+		$this->idEntityFinder = $this->factory->newIdEntityFinder(
+			$this->idCacheManager
 		);
 
 		$this->cacheWarmer = $this->factory->newCacheWarmer(
