@@ -159,7 +159,7 @@ class TextChangeUpdater {
 		}
 
 		// Ends a snapshot that an earlier read of the request may hold, which would hide the store
-		// update behind this job, and lets the replica that the rebuild reads from catch up
+		// update behind this job
 		$this->connection->commitAndWaitForReplication(
 			__METHOD__,
 			$this->connection->getEmptyTransactionTicket( __METHOD__ )

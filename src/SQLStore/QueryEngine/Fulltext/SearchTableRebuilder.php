@@ -2,6 +2,7 @@
 
 namespace SMW\SQLStore\QueryEngine\Fulltext;
 
+use Closure;
 use Onoi\MessageReporter\MessageReporter;
 use Onoi\MessageReporter\MessageReporterFactory;
 use SMW\DataItems\DataItem;
@@ -255,10 +256,13 @@ class SearchTableRebuilder {
 
 		// Read first, then write
 
-		$textsData = $this->collectTextsWithSize( [
-			$this->connection->expr( 's_id', '>=', $fromSid ),
-			$this->connection->expr( 's_id', '<', $toSid ),
-		] );
+		$textsData = $this->collectTextsWithSize(
+			[
+				$this->connection->expr( 's_id', '>=', $fromSid ),
+				$this->connection->expr( 's_id', '<', $toSid ),
+			],
+			$this->connection->newSelectQueryBuilder( ... )
+		);
 		$texts = $textsData['texts'];
 		$bytesBySid = $textsData['bytesBySid'];
 		$totalBytes = $textsData['totalBytes'];
@@ -319,7 +323,9 @@ class SearchTableRebuilder {
 
 	/**
 	 * Replaces the index entries of the given subjects with their stored
-	 * values, in one read per indexable property table.
+	 * values, in one read per indexable property table. Reads from the
+	 * primary, so that a job that runs right after an edit indexes what
+	 * the edit stored even when a replica lags behind.
 	 *
 	 * @since 7.5.3
 	 *
@@ -330,7 +336,10 @@ class SearchTableRebuilder {
 			return;
 		}
 
-		$texts = $this->collectTextsWithSize( [ 's_id' => $subjectIds ] )['texts'];
+		$texts = $this->collectTextsWithSize(
+			[ 's_id' => $subjectIds ],
+			$this->connection->newPrimarySelectQueryBuilder( ... )
+		)['texts'];
 
 		$this->connection->doSectionTransaction(
 			__METHOD__,
@@ -603,13 +612,13 @@ class SearchTableRebuilder {
 	 *     totalBytes: int
 	 * } The `texts` array is keyed by `s_id`, each sub-array by `p_id`.
 	 */
-	private function collectTextsWithSize( array $conditions ): array {
+	private function collectTextsWithSize( array $conditions, Closure $newSelectQueryBuilder ): array {
 		$texts = [];
 		$bytesBySid = [];
 		$totalBytes = 0;
 		$searchTable = $this->getSearchTable();
 
-		foreach ( $this->getRows( $conditions ) as [ $sid, $pid, $row ] ) {
+		foreach ( $this->getRows( $conditions, $newSelectQueryBuilder ) as [ $sid, $pid, $row ] ) {
 			$indexableText = $this->getIndexableTextFromRow( $searchTable, $row );
 
 			// Exclude rows from exempted properties and those
@@ -641,11 +650,11 @@ class SearchTableRebuilder {
 	 * @param array $conditions Conditions on `s_id`
 	 * @return array[] Each entry is `[ s_id, p_id, row ]`, one per stored value
 	 */
-	private function getRows( array $conditions ): array {
+	private function getRows( array $conditions, Closure $newSelectQueryBuilder ): array {
 		$allRows = [];
 
 		foreach ( $this->getChunkTables() as $spec ) {
-			$rows = $this->connection->newSelectQueryBuilder()
+			$rows = $newSelectQueryBuilder()
 				->select( $spec['fields'] )
 				->from( $spec['table'] )
 				->where( $conditions )
