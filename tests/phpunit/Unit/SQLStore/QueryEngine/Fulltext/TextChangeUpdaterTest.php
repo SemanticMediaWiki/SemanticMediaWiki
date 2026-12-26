@@ -10,10 +10,10 @@ use SMW\MediaWiki\Jobs\FulltextSearchTableUpdateJob;
 use SMW\SQLStore\ChangeOp\ChangeDiff;
 use SMW\SQLStore\ChangeOp\ChangeOp;
 use SMW\SQLStore\QueryEngine\Fulltext\SearchTable;
+use SMW\SQLStore\QueryEngine\Fulltext\SearchTableRebuilder;
 use SMW\SQLStore\QueryEngine\Fulltext\SearchTableUpdater;
 use SMW\SQLStore\QueryEngine\Fulltext\TextChangeUpdater;
 use SMW\Tests\TestEnvironment;
-use Wikimedia\ObjectCache\BagOStuff;
 
 /**
  * @covers \SMW\SQLStore\QueryEngine\Fulltext\TextChangeUpdater
@@ -29,7 +29,7 @@ class TextChangeUpdaterTest extends TestCase {
 	private $dataItemFactory;
 	private $connection;
 	private $searchTableUpdater;
-	private $cache;
+	private $searchTableRebuilder;
 	private JobFactory $jobFactory;
 	private $logger;
 
@@ -46,7 +46,7 @@ class TextChangeUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->cache = $this->getMockBuilder( BagOStuff::class )
+		$this->searchTableRebuilder = $this->getMockBuilder( SearchTableRebuilder::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -58,7 +58,7 @@ class TextChangeUpdaterTest extends TestCase {
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			TextChangeUpdater::class,
-			new TextChangeUpdater( $this->connection, $this->cache, $this->searchTableUpdater, $this->jobFactory )
+			new TextChangeUpdater( $this->connection, $this->searchTableRebuilder, $this->searchTableUpdater, $this->jobFactory )
 		);
 	}
 
@@ -84,7 +84,7 @@ class TextChangeUpdaterTest extends TestCase {
 
 		$instance = new TextChangeUpdater(
 			$this->connection,
-			$this->cache,
+			$this->searchTableRebuilder,
 			$this->searchTableUpdater,
 			$this->jobFactory
 		);
@@ -142,7 +142,7 @@ class TextChangeUpdaterTest extends TestCase {
 
 		$instance = new TextChangeUpdater(
 			$this->connection,
-			$this->cache,
+			$this->searchTableRebuilder,
 			$this->searchTableUpdater,
 			$this->jobFactory
 		);
@@ -186,7 +186,7 @@ class TextChangeUpdaterTest extends TestCase {
 
 		$instance = new TextChangeUpdater(
 			$this->connection,
-			$this->cache,
+			$this->searchTableRebuilder,
 			$this->searchTableUpdater,
 			$this->jobFactory
 		);
@@ -232,7 +232,7 @@ class TextChangeUpdaterTest extends TestCase {
 
 		$instance = new TextChangeUpdater(
 			$this->connection,
-			$this->cache,
+			$this->searchTableRebuilder,
 			$this->searchTableUpdater,
 			$this->jobFactory
 		);

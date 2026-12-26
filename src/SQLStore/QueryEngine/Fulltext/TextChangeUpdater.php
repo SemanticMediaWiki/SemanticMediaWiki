@@ -3,14 +3,17 @@
 namespace SMW\SQLStore\QueryEngine\Fulltext;
 
 use Psr\Log\LoggerAwareTrait;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
+use SMW\Exception\PropertyLabelNotResolvedException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
 use SMW\SQLStore\ChangeOp\ChangeDiff;
 use SMW\SQLStore\ChangeOp\ChangeOp;
 use SMW\SQLStore\ChangeOp\TableChangeOp;
+use SMW\SQLStore\SQLStore;
 use SMW\Utils\Timer;
-use Wikimedia\ObjectCache\BagOStuff;
 
 /**
  * @license GPL-2.0-or-later
@@ -36,7 +39,7 @@ class TextChangeUpdater {
 	 */
 	public function __construct(
 		private readonly Database $connection,
-		private readonly BagOStuff $cache,
+		private readonly SearchTableRebuilder $searchTableRebuilder,
 		private readonly SearchTableUpdater $searchTableUpdater,
 		private readonly JobFactory $jobFactory,
 	) {
@@ -139,21 +142,42 @@ class TextChangeUpdater {
 		}
 
 		$subject = WikiPage::doUnserialize( $parameters['slot:id'] );
-		$changeDiff = ChangeDiff::fetch( $this->cache, $subject );
 
-		if ( $changeDiff !== false ) {
-			$this->doUpdateFromChangeDiff( $changeDiff );
-			return;
+		// The cached ChangeDiff is one per subject and can be overwritten by a
+		// later edit (or be unreadable by the job runner), so rebuild from the
+		// stored data instead.
+		$title = $subject->getDBkey();
+
+		// Predefined properties are stored under their key (e.g. _MDAT), see
+		// EntityIdManager::getId
+		if ( $subject->getNamespace() === SMW_NS_PROPERTY && $subject->getInterWiki() === '' ) {
+			try {
+				$property = Property::newFromUserLabel( $title );
+				$title = $property->isUserDefined() ? $title : $property->getKey();
+			} catch ( PredefinedPropertyLabelMismatchException | PropertyLabelNotResolvedException ) {
+			}
 		}
 
-		$this->logger->info(
-			'Fulltext TextChangeUpdater Failed update (ChangeDiff) on {id}',
-			[
-				'method' => __METHOD__,
-				'role' => 'developer',
-				'id' => $parameters['slot:id']
-			]
+		$ids = $this->connection->newPrimarySelectQueryBuilder()
+			->select( 'smw_id' )
+			->from( SQLStore::ID_TABLE )
+			->where( [
+				'smw_title' => $title,
+				'smw_namespace' => $subject->getNamespace()
+			] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+
+		// The rebuild reads from a replica
+		$this->connection->commitAndWaitForReplication(
+			__METHOD__,
+			$this->connection->getEmptyTransactionTicket( __METHOD__ )
 		);
+
+		// shortcut: one rebuild per id, batch the ids if pages with many subobjects make the job slow
+		foreach ( $ids as $id ) {
+			$this->searchTableRebuilder->rebuildChunk( (int)$id, 1 );
+		}
 	}
 
 	/**
