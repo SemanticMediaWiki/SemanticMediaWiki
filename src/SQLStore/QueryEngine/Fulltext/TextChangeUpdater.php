@@ -158,6 +158,13 @@ class TextChangeUpdater {
 			}
 		}
 
+		// Ends a snapshot that an earlier read of the request may hold, which would hide the store
+		// update behind this job, and lets the replica that the rebuild reads from catch up
+		$this->connection->commitAndWaitForReplication(
+			__METHOD__,
+			$this->connection->getEmptyTransactionTicket( __METHOD__ )
+		);
+
 		$ids = $this->connection->newPrimarySelectQueryBuilder()
 			->select( 'smw_id' )
 			->from( SQLStore::ID_TABLE )
@@ -167,12 +174,6 @@ class TextChangeUpdater {
 			] )
 			->caller( __METHOD__ )
 			->fetchFieldValues();
-
-		// The rebuild reads from a replica
-		$this->connection->commitAndWaitForReplication(
-			__METHOD__,
-			$this->connection->getEmptyTransactionTicket( __METHOD__ )
-		);
 
 		$this->searchTableRebuilder->rebuildSubjects( array_map( 'intval', $ids ) );
 	}
