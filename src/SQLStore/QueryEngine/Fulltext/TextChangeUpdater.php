@@ -142,10 +142,6 @@ class TextChangeUpdater {
 		}
 
 		$subject = WikiPage::doUnserialize( $parameters['slot:id'] );
-
-		// The cached ChangeDiff is one per subject and can be overwritten by a
-		// later edit (or be unreadable by the job runner), so rebuild from the
-		// stored data instead.
 		$title = $subject->getDBkey();
 
 		// Predefined properties are stored under their key (e.g. _MDAT), see
