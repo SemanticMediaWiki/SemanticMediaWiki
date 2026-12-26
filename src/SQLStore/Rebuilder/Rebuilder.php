@@ -6,7 +6,6 @@ use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
 use SMW\DataItems\WikiPage;
-use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\NamespaceExaminer;
@@ -173,7 +172,7 @@ class Rebuilder {
 		// was nothing done in this run?
 		$emptyRange = true;
 
-		// Entity rows first: once a title is dispatched, its redirect and interwiki rows are skipped
+		// Entity rows first: once a title is dispatched, its redirect rows are skipped
 		$this->matchAsSubject( $id, $emptyRange );
 		$this->matchAsTitle( $id );
 
@@ -353,15 +352,9 @@ class Rebuilder {
 			$this->propertyTableIdReferenceDisposer->cleanUpTableEntriesById( $row->smw_id );
 		} elseif ( $this->entityValidator->isOutdated( $row ) ) { // remove outdated internal object references
 			$this->propertyTableIdReferenceDisposer->cleanUpTableEntriesById( $row->smw_id );
-		} elseif ( $titleKey != '' ) { // "normal" interwiki pages or outdated internal objects -- delete
-
-			if ( $this->lru->get( $hash ) !== null ) {
-				return;
-			}
-
-			$subject = new WikiPage( $titleKey, $row->smw_namespace, $row->smw_iw );
-			$this->store->updateData( new SemanticData( $subject ) );
-			$this->dispatchedEntities[] = [ 's' => $subject ];
+		} elseif ( $titleKey != '' ) {
+			$this->propertyTableIdReferenceDisposer->removeSubjectById( (int)$row->smw_id );
+			$this->dispatchedEntities[] = [ 's' => new WikiPage( $titleKey, $row->smw_namespace, $row->smw_iw ) ];
 		}
 
 		if ( $this->entityValidator->isProperty( $row ) ) {

@@ -1,5 +1,6 @@
 * Since: 3.0
-* Description: Hook to process information about an entity where the clean-up has been finalized.
+* Description: Hook to process information about an entity where the clean-up has been finalized. The entity itself can
+  remain when a page has it as a value or a query refers to it.
 * Reference class: [`PropertyTableIdReferenceDisposer.php`][PropertyTableIdReferenceDisposer.php]
 
 ### Signature
