@@ -255,7 +255,10 @@ class SearchTableRebuilder {
 
 		// Read first, then write
 
-		$textsData = $this->collectTextsBySidRangeWithSize( $fromSid, $toSid );
+		$textsData = $this->collectTextsWithSize( [
+			$this->connection->expr( 's_id', '>=', $fromSid ),
+			$this->connection->expr( 's_id', '<', $toSid ),
+		] );
 		$texts = $textsData['texts'];
 		$bytesBySid = $textsData['bytesBySid'];
 		$totalBytes = $textsData['totalBytes'];
@@ -264,7 +267,7 @@ class SearchTableRebuilder {
 			$nextCursor = $toSid > $maxSid ? null : $toSid;
 		} else {
 			// Too large: cut range and lower the next cursor.
-			// Because collectTextsBySidRangeWithSize() will be
+			// Because collectTextsWithSize() will be
 			// invoked for the next run, some overhead is expected.
 			$splitSid = $this->getByteSplitSid( $toSid, $bytesBySid, $maxBytes );
 			$texts = $this->filterTextsBySidRange( $texts, $fromSid, $splitSid );
@@ -302,7 +305,7 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param array $texts See collectTextsBySidRangeWithSize()
+	 * @param array $texts See collectTextsWithSize()
 	 * @param int $fromSid (inclusive)
 	 * @param int $toSid (exclusive)
 	 * @return void
@@ -311,7 +314,37 @@ class SearchTableRebuilder {
 		// Period between removing entries from the chunk and
 		// repopulation must be kept as short as possible!
 		$this->searchTableUpdater->deleteBySidRange( $fromSid, $toSid );
+		$this->insertTexts( $texts );
+	}
 
+	/**
+	 * Replaces the index entries of the given subjects with their stored
+	 * values, in one read per indexable property table.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param int[] $subjectIds
+	 */
+	public function rebuildSubjects( array $subjectIds ): void {
+		if ( $subjectIds === [] || !$this->canRebuild() ) {
+			return;
+		}
+
+		$texts = $this->collectTextsWithSize( [ 's_id' => $subjectIds ] )['texts'];
+
+		$this->connection->doSectionTransaction(
+			__METHOD__,
+			function () use ( $texts, $subjectIds ) {
+				$this->searchTableUpdater->deleteBySids( $subjectIds );
+				$this->insertTexts( $texts );
+			}
+		);
+	}
+
+	/**
+	 * @param array $texts See collectTextsWithSize()
+	 */
+	private function insertTexts( array $texts ): void {
 		foreach ( $texts as $sid => $props ) {
 			foreach ( $props as $pid => $parts ) {
 				$this->searchTableUpdater->insert( $sid, $pid );
@@ -558,26 +591,25 @@ class SearchTableRebuilder {
 
 	/**
 	 * Collects the indexable content of (eligible) property tables
-	 * for subject IDs in the range from $fromSid to, but excluding,
-	 * $toSid. Returns an array of texts as well as byte size info
+	 * for the subject IDs that match the conditions. Returns an array
+	 * of texts as well as byte size info
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param int $fromSid
-	 * @param int $toSid
+	 * @param array $conditions Conditions on `s_id`
 	 * @return array{
 	 *     texts: array<int, array<int, list<string>>>,
 	 *     bytesBySid: array<int, int>,
 	 *     totalBytes: int
 	 * } The `texts` array is keyed by `s_id`, each sub-array by `p_id`.
 	 */
-	private function collectTextsBySidRangeWithSize( int $fromSid, int $toSid ): array {
+	private function collectTextsWithSize( array $conditions ): array {
 		$texts = [];
 		$bytesBySid = [];
 		$totalBytes = 0;
 		$searchTable = $this->getSearchTable();
 
-		foreach ( $this->getRowsForSidRange( $fromSid, $toSid ) as [ $sid, $pid, $row ] ) {
+		foreach ( $this->getRows( $conditions ) as [ $sid, $pid, $row ] ) {
 			$indexableText = $this->getIndexableTextFromRow( $searchTable, $row );
 
 			// Exclude rows from exempted properties and those
@@ -606,21 +638,17 @@ class SearchTableRebuilder {
 	 *
 	 * @since 7.4.0
 	 *
-	 * @param int $fromSid Subject ID to start from (inclusive)
-	 * @param int $toSid Subject ID to stop at (exclusive)
+	 * @param array $conditions Conditions on `s_id`
 	 * @return array[] Each entry is `[ s_id, p_id, row ]`, one per stored value
 	 */
-	private function getRowsForSidRange( $fromSid, $toSid ): array {
+	private function getRows( array $conditions ): array {
 		$allRows = [];
 
 		foreach ( $this->getChunkTables() as $spec ) {
 			$rows = $this->connection->newSelectQueryBuilder()
 				->select( $spec['fields'] )
 				->from( $spec['table'] )
-				->where( [
-					$this->connection->expr( 's_id', '>=', $fromSid ),
-					$this->connection->expr( 's_id', '<', $toSid ),
-				] )
+				->where( $conditions )
 				->caller( __METHOD__ )
 				->fetchResultSet();
 
@@ -720,7 +748,7 @@ class SearchTableRebuilder {
 	 * @since 7.4.0
 	 *
 	 * @param int $toSid
-	 * @param array<int, int> $bytesBySid See collectTextsBySidRangeWithSize()
+	 * @param array<int, int> $bytesBySid See collectTextsWithSize()
 	 * @param int $maxBytes
 	 * @return int The subject ID to split on
 	 */
@@ -743,7 +771,7 @@ class SearchTableRebuilder {
 	/**
 	 * @since 7.4.0
 	 *
-	 * @param array $texts See collectTextsBySidRangeWithSize()
+	 * @param array $texts See collectTextsWithSize()
 	 * @param int $fromSid (inclusive)
 	 * @param int $toSid (exclusive)
 	 * @return array texts

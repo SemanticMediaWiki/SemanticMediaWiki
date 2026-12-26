@@ -174,10 +174,7 @@ class TextChangeUpdater {
 			$this->connection->getEmptyTransactionTicket( __METHOD__ )
 		);
 
-		// shortcut: one rebuild per id, batch the ids if pages with many subobjects make the job slow
-		foreach ( $ids as $id ) {
-			$this->searchTableRebuilder->rebuildChunk( (int)$id, 1 );
-		}
+		$this->searchTableRebuilder->rebuildSubjects( array_map( 'intval', $ids ) );
 	}
 
 	/**

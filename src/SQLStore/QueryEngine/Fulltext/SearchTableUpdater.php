@@ -211,4 +211,21 @@ class SearchTableUpdater {
 			->execute();
 	}
 
+	/**
+	 * Deletes every index entry of the given subjects, regardless of the
+	 * semantic property used.
+	 *
+	 * @since 7.5.3
+	 * @see SearchTableRebuilder::rebuildSubjects().
+	 *
+	 * @param int[] $sids
+	 */
+	public function deleteBySids( array $sids ): void {
+		$this->connection->newDeleteQueryBuilder()
+			->deleteFrom( $this->searchTable->getTableName() )
+			->where( [ 's_id' => $sids ] )
+			->caller( __METHOD__ )
+			->execute();
+	}
+
 }
