@@ -141,6 +141,8 @@ class TextChangeUpdater {
 			return;
 		}
 
+		Timer::start( __METHOD__ );
+
 		$subject = WikiPage::doUnserialize( $parameters['slot:id'] );
 		$title = $subject->getDBkey();
 
@@ -172,6 +174,17 @@ class TextChangeUpdater {
 			->fetchFieldValues();
 
 		$this->searchTableRebuilder->rebuildSubjects( array_map( 'intval', $ids ) );
+
+		$this->logger->info(
+			'Fulltext TextChangeUpdater Table update (as job) completed for {count} entities '
+				. 'procTime in sec: {procTime}',
+			[
+				'method' => __METHOD__,
+				'role' => 'developer',
+				'count' => count( $ids ),
+				'procTime' => Timer::getElapsedTime( __METHOD__, 5 )
+			]
+		);
 	}
 
 	/**
