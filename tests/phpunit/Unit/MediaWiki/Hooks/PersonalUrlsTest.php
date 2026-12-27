@@ -4,11 +4,13 @@ namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Title\Title;
+use MediaWiki\User\Options\StaticUserOptionsLookup;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\User;
 use PHPUnit\Framework\TestCase;
 use SkinTemplate;
 use SMW\GroupPermissions;
+use SMW\MediaWiki\Hooks\GetPreferences;
 use SMW\MediaWiki\Hooks\PersonalUrls;
 use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\PermissionManager;
@@ -98,6 +100,41 @@ class PersonalUrlsTest extends TestCase {
 		$this->newInstance()->onPersonalUrls( $personalUrls, $title, $this->skinTemplate );
 
 		$this->assertArrayHasKey( 'smw-jobqueue-watchlist', $personalUrls );
+	}
+
+	public function testUserWhoChoseTheJobQueueWatchlistSeesIt(): void {
+		$personalUrls = $this->newInstanceWith( chosen: true, allowed: true, watchedJobs: [ 'smw.update' ] );
+
+		$this->assertTrue( $personalUrls->showsJobQueueWatchlist( $this->user ) );
+	}
+
+	public function testUserWhoHidesTheJobQueueWatchlistDoesNotSeeIt(): void {
+		$personalUrls = $this->newInstanceWith( chosen: false, allowed: true, watchedJobs: [ 'smw.update' ] );
+
+		$this->assertFalse( $personalUrls->showsJobQueueWatchlist( $this->user ) );
+	}
+
+	public function testUserWithoutTheRightToTheJobQueueWatchlistDoesNotSeeIt(): void {
+		$personalUrls = $this->newInstanceWith( chosen: true, allowed: false, watchedJobs: [ 'smw.update' ] );
+
+		$this->assertFalse( $personalUrls->showsJobQueueWatchlist( $this->user ) );
+	}
+
+	public function testJobQueueWatchlistWithoutWatchedJobsIsNotShown(): void {
+		$personalUrls = $this->newInstanceWith( chosen: true, allowed: true, watchedJobs: [] );
+
+		$this->assertFalse( $personalUrls->showsJobQueueWatchlist( $this->user ) );
+	}
+
+	private function newInstanceWith( bool $chosen, bool $allowed, array $watchedJobs ): PersonalUrls {
+		$this->permissionManager->method( 'userHasRight' )->willReturn( $allowed );
+
+		return new PersonalUrls(
+			$this->jobQueue,
+			new StaticUserOptionsLookup( [], [ GetPreferences::VIEW_JOBQUEUE_WATCHLIST => $chosen ] ),
+			Settings::newFromArray( [ 'smwgJobQueueWatchlist' => $watchedJobs ] ),
+			$this->permissionManager
+		);
 	}
 
 }

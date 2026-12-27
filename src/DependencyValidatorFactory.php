@@ -7,8 +7,8 @@ use SMW\SQLStore\QueryDependencyLinksStoreFactory;
 use Wikimedia\ObjectCache\BagOStuff;
 
 /**
- * Produces a fully-configured {@link DependencyValidator} for the
- * `RejectParserCacheValue` and `ArticleViewHeader` hooks.
+ * Produces a fully-configured {@link DependencyValidator} for the hooks that
+ * check query dependencies.
  *
  * `QueryDependencyLinksStoreFactory` (not a pre-resolved
  * `DependencyLinksValidator`) is held so each `newDependencyValidator()` call

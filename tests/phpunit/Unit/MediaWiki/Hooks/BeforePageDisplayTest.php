@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\MediaWiki\Hooks;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Permissions\SimpleAuthority;
+use MediaWiki\Request\FauxRequest;
 use MediaWiki\Request\WebRequest;
 use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
@@ -229,15 +230,49 @@ class BeforePageDisplayTest extends TestCase {
 		);
 	}
 
+	public function testPageWithTheIncompleteSetupTasksNoticeIsNotKeptByTheBrowser() {
+		$this->assertStringContainsString(
+			'no-store',
+			$this->getCacheControl( [ 'smw-install-incomplete-elasticstore-indexrebuild' ], [ 'edit', 'smw-admin' ] )
+		);
+	}
+
+	public function testPageWithoutTheIncompleteSetupTasksNoticeCanBeKeptByTheBrowser() {
+		$this->assertStringNotContainsString(
+			'no-store',
+			$this->getCacheControl( [ 'smw-install-incomplete-elasticstore-indexrebuild' ], [ 'edit' ] )
+		);
+	}
+
 	/**
 	 * @param string[] $incompleteTasks
 	 * @param string[] $userRights
 	 */
 	private function getPageHtml( array $incompleteTasks, array $userRights ): string {
+		return $this->newOutputPageFor( $incompleteTasks, $userRights )->getHTML();
+	}
+
+	/**
+	 * @param string[] $incompleteTasks
+	 * @param string[] $userRights
+	 */
+	private function getCacheControl( array $incompleteTasks, array $userRights ): string {
+		$outputPage = $this->newOutputPageFor( $incompleteTasks, $userRights );
+		$outputPage->sendCacheControl();
+
+		return $outputPage->getRequest()->response()->getHeader( 'Cache-Control' );
+	}
+
+	/**
+	 * @param string[] $incompleteTasks
+	 * @param string[] $userRights
+	 */
+	private function newOutputPageFor( array $incompleteTasks, array $userRights ): OutputPage {
 		$this->setupFile->method( 'findIncompleteTasks' )
 			->willReturn( $incompleteTasks );
 
 		$context = new RequestContext();
+		$context->setRequest( new FauxRequest() );
 		$context->setTitle( Title::makeTitle( NS_MAIN, 'Foo' ) );
 		$context->setAuthority( new SimpleAuthority( new UserIdentityValue( 42, 'Foo' ), $userRights ) );
 
@@ -246,7 +281,7 @@ class BeforePageDisplayTest extends TestCase {
 		$instance = new BeforePageDisplay( $this->userOptionsLookup, $this->settings, $this->setupFile );
 		$instance->onBeforePageDisplay( $outputPage, $this->skin );
 
-		return $outputPage->getHTML();
+		return $outputPage;
 	}
 
 }

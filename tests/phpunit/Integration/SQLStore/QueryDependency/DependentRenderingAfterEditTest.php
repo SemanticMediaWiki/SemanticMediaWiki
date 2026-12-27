@@ -12,7 +12,7 @@ use SMW\Listener\EventListener\EventHandler;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\SMWDeclarativeHookReseater;
-use Wikimedia\Timestamp\ConvertibleTimestamp;
+use SMW\Tests\Utils\SteppedClockTrait;
 use WikiPage;
 
 /**
@@ -34,6 +34,8 @@ use WikiPage;
  * @since 7.5.3
  */
 class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
+
+	use SteppedClockTrait;
 
 	private const STATUS_PROPERTY = 'Has dependent status';
 
@@ -264,26 +266,6 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 
 	private function itemWithTaskStatus( string $status ): string {
 		return '[[Category:Dependent project]] {{#subobject:Task|' . self::STATUS_PROPERTY . '=' . $status . '}}';
-	}
-
-	/**
-	 * MediaWiki's clock stands still, so that each step lands in a second of its own: touched times count whole seconds.
-	 * It runs ahead of the real one, past the cache epoch the test case sets to its start, and stays before 2038, where
-	 * TIMESTAMP columns end on MySQL and on MariaDB before 11.5.
-	 */
-	private function setClock( int $second ): void {
-		ConvertibleTimestamp::setFakeTime( '203701010000' . sprintf( '%02d', $second ) );
-	}
-
-	private function editAt( int $second, WikiPage $page, string $text ): void {
-		$this->setClock( $second );
-		$this->editPage( $page, $text );
-		$this->runUpdates();
-	}
-
-	private function runUpdates(): void {
-		DeferredUpdates::doUpdates();
-		$this->runJobs( [ 'minJobs' => 0 ] );
 	}
 
 	private function parsesToViewAt( int $second, WikiPage $page ): int {

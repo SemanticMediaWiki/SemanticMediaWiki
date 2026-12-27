@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\User\Options\UserOptionsLookup;
+use MediaWiki\User\User;
 use SkinTemplate;
 use SMW\GroupPermissions;
 use SMW\MediaWiki\JobQueue;
@@ -35,18 +36,26 @@ class PersonalUrls {
 	 * @since 7.0.0
 	 */
 	public function onPersonalUrls( array &$personal_urls, $title, SkinTemplate $skinTemplate ): bool {
-		$user = $skinTemplate->getUser();
-		$permissionExaminer = new PermissionExaminer( $this->permissionManager, $user );
-		$watchlist = $this->settings->get( 'smwgJobQueueWatchlist' ) ?: [];
-
-		if (
-			$this->userOptionsLookup->getOption( $user, GetPreferences::VIEW_JOBQUEUE_WATCHLIST, false ) &&
-			$permissionExaminer->hasPermissionOf( GroupPermissions::VIEW_JOBQUEUE_WATCHLIST ) &&
-			$watchlist !== [] ) {
-			$personal_urls = $this->getJobQueueWatchlist( $skinTemplate, $watchlist, $personal_urls );
+		if ( $this->showsJobQueueWatchlist( $skinTemplate->getUser() ) ) {
+			$personal_urls = $this->getJobQueueWatchlist( $skinTemplate, $this->jobQueueWatchlist(), $personal_urls );
 		}
 
 		return true;
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function showsJobQueueWatchlist( User $user ): bool {
+		$permissionExaminer = new PermissionExaminer( $this->permissionManager, $user );
+
+		return $this->userOptionsLookup->getOption( $user, GetPreferences::VIEW_JOBQUEUE_WATCHLIST, false ) &&
+			$permissionExaminer->hasPermissionOf( GroupPermissions::VIEW_JOBQUEUE_WATCHLIST ) &&
+			$this->jobQueueWatchlist() !== [];
+	}
+
+	private function jobQueueWatchlist(): array {
+		return $this->settings->get( 'smwgJobQueueWatchlist' ) ?: [];
 	}
 
 	private function getJobQueueWatchlist( SkinTemplate $skin, $watchlist, array $personalUrls ): array {
