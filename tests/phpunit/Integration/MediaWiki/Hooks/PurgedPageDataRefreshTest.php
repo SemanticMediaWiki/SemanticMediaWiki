@@ -6,7 +6,6 @@ use MediaWiki\Content\WikitextContent;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MainConfigNames;
 use MediaWiki\Parser\ParserOptions;
-use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -15,6 +14,7 @@ use SMW\DataValues\TypesValue;
 use SMW\MediaWiki\Jobs\ParserCachePurgeJob;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
+use SMW\Tests\Utils\ApprovedRevisionTrait;
 use SMW\Tests\Utils\WebRequestsTrait;
 use Wikimedia\Parsoid\Parsoid;
 use WikiPage as MediaWikiPage;
@@ -38,6 +38,7 @@ use WikiPage as MediaWikiPage;
  */
 class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 
+	use ApprovedRevisionTrait;
 	use WebRequestsTrait;
 
 	private const VALUE_PROPERTY = 'Has purge refresh value';
@@ -257,24 +258,6 @@ class PurgedPageDataRefreshTest extends SMWIntegrationTestCase {
 		$this->setTemporaryHook( 'SMW::Store::AfterDataUpdateComplete', static function () use ( &$storeUpdates ): void {
 			$storeUpdates++;
 		}, false );
-	}
-
-	/**
-	 * What SemanticApprovedRevs does for a page whose latest revision is not approved
-	 */
-	private function approveOnly( RevisionRecord $revision ): void {
-		$this->setTemporaryHook(
-			'SMW::RevisionGuard::ChangeRevision',
-			static function ( $title, &$selected ) use ( $revision ): void {
-				$selected = $revision;
-			},
-			false
-		);
-		$this->setTemporaryHook(
-			'SMW::RevisionGuard::IsApprovedRevision',
-			static fn ( $title, $revisionId ): bool => $revisionId === $revision->getId(),
-			false
-		);
 	}
 
 	private function parseUnderTitle( Title $title, string $text ): void {

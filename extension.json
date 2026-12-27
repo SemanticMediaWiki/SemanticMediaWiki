@@ -167,7 +167,15 @@
 			"class": "SMW\\MediaWiki\\Hooks\\ParserOutputPostCacheTransform"
 		},
 		"SemanticMediaWiki.OutputPageCheckLastModified": {
-			"class": "SMW\\MediaWiki\\Hooks\\OutputPageCheckLastModified"
+			"class": "SMW\\MediaWiki\\Hooks\\OutputPageCheckLastModified",
+			"services": [
+				"SMW.Settings",
+				"SMW.DependencyValidatorFactory",
+				"ParserOutputAccess",
+				"SMW.PersonalUrls",
+				"SMW.SetupFile",
+				"SMW.RevisionGuard"
+			]
 		},
 		"SemanticMediaWiki.BeforePageDisplay": {
 			"class": "SMW\\MediaWiki\\Hooks\\BeforePageDisplay",

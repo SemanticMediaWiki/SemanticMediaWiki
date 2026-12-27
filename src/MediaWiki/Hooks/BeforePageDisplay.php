@@ -78,6 +78,9 @@ class BeforePageDisplay implements BeforePageDisplayHook {
 		if ( $incompleteTasks !== [] && $out->getAuthority()->isAllowed( 'smw-admin' ) ) {
 			$out->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
 			$out->prependHTML( $this->createIncompleteSetupTaskNotification( $title, $incompleteTasks, $isUpgrade ) );
+
+			// Nothing tells a browser that the notice is gone once the tasks are done
+			$out->disableClientCache();
 		}
 
 		// Add export link to the head
