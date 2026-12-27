@@ -333,6 +333,10 @@ class ExportController {
 	 * caching purposes elsewhere.
 	 */
 	protected function getSemanticData( WikiPage $diWikiPage, $core_props_only ): ?SemanticData {
+		if ( Exporter::isOutdatedProperty( $diWikiPage ) ) {
+			return null;
+		}
+
 		// Issue 619
 		// Resolve the redirect target and return a container with information
 		// about the redirect

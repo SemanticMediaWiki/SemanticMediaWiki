@@ -24,6 +24,7 @@ use SMW\Exporter\ExpResourceMapper;
 use SMW\Exporter\ResourceBuilders\DispatchingResourceBuilder;
 use SMW\Localizer\Localizer;
 use SMW\NamespaceUriFinder;
+use SMW\PropertyRegistry;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Site;
 use SMW\TypesRegistry;
@@ -390,6 +391,11 @@ class Exporter {
 	public static function addPropertyValues( Property $property, array $dataItems, ExpData &$expData ): void {
 		$resourceBuilder = self::$dispatchingResourceBuilder->findResourceBuilder( $property );
 
+		$dataItems = array_filter(
+			$dataItems,
+			static fn ( DataItem $dataItem ) => !self::isOutdatedProperty( $dataItem )
+		);
+
 		if ( $property->isUserDefined() ) {
 			foreach ( $dataItems as $dataItem ) {
 				$resourceBuilder->addResourceValue( $expData, $property, $dataItem );
@@ -422,6 +428,19 @@ class Exporter {
 				$resourceBuilder->addResourceValue( $expData, $property, $dataItem );
 			}
 		}
+	}
+
+	/**
+	 * Whether this is the page of a predefined property that no extension registers any more. The store returns
+	 * such a page under the internal key of the property, which is not a page title an export could refer to.
+	 *
+	 * @since 7.5.3
+	 */
+	public static function isOutdatedProperty( DataItem $dataItem ): bool {
+		return $dataItem instanceof WikiPage &&
+			$dataItem->getNamespace() === SMW_NS_PROPERTY &&
+			str_starts_with( $dataItem->getDBkey(), '_' ) &&
+			!PropertyRegistry::getInstance()->isRegistered( $dataItem->getDBkey() );
 	}
 
 	/**

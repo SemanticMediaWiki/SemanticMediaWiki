@@ -132,7 +132,10 @@ class RdfResultPrinter extends FileExportPrinter {
 
 		$row = $res->getNext();
 		while ( $row ) {
-			$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+			if ( !Exporter::isOutdatedProperty( reset( $row )->getResultSubject() ) ) {
+				$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+			}
+
 			$row = $res->getNext();
 		}
 
