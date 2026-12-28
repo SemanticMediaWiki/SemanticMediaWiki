@@ -164,7 +164,7 @@ class SpecialOWLExport extends SpecialPage {
 			$serializer = $exporterFactory->newRDFXMLSerializer();
 		}
 
-		header( "Content-type: $mimetype; charset=UTF-8" );
+		$request->response()->header( "Content-type: $mimetype; charset=UTF-8" );
 
 		$this->export_controller = $exporterFactory->newExportController( $serializer );
 
