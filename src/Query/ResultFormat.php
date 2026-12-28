@@ -166,9 +166,10 @@ class ResultFormat extends StringParam {
 
 		// Add the formats parameters to the parameter list. Keep the inherited
 		// definitions so replacements of query-level parameters are visible.
+		// A format can add parameters without a key, so key them all by name.
 		$baseDefinitions = $definitions;
-		$formatDefinitions = QueryProcessor::getResultPrinter( $value )->getParamDefinitions(
-			$definitions
+		$formatDefinitions = self::getCleanDefinitions(
+			QueryProcessor::getResultPrinter( $value )->getParamDefinitions( $definitions )
 		);
 
 		$overridden = DefaultParamDefinition::findOverriddenQueryParameters(

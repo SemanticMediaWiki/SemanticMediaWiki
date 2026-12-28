@@ -169,7 +169,8 @@ class DefaultParamDefinition {
 	 * Replacing a definition can silently change parameters consumed by the
 	 * query processor, such as `cursor`, `offset`, `sort`, or `order`. Mutating
 	 * an existing definition, for example to adjust a default, is intentional
-	 * and is not reported here.
+	 * and is not reported here. Neither is `limit`, which formats replace to
+	 * change its default.
 	 *
 	 * @private
 	 *
@@ -186,7 +187,7 @@ class DefaultParamDefinition {
 				continue;
 			}
 
-			if ( $formatDefinitions[$name] !== $definition ) {
+			if ( $name !== 'limit' && $formatDefinitions[$name] !== $definition ) {
 				$overridden[] = $name;
 			}
 		}
