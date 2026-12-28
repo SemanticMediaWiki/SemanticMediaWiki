@@ -51,12 +51,19 @@ class RdfResultPrinterInversePropertyTest extends SMWIntegrationTestCase {
 
 		$rdf = $this->export( '[[Austria]]', '?-Has country', '?-Has region' );
 
+		$this->assertSame( [ 'Vienna -> Austria' ], $this->getStatements( $rdf, 'property:Has_country' ) );
+		$this->assertSame( [ 'Vienna -> Austria' ], $this->getStatements( $rdf, 'property:Has_region' ) );
+	}
+
+	public function testPageInPropertyNamespaceThatIsNoPropertyIsExported() {
+		$this->editPage( 'Property:-Has capital', '[[Has country::Portugal]]' );
+		$this->editPage( 'Portugal', 'A country' );
+
+		$rdf = $this->export( '[[Portugal]]', '?-Has country' );
+
 		$this->assertSame(
-			[ 'Vienna -> Austria', 'Vienna -> Austria' ],
-			[
-				...$this->getStatements( $rdf, 'property:Has_country' ),
-				...$this->getStatements( $rdf, 'property:Has_region' )
-			]
+			[ 'Property-3A-2DHas_capital -> Portugal' ],
+			$this->getStatements( $rdf, 'property:Has_country' )
 		);
 	}
 
