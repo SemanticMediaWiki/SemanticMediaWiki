@@ -54,7 +54,7 @@
 				"to-contain": [
 					"<rdfs:label>Example/SA0001/1</rdfs:label>",
 					"<property:Has_boolean rdf:datatype=\"http://www.w3.org/2001/XMLSchema#boolean\">true</property:Has_boolean>",
-					"<swivt:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/>"
+					"<rdf:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/>"
 				]
 			}
 		},
@@ -121,7 +121,7 @@
 	},
 	"meta": {
 		"skip-on": {
-			"sitelanguage": [ "ja", "Some issues with <swivt:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/> when 'ja' is used as sitelanguage." ]
+			"sitelanguage": [ "ja", "Some issues with <rdf:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/> when 'ja' is used as sitelanguage." ]
 		},
 		"version": "2",
 		"is-incomplete": false,
