@@ -17,6 +17,7 @@ use Wikimedia\Rdbms\Platform\ISQLPlatform;
 use Wikimedia\Rdbms\RawSQLValue;
 use Wikimedia\Rdbms\ReplaceQueryBuilder;
 use Wikimedia\Rdbms\SelectQueryBuilder;
+use Wikimedia\Rdbms\UnionQueryBuilder;
 use Wikimedia\Rdbms\UpdateQueryBuilder;
 
 /**
@@ -106,6 +107,13 @@ class Database {
 
 	public function newSelectQueryBuilder(): SelectQueryBuilder {
 		return $this->connRef->getConnection( 'read' )->newSelectQueryBuilder();
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function newUnionQueryBuilder(): UnionQueryBuilder {
+		return $this->connRef->getConnection( 'read' )->newUnionQueryBuilder();
 	}
 
 	/**

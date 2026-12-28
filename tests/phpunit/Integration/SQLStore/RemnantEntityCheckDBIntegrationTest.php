@@ -24,8 +24,9 @@ class RemnantEntityCheckDBIntegrationTest extends SMWIntegrationTestCase {
 
 	private const PROPERTY = 'Has_remnant_check_value';
 
-	public function testUpdateThatChecksForRemnantEntitiesRemovesTheirRows(): void {
+	public function testUpdateThatChecksForRemnantEntitiesRemovesTheirRowsFromEveryTable(): void {
 		$subject = $this->newSubjectWithRemnantRow( __METHOD__ );
+		$this->addRemnantCategoryRow( $subject );
 
 		$this->getStore()->updateData( $this->newDataCheckingForRemnantEntities( $subject ) );
 
@@ -58,6 +59,17 @@ class RemnantEntityCheckDBIntegrationTest extends SMWIntegrationTestCase {
 		return $subject;
 	}
 
+	private function addRemnantCategoryRow( WikiPage $subject ): void {
+		$this->getDb()->newInsertQueryBuilder()
+			->insertInto( $this->categoryTable() )
+			->row( [
+				's_id' => $this->idOf( $subject ),
+				'o_id' => $this->idOf( $subject )
+			] )
+			->caller( __METHOD__ )
+			->execute();
+	}
+
 	private function newDataCheckingForRemnantEntities( WikiPage $subject ): SemanticData {
 		$semanticData = new SemanticData( $subject );
 		$semanticData->setOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES, true );
@@ -66,18 +78,24 @@ class RemnantEntityCheckDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	private function countRemnantRows( WikiPage $subject ): int {
+		return $this->countRowsIn( $this->remnantTable(), $subject ) + $this->countRowsIn( $this->categoryTable(), $subject );
+	}
+
+	private function countRowsIn( string $table, WikiPage $subject ): int {
 		return $this->getDb()->newSelectQueryBuilder()
 			->select( 's_id' )
-			->from( $this->remnantTable() )
+			->from( $table )
 			->where( [ 's_id' => $this->idOf( $subject ) ] )
 			->caller( __METHOD__ )
 			->fetchRowCount();
 	}
 
 	private function remnantTable(): string {
-		$store = $this->getStore();
+		return $this->getStore()->findPropertyTableID( new Property( self::PROPERTY ) );
+	}
 
-		return $store->getPropertyTables()[$store->findPropertyTableID( new Property( self::PROPERTY ) )]->getName();
+	private function categoryTable(): string {
+		return $this->getStore()->findPropertyTableID( new Property( '_INST' ) );
 	}
 
 	private function idOf( WikiPage $subject ): int {
