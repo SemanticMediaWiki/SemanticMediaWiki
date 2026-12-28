@@ -52,4 +52,24 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testPageOptionExportsOnlyTheGivenPage() {
+		$this->editPage( 'Page to dump', '[[Has target::Page linked from dump]]' );
+
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
+			'\SMW\Maintenance\dumpRDF'
+		);
+
+		$maintenanceRunner->setOptions( [ 'page' => 'Page to dump' ] )->setQuiet()->run();
+
+		$this->assertStringContainsString(
+			'<rdfs:label>Page to dump</rdfs:label>',
+			$maintenanceRunner->getOutput()
+		);
+
+		$this->assertStringNotContainsString(
+			'<rdfs:label>Page linked from dump</rdfs:label>',
+			$maintenanceRunner->getOutput()
+		);
+	}
+
 }

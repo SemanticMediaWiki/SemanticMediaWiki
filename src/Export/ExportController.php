@@ -8,7 +8,6 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
-use SMW\DataValues\WikiPageValue;
 use SMW\Exception\DataItemException;
 use SMW\Exporter\Controller\Queue;
 use SMW\Exporter\Element\ExpResource;
@@ -43,10 +42,8 @@ class ExportController {
 	 * Boolean to indicate whether all objects that are exported in full (with
 	 * all data) should also lead to the inclusion of all "inlinks" that they
 	 * receive from other objects. If yes, these other objects are also
-	 * serialised with at least the relevant inlinking properties included.
-	 * Adding such dependencies counts as "recursive serialisation" and whether
-	 * or not inlinking objects are included in full depends on the setting for
-	 * recursion depth. Setting this to true enables "browsable RDF".
+	 * serialised, but only with the relevant inlinking properties included.
+	 * Setting this to true enables "browsable RDF".
 	 */
 	protected bool $add_backlinks = false;
 
@@ -127,11 +124,10 @@ class ExportController {
 	 * type of data.
 	 *
 	 * The recursion depth means the following. Depth of 1 or above means
-	 * the object is serialised with all property values, and referenced
-	 * objects are serialised with depth reduced by 1. Depth 0 means that only
-	 * minimal declarations are serialised, so no dependencies are added. A
-	 * depth of -1 encodes "infinite" depth, i.e. a complete recursive
-	 * serialisation without limit.
+	 * the object is serialised with all property values. Depth 0 means that
+	 * only minimal declarations are serialised, so no dependencies are added.
+	 * A depth of -1 encodes "infinite" depth, i.e. the pages that the object
+	 * links to are serialised in the same way, without limit.
 	 */
 	protected function serializePage(
 		WikiPage $diWikiPage,
@@ -150,8 +146,7 @@ class ExportController {
 			return;
 		}
 
-		$expData = Exporter::getInstance()->makeExportData( $semData );
-		$this->serializer->serializeExpData( $expData );
+		$this->serializeSemanticData( $semData, $recursiondepth );
 
 		foreach ( $semData->getSubSemanticData() as $subSemanticData ) {
 
@@ -162,11 +157,7 @@ class ExportController {
 				$recursiondepth
 			);
 
-			$expData = Exporter::getInstance()->makeExportData(
-				$subSemanticData
-			);
-
-			$this->serializer->serializeExpData( $expData );
+			$this->serializeSemanticData( $subSemanticData, $recursiondepth );
 		}
 
 		// let other extensions add additional RDF data for this page
@@ -195,29 +186,6 @@ class ExportController {
 		}
 
 		if ( $recursiondepth != 0 ) {
-			$subrecdepth = $recursiondepth > 0
-				? $recursiondepth - 1
-				: -1;
-
-			foreach ( $expData->getProperties() as $property ) {
-				if ( $property->getDataItem() instanceof WikiPageValue ) {
-					$this->queue->add( $property->getDataItem(), 0 ); // no real recursion along properties
-				}
-				$wikipagevalues = false;
-				foreach ( $expData->getValues( $property ) as $valueExpElement ) {
-					$valueResource = $valueExpElement instanceof ExpData ?
-						$valueExpElement->getSubject() :
-						$valueExpElement;
-					if ( !$wikipagevalues && ( $valueResource->getDataItem() instanceof WikiPageValue ) ) {
-						$wikipagevalues = true;
-					} elseif ( !$wikipagevalues ) {
-						break;
-					}
-					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
-					$this->queue->add( $valueResource->getDataItem(), $subrecdepth );
-				}
-			}
-
 			// Add backlinks:
 			// Note: Backlinks are different from recursive serialisations, since
 			// stub declarations (recdepth==0) still need to have the property that
@@ -239,8 +207,10 @@ class ExportController {
 					$inSubs = StoreFactory::getStore()->getPropertySubjects( $inprop, $diWikiPage );
 
 					foreach ( $inSubs as $inSub ) {
+						// A page that a recursive export has queued is exported in full later
 						if ( $inSub instanceof WikiPage &&
-							!$this->queue->isDone( $inSub, $subrecdepth )
+							!$this->queue->isDone( $inSub, 1 ) &&
+							!$this->queue->isQueued( $inSub->asBase(), -1 )
 						) {
 							$semdata = $this->getSemanticData( $inSub, true );
 
@@ -319,6 +289,28 @@ class ExportController {
 
 						$resarray = $res->getNext();
 					}
+				}
+			}
+		}
+	}
+
+	private function serializeSemanticData( SemanticData $semanticData, int $recursiondepth ): void {
+		$expData = Exporter::getInstance()->makeExportData( $semanticData );
+		$this->serializer->serializeExpData( $expData );
+
+		if ( $recursiondepth == -1 ) {
+			$this->queueLinkedPages( $expData );
+		}
+	}
+
+	private function queueLinkedPages( ExpData $expData ): void {
+		foreach ( $expData->getProperties() as $property ) {
+			foreach ( $expData->getValues( $property ) as $value ) {
+				$dataItem = $value->getDataItem();
+
+				if ( $dataItem instanceof WikiPage && $dataItem->getInterwiki() === '' ) {
+					// A page is exported together with its subobjects
+					$this->queue->add( $dataItem->asBase(), -1 );
 				}
 			}
 		}
@@ -409,10 +401,13 @@ class ExportController {
 	 *
 	 * @todo Consider dropping the $revisiondate filtering and all associated
 	 * functionality. Is anybody using this?
+	 *
+	 * @param string[] $pages
+	 * @param int $recursion 1 to also export the pages that these pages link to, and so on, without limit
 	 */
 	public function printPages(
 		array $pages,
-		int $recursion = 1,
+		int $recursion = 0,
 		string|bool $revisionDate = false
 	): void {
 		$mwServices = MediaWikiServices::getInstance();
@@ -583,6 +578,7 @@ class ExportController {
 
 			$this->flush();
 			$linkCache->clear();
+			$this->queue->clear();
 		}
 
 		$this->serializer->finishSerialization();

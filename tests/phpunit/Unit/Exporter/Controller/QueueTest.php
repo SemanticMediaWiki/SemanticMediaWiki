@@ -91,4 +91,71 @@ class QueueTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider provideRecursionDepths
+	 */
+	public function testPageIsDoneAtSufficientRecursionDepth( int $doneDepth, int $requiredDepth, bool $isDone ): void {
+		$instance = new Queue();
+		$instance->done( new WikiPage( 'Foo', NS_MAIN ), $doneDepth );
+
+		$this->assertSame(
+			$isDone,
+			$instance->isDone( new WikiPage( 'Foo', NS_MAIN ), $requiredDepth )
+		);
+	}
+
+	public static function provideRecursionDepths(): iterable {
+		yield 'declaration is enough for declaration' => [ 0, 0, true ];
+		yield 'declaration is not enough for full export' => [ 0, 1, false ];
+		yield 'full export is enough for declaration' => [ 1, 0, true ];
+		yield 'full export is not enough for recursive export' => [ 1, -1, false ];
+		yield 'recursive export is enough for full export' => [ -1, 1, true ];
+		yield 'recursive export is enough for recursive export' => [ -1, -1, true ];
+	}
+
+	public function testPageStaysDoneAfterManyOtherPages(): void {
+		$instance = new Queue();
+		$instance->done( new WikiPage( 'First', NS_MAIN ), -1 );
+
+		for ( $i = 0; $i < 10000; $i++ ) {
+			$instance->done( new WikiPage( "Page_$i", NS_MAIN ), -1 );
+		}
+
+		$this->assertTrue(
+			$instance->isDone( new WikiPage( 'First', NS_MAIN ), -1 )
+		);
+	}
+
+	public function testPageThatIsDoneIsNotQueuedAgain(): void {
+		$instance = new Queue();
+		$instance->done( new WikiPage( 'Foo', NS_MAIN ), -1 );
+		$instance->add( new WikiPage( 'Foo', NS_MAIN ), -1 );
+
+		$this->assertSame( 0, $instance->count() );
+	}
+
+	/**
+	 * @dataProvider provideGreaterRecursionDepths
+	 */
+	public function testQueuedPageKeepsTheGreaterRecursionDepth( int $greaterDepth ): void {
+		$instance = new Queue();
+		$instance->add( new WikiPage( 'Foo', NS_MAIN ), $greaterDepth );
+		$instance->add( new WikiPage( 'Foo', NS_MAIN ), 0 );
+
+		$this->assertSame( $greaterDepth, $instance->reset()->recdepth );
+	}
+
+	public static function provideGreaterRecursionDepths(): iterable {
+		yield 'full export' => [ 1 ];
+		yield 'recursive export' => [ -1 ];
+	}
+
+	public function testRecursionDepthOfQueuedPageCanBeRaised(): void {
+		$instance = new Queue();
+		$instance->add( new WikiPage( 'Foo', NS_MAIN ), 0 );
+		$instance->add( new WikiPage( 'Foo', NS_MAIN ), -1 );
+
+		$this->assertSame( -1, $instance->reset()->recdepth );
+	}
+
 }

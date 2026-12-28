@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Specials;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 use SMW\Exporter\ExporterFactory;
+use SMW\Utils\PeriodicStatsFlusher;
 
 /**
  * This special page (Special:ExportRDF) for MediaWiki implements an OWL-export of semantic data,
@@ -112,7 +113,7 @@ class SpecialOWLExport extends SpecialPage {
 					'<input type="hidden" name="postform" value="1"/>' . "\n" .
 					'<textarea name="pages" cols="40" rows="10"></textarea><br />' . "\n";
 
-		if ( $user->isAllowed( 'delete' ) || $smwgAllowRecursiveExport ) {
+		if ( $smwgAllowRecursiveExport ) {
 			$html .= '<input type="checkbox" name="recursive" value="1" id="rec">&#160;<label for="rec">' . $this->msg( 'smw_exportrdf_recursive' )->escaped() . '</label></input><br />' . "\n";
 		}
 
@@ -166,6 +167,9 @@ class SpecialOWLExport extends SpecialPage {
 		header( "Content-type: $mimetype; charset=UTF-8" );
 
 		$this->export_controller = $exporterFactory->newExportController( $serializer );
+
+		// A recursive export can contain thousands of pages
+		$this->export_controller->setStatsFlusher( PeriodicStatsFlusher::newFromGlobalState() );
 	}
 
 	/**
@@ -192,7 +196,7 @@ class SpecialOWLExport extends SpecialPage {
 			$rec = $request->getVal( 'recursive' );
 		}
 
-		if ( ( $rec == '1' ) && ( $smwgAllowRecursiveExport || $user->isAllowed( 'delete' ) ) ) {
+		if ( ( $rec == '1' ) && $smwgAllowRecursiveExport ) {
 			$recursive = 1; // users may be allowed to switch it on
 		}
 

@@ -1,0 +1,169 @@
+<?php
+
+namespace SMW\Tests\Integration;
+
+use SimpleXMLElement;
+use SMW\Exporter\ExporterFactory;
+use SMW\Tests\SMWIntegrationTestCase;
+
+/**
+ * Needs the database, as the export reads the links that were stored when each page was saved.
+ *
+ * @covers \SMW\Export\ExportController
+ *
+ * @group semantic-mediawiki
+ * @group Database
+ * @group medium
+ *
+ * @license GPL-2.0-or-later
+ */
+class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
+
+	public function testRecursiveExportFollowsLinksFromPageToPage(): void {
+		$this->createPages( [
+			'Kreuzberg' => '[[Has target::Berlin]] [[Has target::Spree]]',
+			'Berlin' => '[[Has target::Germany]]',
+			'Germany' => 'No links',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Kreuzberg', 'Berlin', 'Spree', 'Germany' ],
+			$this->getExportedSubjects( 'Kreuzberg', recursion: 1, backlinks: false )
+		);
+	}
+
+	public function testRecursiveExportFollowsLinksOfPageAndAllItsSubobjects(): void {
+		$this->createPages( [
+			'Atlas' =>
+				'[[Has target::Europe]]' .
+				'{{#subobject: first |Has target=France }}' .
+				'{{#subobject: last |Has target=Spain }}',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Atlas', 'Atlas-23first', 'Atlas-23last', 'Europe', 'France', 'Spain' ],
+			$this->getExportedSubjects( 'Atlas', recursion: 1, backlinks: false )
+		);
+	}
+
+	public function testLinkToSubobjectLeadsToItsPage(): void {
+		$this->createPages( [
+			'Guide' => '[[Has target::Museum#tickets]]',
+			'Museum' => '{{#subobject: tickets |Has target=Entrance }}',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Guide', 'Museum', 'Museum-23tickets', 'Entrance' ],
+			$this->getExportedSubjects( 'Guide', recursion: 1, backlinks: false )
+		);
+	}
+
+	public function testRecursiveExportFollowsRedirect(): void {
+		$this->createPages( [
+			'Constantinople' => '#REDIRECT [[Istanbul]]',
+			'Istanbul' => 'No links',
+		] );
+
+		$this->assertSame(
+			[ 'Constantinople', 'Istanbul' ],
+			$this->getExportedSubjects( 'Constantinople', recursion: 1, backlinks: false )
+		);
+	}
+
+	public function testRecursiveExportFollowsCategory(): void {
+		$this->createPages( [
+			'Violin' => '[[Category:Instruments]]',
+			'Category:Instruments' => '[[Has target::Orchestra]]',
+		] );
+
+		$this->assertSame(
+			[ 'Violin', 'Orchestra' ],
+			$this->getExportedSubjects( 'Violin', recursion: 1, backlinks: false )
+		);
+	}
+
+	public function testPagesThatLinkToEachOtherAreExportedOnce(): void {
+		$this->createPages( [
+			'Chicken' => '[[Has target::Egg]]',
+			'Egg' => '[[Has target::Chicken]] {{#subobject: yolk |Has target=Chicken }}',
+		] );
+
+		$this->assertSame(
+			[ 'Chicken', 'Egg', 'Egg-23yolk' ],
+			$this->getExportedSubjects( 'Chicken', recursion: 1, backlinks: true )
+		);
+	}
+
+	public function testRecursiveExportDoesNotFollowOtherLinksOfPagesThatLinkBack(): void {
+		$this->createPages( [
+			'River' => '[[Has target::Sea]]',
+			'Harbour' => '[[Has target::Sea]] [[Has target::Ship]]',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'River', 'Sea', 'Harbour' ],
+			$this->getExportedSubjects( 'River', recursion: 1, backlinks: true )
+		);
+	}
+
+	public function testRecursiveExportContainsLinksOfPropertyPagesToExportedPages(): void {
+		$this->createPages( [
+			'Property:Flows into' => '[[Flows into::Delta]] [[Flows into::Lagoon]]',
+			'Spring' => '[[Flows into::Brook]]',
+			'Brook' => '[[Flows into::Delta]]',
+			'Delta' => '[[Flows into::Lagoon]]',
+		] );
+
+		$rdf = $this->exportToRdf( 'Brook', recursion: 1, backlinks: true );
+
+		$this->assertSame(
+			[ 'Delta', 'Lagoon' ],
+			array_map( 'basename', $rdf->xpath( '//owl:ObjectProperty/property:Flows_into/@rdf:resource' ) )
+		);
+	}
+
+	public function testExportWithoutRecursionContainsOnlyTheRequestedPage(): void {
+		$this->createPages( [
+			'Sender' => '[[Has target::Recipient]]',
+		] );
+
+		$this->assertSame(
+			[ 'Sender' ],
+			$this->getExportedSubjects( 'Sender', recursion: 0, backlinks: false )
+		);
+	}
+
+	/**
+	 * @param string[] $pages Wikitext by title
+	 */
+	private function createPages( array $pages ): void {
+		foreach ( $pages as $title => $wikitext ) {
+			$this->editPage( $title, $wikitext );
+		}
+	}
+
+	/**
+	 * @return string[] Names of the exported pages and subobjects, in the order of the export
+	 */
+	private function getExportedSubjects( string $title, int $recursion, bool $backlinks ): array {
+		$rdf = $this->exportToRdf( $title, $recursion, $backlinks );
+
+		return array_map( 'basename', $rdf->xpath( '//swivt:Subject/@rdf:about' ) );
+	}
+
+	private function exportToRdf( string $title, int $recursion, bool $backlinks ): SimpleXMLElement {
+		$exporterFactory = new ExporterFactory();
+
+		$exportController = $exporterFactory->newExportController(
+			$exporterFactory->newRDFXMLSerializer()
+		);
+
+		$exportController->enableBacklinks( $backlinks );
+
+		ob_start();
+		$exportController->printPages( [ $title ], $recursion );
+
+		return new SimpleXMLElement( ob_get_clean() );
+	}
+
+}

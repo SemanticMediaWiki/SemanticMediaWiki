@@ -1,0 +1,104 @@
+<?php
+
+namespace SMW\Tests\Integration\MediaWiki\Specials;
+
+use MediaWiki\Context\RequestContext;
+use MediaWiki\Request\FauxRequest;
+use MediaWiki\User\User;
+use SimpleXMLElement;
+use SMW\MediaWiki\Specials\SpecialOWLExport;
+use SMW\Tests\SMWIntegrationTestCase;
+
+/**
+ * Needs the database, as the export reads the links that were stored when each page was saved.
+ *
+ * @covers \SMW\MediaWiki\Specials\SpecialOWLExport
+ *
+ * @group semantic-mediawiki
+ * @group Database
+ * @group medium
+ *
+ * @license GPL-2.0-or-later
+ */
+class SpecialOWLExportTest extends SMWIntegrationTestCase {
+
+	public function testRecursiveExportContainsLinkedPagesIfTheWikiAllowsIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
+		$this->editPage( 'Page with recursion', '[[Has target::Page linked with recursion]]' );
+
+		$this->assertSame(
+			[ 'Page with recursion', 'Page linked with recursion' ],
+			$this->getExportedPages( 'Page with recursion', $this->newAnonymousUser(), [ 'recursive' => '1' ] )
+		);
+	}
+
+	public function testExportIsNotRecursiveIfOnlyTheWikiAllowsIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
+		$this->editPage( 'Page without option', '[[Has target::Page linked without option]]' );
+
+		$this->assertSame(
+			[ 'Page without option' ],
+			$this->getExportedPages( 'Page without option', $this->newAnonymousUser(), [] )
+		);
+	}
+
+	public function testAdministratorsGetNoRecursiveExportIfTheWikiDoesNotAllowIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', false );
+		$this->editPage( 'Page without recursion', '[[Has target::Page linked without recursion]]' );
+
+		$this->assertSame(
+			[ 'Page without recursion' ],
+			$this->getExportedPages( 'Page without recursion', $this->getTestSysop()->getUser(), [ 'recursive' => '1' ] )
+		);
+	}
+
+	public function testFormOffersRecursiveExportIfTheWikiAllowsIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
+
+		$this->assertStringContainsString(
+			'name="recursive"',
+			$this->getForm( $this->newAnonymousUser() )
+		);
+	}
+
+	public function testFormDoesNotOfferRecursiveExportIfTheWikiDoesNotAllowIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', false );
+
+		$this->assertStringNotContainsString(
+			'name="recursive"',
+			$this->getForm( $this->getTestSysop()->getUser() )
+		);
+	}
+
+	private function newAnonymousUser(): User {
+		return $this->getServiceContainer()->getUserFactory()->newAnonymous();
+	}
+
+	/**
+	 * @return string[] Titles in the order of the export
+	 */
+	private function getExportedPages( string $title, User $user, array $options ): array {
+		$this->executeSpecialPage( [ 'page' => $title, 'backlinks' => '0' ] + $options, $user );
+		// The special page leaves its output buffer open
+		$rdf = new SimpleXMLElement( ob_get_clean() );
+
+		return array_map( 'strval', $rdf->xpath( '//rdfs:label' ) );
+	}
+
+	private function getForm( User $user ): string {
+		return $this->executeSpecialPage( [], $user )->getOutput()->getHTML();
+	}
+
+	private function executeSpecialPage( array $parameters, User $user ): SpecialOWLExport {
+		$context = new RequestContext();
+		$context->setRequest( new FauxRequest( $parameters ) );
+		$context->setUser( $user );
+
+		$specialPage = new SpecialOWLExport();
+		$specialPage->setContext( $context );
+		$specialPage->execute( null );
+
+		return $specialPage;
+	}
+
+}

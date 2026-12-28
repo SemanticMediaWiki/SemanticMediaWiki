@@ -62,11 +62,23 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 
 		$this->assertStringContainsString(
 			'<property:Has_interwiki_value rdf:resource="&wiki;iw-2Dtest-3AInterwiki_link"/>',
-			$this->exportToRdf( __METHOD__ )
+			$this->exportToRdf( __METHOD__, 0 )
 		);
 	}
 
-	private function exportToRdf( string $titleText ): string {
+	public function testRecursiveRdfExportFollowsLocalValueButNotInterwikiValue() {
+		$this->createPage(
+			__METHOD__,
+			'[[Has interwiki value::iw-test:Interwiki link]] [[Has local value::Local link]]'
+		);
+
+		$rdf = $this->exportToRdf( __METHOD__, 1 );
+
+		$this->assertStringContainsString( '<rdfs:label>Local link</rdfs:label>', $rdf );
+		$this->assertStringNotContainsString( '<rdfs:label>Interwiki link</rdfs:label>', $rdf );
+	}
+
+	private function exportToRdf( string $titleText, int $recursion ): string {
 		$exporterFactory = new ExporterFactory();
 
 		$exportController = $exporterFactory->newExportController(
@@ -74,7 +86,7 @@ class InterwikiDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 
 		ob_start();
-		$exportController->printPages( [ $titleText ] );
+		$exportController->printPages( [ $titleText ], $recursion );
 		return ob_get_clean();
 	}
 
