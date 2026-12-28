@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SimpleXMLElement;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
 
@@ -52,24 +53,38 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testDumpContainsEachPageOnce() {
+		$this->editPage( 'First page to dump', '[[Has target::Second page to dump]]' );
+		$this->editPage( 'Second page to dump', '[[Has target::First page to dump]]' );
+
+		$this->assertSame(
+			[ 'First page to dump', 'Second page to dump' ],
+			$this->getDumpedPages( [] )
+		);
+	}
+
 	public function testPageOptionExportsOnlyTheGivenPage() {
 		$this->editPage( 'Page to dump', '[[Has target::Page linked from dump]]' );
 
+		$this->assertSame(
+			[ 'Page to dump' ],
+			$this->getDumpedPages( [ 'page' => 'Page to dump' ] )
+		);
+	}
+
+	/**
+	 * @return string[] Titles in the order of the dump
+	 */
+	private function getDumpedPages( array $options ): array {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
 			'\SMW\Maintenance\dumpRDF'
 		);
 
-		$maintenanceRunner->setOptions( [ 'page' => 'Page to dump' ] )->setQuiet()->run();
+		$maintenanceRunner->setOptions( $options )->setQuiet()->run();
 
-		$this->assertStringContainsString(
-			'<rdfs:label>Page to dump</rdfs:label>',
-			$maintenanceRunner->getOutput()
-		);
+		$rdf = new SimpleXMLElement( $maintenanceRunner->getOutput() );
 
-		$this->assertStringNotContainsString(
-			'<rdfs:label>Page linked from dump</rdfs:label>',
-			$maintenanceRunner->getOutput()
-		);
+		return array_map( 'strval', $rdf->xpath( '//rdfs:label' ) );
 	}
 
 }
