@@ -132,7 +132,10 @@ class RdfResultPrinter extends FileExportPrinter {
 
 		$row = $res->getNext();
 		while ( $row ) {
-			$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+			foreach ( $this->makeExportData( $exporter, $row ) as $expData ) {
+				$serializer->serializeExpData( $expData );
+			}
+
 			$row = $res->getNext();
 		}
 
@@ -141,9 +144,12 @@ class RdfResultPrinter extends FileExportPrinter {
 		return $serializer->flushContent();
 	}
 
-	private function makeExportData( Exporter $exporter, array $row ): ExpData {
+	/**
+	 * @return ExpData[] for the page of the row and for the pages that inverse properties print
+	 */
+	private function makeExportData( Exporter $exporter, array $row ): array {
 		$subject = reset( $row )->getResultSubject();
-		$expData = $exporter->makeExportDataForSubject( $subject );
+		$expData = [ $subject->getHash() => $exporter->makeExportDataForSubject( $subject ) ];
 
 		foreach ( $row as $resultarray ) {
 			$printRequest = $resultarray->getPrintRequest();
@@ -164,8 +170,17 @@ class RdfResultPrinter extends FileExportPrinter {
 					break;
 			}
 
-			if ( $property !== null ) {
-				$exporter->addPropertyValues( $property, $resultarray->getContent(), $expData );
+			if ( $property === null ) {
+				continue;
+			}
+
+			if ( $property->isInverse() ) {
+				foreach ( $resultarray->getContent() as $page ) {
+					$expData[$page->getHash()] ??= $exporter->makeExportDataForSubject( $page );
+					$exporter->addPropertyValues( new Property( $property->getKey() ), [ $subject ], $expData[$page->getHash()] );
+				}
+			} else {
+				$exporter->addPropertyValues( $property, $resultarray->getContent(), $expData[$subject->getHash()] );
 			}
 		}
 
