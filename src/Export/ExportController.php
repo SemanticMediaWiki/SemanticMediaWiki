@@ -745,7 +745,7 @@ class ExportController {
 		if ( $res >= 0 ) {
 			return ( $res == $ns );
 		}
-		return ( ( $res != NS_CATEGORY ) && ( $res != SMW_NS_PROPERTY ) );
+		return ( ( $ns != NS_CATEGORY ) && ( $ns != SMW_NS_PROPERTY ) );
 	}
 
 	private function getDeepRedirectTargetResolver(): DeepRedirectTargetResolver {
