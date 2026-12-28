@@ -99,20 +99,6 @@ class MonolingualTextLookup {
 				$row
 			);
 
-			$subject = $containerSemanticData->getSubject();
-			$subobjectName = $subject->getSubobjectName();
-
-			// Handle predefined properties
-			if ( $subject->getNamespace() === SMW_NS_PROPERTY ) {
-				$dbKey = $subject->getDBKey();
-				if ( $dbKey && $dbKey[0] === '_' ) {
-					$subject = Property::newFromUserLabel( $dbKey )->getCanonicalDIWikiPage(
-						$subobjectName
-					);
-				}
-			}
-
-			$h = $subject->getHash();
 			$text = $row->text_short;
 
 			if ( $row->text_long !== null ) {
@@ -129,7 +115,7 @@ class MonolingualTextLookup {
 				new Blob( $row->lcode )
 			);
 
-			self::$lookupCache[$h] = $containerSemanticData;
+			self::$lookupCache[$hash] = $containerSemanticData;
 		}
 
 		if ( isset( self::$lookupCache[$hash] ) ) {
@@ -229,17 +215,18 @@ class MonolingualTextLookup {
 		 *  (o0.smw_iw!=':smw-delete')
 		 */
 
-		// Account for special properties
-		if ( $subject->inNamespace( SMW_NS_PROPERTY ) ) {
-			$prop = Property::newFromUserLabel( $subject->getDBKey() );
+		$key = $subject->getDBKey();
+		$interwiki = $subject->getInterwiki();
 
-			$subject = new WikiPage(
-				$prop->getKey(),
-				$subject->getNamespace(),
-				$subject->getInterWiki(),
-				$subject->getSubobjectName()
-			);
+		if ( $interwiki === SMW_SQL3_SMWIW_OUTDATED ) {
+			// Nothing registers this property any more. The store has it under the same key, but without this interwiki
+			$interwiki = '';
+		} elseif ( $subject->inNamespace( SMW_NS_PROPERTY ) ) {
+			// Account for special properties
+			$key = Property::newFromUserLabel( $key )->getKey();
 		}
+
+		$subject = new WikiPage( $key, $subject->getNamespace(), $interwiki, $subject->getSubobjectName() );
 
 		$qb = $connection->newSelectQueryBuilder()
 			->from( $propTable->getName(), 't0' )

@@ -235,57 +235,27 @@ class PrefetchItemLookupTest extends TestCase {
 		);
 	}
 
-	public function testGetPropertyValues_InvertedProperty_HashIndex() {
-		$subjects = [
-			WikiPage::newFromText( __METHOD__ ),
-		];
+	public function testHashIndexUsesTheHashOfTheRequestedSubject(): void {
+		$subjectWithoutValue = new WikiPage( 'Foo', SMW_NS_PROPERTY );
+		$subjectWithoutValue->setId( 41 );
 
-		$idTable = $this->getMockBuilder( EntityIdManager::class )
-			->disableOriginalConstructor()
-			->getMock();
+		// The canonical name of this property is "Display units"
+		$aliasOfPredefinedProperty = new WikiPage( 'Display_unit', SMW_NS_PROPERTY );
+		$aliasOfPredefinedProperty->setId( 42 );
 
-		$idTable->expects( $this->atLeastOnce() )
-			->method( 'getDataItemById' )
-			->with( 42 )
-			->willReturn( WikiPage::newFromText( 'ABC' ) );
-
-		$this->store->expects( $this->atLeastOnce() )
-			->method( 'getObjectIds' )
-			->willReturn( $idTable );
-
-		$propertyTableDef = $this->getMockBuilder( PropertyTableDefinition::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->store->expects( $this->atLeastOnce() )
-			->method( 'getPropertyTables' )
-			->willReturn( [ 'smw_foo' => $propertyTableDef ] );
-
-		$this->store->expects( $this->atLeastOnce() )
-			->method( 'findPropertyTableID' )
-			->willReturn( 'smw_foo' );
-
-		$this->propertySubjectsLookup->expects( $this->atLeastOnce() )
-			->method( 'prefetchFromTable' )
+		$this->propertySubjectsLookup->method( 'prefetchFromTable' )
 			->willReturn( [ 42 => [ 'Bar#0##' ] ] );
-
-		$instance = new PrefetchItemLookup(
-			$this->store,
-			$this->semanticDataLookup,
-			$this->propertySubjectsLookup,
-			$this->linkBatch
-		);
 
 		$requestOptions = new RequestOptions();
 		$requestOptions->setOption( PrefetchItemLookup::HASH_INDEX, true );
 
-		$res = $instance->getPropertyValues( $subjects, new Property( 'Foo', true ), $requestOptions );
-
-		$this->assertEquals(
-			[
-				'ABC#0##' => [ 'Bar#0##' ]
-			],
-			$res
+		$this->assertSame(
+			[ 'Display_unit#102##' => [ 'Bar#0##' ] ],
+			$this->newInverseLookup( idFoundByLookup: 0 )->getPropertyValues(
+				[ $subjectWithoutValue, $aliasOfPredefinedProperty ],
+				new Property( 'Foo', true ),
+				$requestOptions
+			)
 		);
 	}
 
@@ -308,6 +278,21 @@ class PrefetchItemLookupTest extends TestCase {
 	 * @return int[] subject IDs the inverse prefetch queries
 	 */
 	private function prefetchInverted( WikiPage $subject, int $idFoundByLookup ): array {
+		$queriedIds = [];
+
+		$this->propertySubjectsLookup->method( 'prefetchFromTable' )
+			->willReturnCallback( static function ( array $ids ) use ( &$queriedIds ): array {
+				$queriedIds = $ids;
+				return [];
+			} );
+
+		$this->newInverseLookup( $idFoundByLookup )
+			->getPropertyValues( [ $subject ], new Property( 'Foo', true ), new RequestOptions() );
+
+		return $queriedIds;
+	}
+
+	private function newInverseLookup( int $idFoundByLookup ): PrefetchItemLookup {
 		$this->store->method( 'getObjectIds' )
 			->willReturn( $this->newEntityIdManagerFinding( $idFoundByLookup ) );
 
@@ -317,24 +302,12 @@ class PrefetchItemLookupTest extends TestCase {
 		$this->store->method( 'findPropertyTableID' )
 			->willReturn( 'smw_foo' );
 
-		$queriedIds = [];
-
-		$this->propertySubjectsLookup->method( 'prefetchFromTable' )
-			->willReturnCallback( static function ( array $ids ) use ( &$queriedIds ): array {
-				$queriedIds = $ids;
-				return [];
-			} );
-
-		$instance = new PrefetchItemLookup(
+		return new PrefetchItemLookup(
 			$this->store,
 			$this->semanticDataLookup,
 			$this->propertySubjectsLookup,
 			$this->linkBatch
 		);
-
-		$instance->getPropertyValues( [ $subject ], new Property( 'Foo', true ), new RequestOptions() );
-
-		return $queriedIds;
 	}
 
 	/**

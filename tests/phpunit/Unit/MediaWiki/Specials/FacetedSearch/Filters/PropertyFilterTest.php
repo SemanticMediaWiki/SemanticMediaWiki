@@ -109,4 +109,22 @@ class PropertyFilterTest extends TestCase {
 		);
 	}
 
+	public function testPropertyOfRemovedExtensionIsLeftOut(): void {
+		$instance = new PropertyFilter(
+			new TemplateParser( __DIR__ . '/../../../../../../../templates/FacetedSearch' ),
+			$this->treeBuilder,
+			[ 'min_item' => 10, 'hierarchy_tree' => false ]
+		);
+
+		$html = $instance->create(
+			new UrlArgs(),
+			[ 'First_property' => 1, '___REMOVED' => 2, 'Last_property' => 3 ]
+		);
+
+		$this->assertSame(
+			'First property 1 Last property 3',
+			trim( preg_replace( '/(<[^>]*>|\s)+/', ' ', $html ) )
+		);
+	}
+
 }
