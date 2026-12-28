@@ -90,4 +90,11 @@ class DefaultParamDefinitionTest extends TestCase {
 		);
 	}
 
+	public function testParameterThatFormatDropsIsNotReportedAsOverridden() {
+		$this->assertSame(
+			[],
+			DefaultParamDefinition::findOverriddenQueryParameters( [ 'intro' => (object)[ 'default' => '' ] ], [] )
+		);
+	}
+
 }
