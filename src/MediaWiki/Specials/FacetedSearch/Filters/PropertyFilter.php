@@ -56,6 +56,7 @@ class PropertyFilter {
 				$filters[Property::newFromUserLabel( $key )->getLabel()] = $count;
 			} catch ( PredefinedPropertyLabelMismatchException ) {
 				// Nothing registers this property any more, so that no query can filter by it
+				unset( $propertyFilters[$key] );
 			}
 		}
 
