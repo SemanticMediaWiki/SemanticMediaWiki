@@ -111,10 +111,16 @@ class PropertyTableRowDiffer {
 		);
 
 		$propertyTables = $this->store->getPropertyTables();
-		$connection = $this->store->getConnection( 'mw.db' );
 
 		$checkRemnantEntities = $this->checkRemnantEntities
 			|| $semanticData->getOption( SemanticData::OPT_CHECK_REMNANT_ENTITIES );
+
+		// #3849
+		// Rows in a table that neither the old nor the new hash lists are remnants (ghosts)
+		// of failed updates that weren't rolled back
+		$tablesWithRemnants = $checkRemnantEntities
+			? $this->tablesHoldingRowsOf( array_diff_key( $propertyTables, $newData, $oldHashes ), $sid )
+			: [];
 
 		$fixedProperties = [];
 
@@ -185,33 +191,13 @@ class PropertyTableRowDiffer {
 						$propertyTable
 					);
 				}
-			} elseif ( array_key_exists( $tableName, $oldHashes ) ) {
+			} elseif ( array_key_exists( $tableName, $oldHashes ) || isset( $tablesWithRemnants[$tableName] ) ) {
 				// Table contains data but should not contain any after update
 				$tablesInsertRows[$tableName] = [];
 				$tablesDeleteRows[$tableName] = $this->fetchCurrentContentsForPropertyTable(
 					$sid,
 					$propertyTable
 				);
-			} elseif ( $checkRemnantEntities ) {
-
-				// #3849
-				// Check the table that wasn't part of the old and new hash
-				$row = $connection->newSelectQueryBuilder()
-					->select( 's_id' )
-					->from( $propertyTable->getName() )
-					->where( [ 's_id' => $sid ] )
-					->caller( __METHOD__ )
-					->fetchRow();
-
-				// Find and remove any remnants (ghosts) from possible failed
-				// updates that weren't rollback correctly
-				if ( $row !== false ) {
-					$tablesInsertRows[$tableName] = [];
-					$tablesDeleteRows[$tableName] = $this->fetchCurrentContentsForPropertyTable(
-						$sid,
-						$propertyTable
-					);
-				}
 			}
 		}
 
@@ -231,6 +217,37 @@ class PropertyTableRowDiffer {
 		);
 
 		return [ $tablesInsertRows, $tablesDeleteRows, $newHashes ];
+	}
+
+	/**
+	 * @param array<string,PropertyTableDefinition> $propertyTables by table name
+	 *
+	 * @return array<string,true>
+	 */
+	private function tablesHoldingRowsOf( array $propertyTables, int $sid ): array {
+		$tableNames = array_keys( array_filter(
+			$propertyTables,
+			static fn ( PropertyTableDefinition $propertyTable ): bool => $propertyTable->usesIdSubject()
+		) );
+
+		if ( $tableNames === [] ) {
+			return [];
+		}
+
+		$connection = $this->store->getConnection( 'mw.db' );
+		$union = $connection->newUnionQueryBuilder()->all()->caller( __METHOD__ );
+
+		foreach ( $tableNames as $tableName ) {
+			$union->add(
+				$connection->newSelectQueryBuilder()
+					->select( [ 'property_table' => $connection->addQuotes( $tableName ) ] )
+					->from( $tableName )
+					->where( [ 's_id' => $sid ] )
+					->caller( __METHOD__ )
+			);
+		}
+
+		return array_fill_keys( $union->fetchFieldValues(), true );
 	}
 
 	private function fetchPropertyTableHashesById( $sid ) {
