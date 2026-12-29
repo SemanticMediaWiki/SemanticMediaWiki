@@ -67,6 +67,19 @@ class RdfResultPrinterInversePropertyTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testRecordFieldThatAnInversePropertyPrintsIsNotExported() {
+		$this->editPage( 'Property:Has name', '[[Has type::Text]]' );
+		$this->editPage( 'Property:Has age', '[[Has type::Number]]' );
+		$this->editPage( 'Property:Has person', '[[Has type::Record]] [[Has fields::Has name;Has age]]' );
+		TestEnvironment::executePendingDeferredUpdates();
+
+		$this->editPage( 'Lisbon', '[[Has person::Alice;5]] [[Has name::Bob]]' );
+
+		$rdf = $this->export( '[[Has name::Alice]]', '?-Has person', '+index=1' );
+
+		$this->assertSame( [], $this->getStatements( $rdf, 'property:Has_person' ) );
+	}
+
 	public function testPropertyBesideAnInverseOneIsExportedForTheResultPage() {
 		$this->editPage( 'Paris', '[[Has country::France]]' );
 		$this->editPage( 'France', '[[Has capital::Paris]]' );

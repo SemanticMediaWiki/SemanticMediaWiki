@@ -3,6 +3,7 @@
 namespace SMW\Query\ResultPrinters;
 
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
 use SMW\Exporter\ExporterFactory;
@@ -199,6 +200,11 @@ class RdfResultPrinter extends FileExportPrinter {
 			}
 
 			foreach ( $resultarray->getContent() as $page ) {
+				// With "+index", a record property prints a field instead of a page
+				if ( !$page instanceof WikiPage ) {
+					continue;
+				}
+
 				$expData = $exporter->makeExportDataForSubject( $page );
 				$exporter->addPropertyValues( new Property( $property->getKey() ), [ $subject ], $expData );
 
