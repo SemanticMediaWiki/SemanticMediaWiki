@@ -415,9 +415,7 @@ Array of DataValue type-specific features enabled by default.
   an `Allows pattern` property is assigned to a user-defined property.
 - `'wpv-display-title'`, (WikiPageValue) looks up a display title and
   uses it as caption when present.
-- `'provider-display-title'`, (PropertyValue) resolves a property label by
-  matching it against a `Display title of` annotation. Disabled by
-  default due to an uncached lookup that may impact performance.
+- `'provider-display-title'`, has no effect and will be removed in 8.0.0.
 - `'unique-constraint'`, (Uniqueness constraint) allows specifying that a
   property may only hold values with a unique literal representation.
 - `'time-calendar-model'`, (TimeValue) indicates the calendar model when

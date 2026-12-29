@@ -1,0 +1,41 @@
+{
+	"description": "Test that annotations are stored when `smwgDVFeatures` contains `provider-display-title`, which has no effect (`wgContLang=en`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "P1303 text",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"page": "Example/P1303/1",
+			"contents": "[[P1303 text::foo]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0",
+			"subject": "Example/P1303/1",
+			"assert-store": {
+				"semantic-data": {
+					"strictPropertyValueMatch": false,
+					"propertyCount": 3,
+					"propertyKeys": [ "P1303_text", "_SKEY", "_MDAT" ],
+					"propertyValues": [ "foo" ]
+				}
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgDVFeatures": [
+			"provider-display-title"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

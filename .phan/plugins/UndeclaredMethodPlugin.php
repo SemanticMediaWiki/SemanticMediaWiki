@@ -34,7 +34,6 @@ class UndeclaredMethodPlugin extends PluginV3 implements SuppressionCapability {
 		'\SMW\MediaWiki\Permission\PermissionAware',
 		'\SMW\MediaWiki\Specials\Admin\ActionableTask',
 		'\SMW\MediaWiki\Specials\Admin\TaskHandler',
-		'\SMW\Property\SpecificationLookup',
 		'\SMW\Query\DescriptionBuilders\DescriptionBuilder',
 		'\SMW\Query\Language\Description',
 		'\SMW\Query\Language\ValueDescription',
