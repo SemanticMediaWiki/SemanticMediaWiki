@@ -8,7 +8,7 @@ use SMW\Tests\Utils\FulltextRebuildFixtureTrait;
 /**
  * Runs the script against the database, because it reads and writes the full-text index table.
  *
- * @covers \SMW\Maintenance\rebuildFulltextSearchTable
+ * @covers \SMW\Maintenance\RebuildFulltextSearchTable
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -118,7 +118,7 @@ class RebuildFulltextSearchTableTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildFulltextSearchTable'
+			'\SMW\Maintenance\RebuildFulltextSearchTable'
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

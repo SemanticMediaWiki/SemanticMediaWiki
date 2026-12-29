@@ -65,7 +65,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  * @author Yaron Koren
  * @author Markus Krötzsch
  */
-class rebuildData extends Maintenance {
+class RebuildData extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
@@ -309,6 +309,6 @@ class rebuildData extends Maintenance {
 
 }
 // @codeCoverageIgnoreStart
-$maintClass = rebuildData::class;
+$maintClass = RebuildData::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

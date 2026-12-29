@@ -11,7 +11,7 @@ use SMW\Tests\TestEnvironment;
 /**
  * Runs the script against the database, because it reads the entities to purge from the entity table.
  *
- * @covers \SMW\Maintenance\purgeEntityCache
+ * @covers \SMW\Maintenance\PurgeEntityCache
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -63,7 +63,7 @@ class PurgeEntityCacheTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\purgeEntityCache'
+			'\SMW\Maintenance\PurgeEntityCache'
 		);
 
 		$maintenanceRunner->setOptions( $options );

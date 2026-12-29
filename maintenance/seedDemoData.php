@@ -36,7 +36,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  *
  * @since 7.0.0
  */
-class seedDemoData extends Maintenance {
+class SeedDemoData extends Maintenance {
 
 	private User $user;
 	private WikiPageFactory $wikiPageFactory;
@@ -323,5 +323,5 @@ class seedDemoData extends Maintenance {
 	}
 }
 
-$maintClass = seedDemoData::class;
+$maintClass = SeedDemoData::class;
 require_once RUN_MAINTENANCE_IF_MAIN;

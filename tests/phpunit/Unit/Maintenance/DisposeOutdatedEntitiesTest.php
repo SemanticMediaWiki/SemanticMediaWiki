@@ -3,11 +3,11 @@
 namespace SMW\Tests\Unit\Maintenance;
 
 use PHPUnit\Framework\TestCase;
-use SMW\Maintenance\disposeOutdatedEntities;
+use SMW\Maintenance\DisposeOutdatedEntities;
 use SMW\Tests\TestEnvironment;
 
 /**
- * @covers \SMW\Maintenance\disposeOutdatedEntities
+ * @covers \SMW\Maintenance\DisposeOutdatedEntities
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -34,13 +34,13 @@ class DisposeOutdatedEntitiesTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			disposeOutdatedEntities::class,
-			new disposeOutdatedEntities()
+			DisposeOutdatedEntities::class,
+			new DisposeOutdatedEntities()
 		);
 	}
 
 	public function testExecute() {
-		$instance = new disposeOutdatedEntities();
+		$instance = new DisposeOutdatedEntities();
 
 		$instance->setMessageReporter(
 			$this->spyMessageReporter
@@ -58,7 +58,7 @@ class DisposeOutdatedEntitiesTest extends TestCase {
 	 * @dataProvider shardConfigProvider
 	 */
 	public function testGetShardConfigError( bool $hasOf, bool $hasShard, int $of, int $shard, ?string $expected ) {
-		$instance = new disposeOutdatedEntities();
+		$instance = new DisposeOutdatedEntities();
 
 		$this->assertSame(
 			$expected,

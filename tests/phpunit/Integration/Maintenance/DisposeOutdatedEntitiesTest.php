@@ -35,7 +35,7 @@ class DisposeOutdatedEntitiesTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\disposeOutdatedEntities'
+			'\SMW\Maintenance\DisposeOutdatedEntities'
 		);
 
 		$maintenanceRunner->setMessageReporter(

@@ -10,7 +10,7 @@ use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
 use SMW\DataValues\TypesValue;
 use SMW\Localizer\Localizer;
-use SMW\Maintenance\keepPortugueseUriTypes;
+use SMW\Maintenance\KeepPortugueseUriTypes;
 use SMW\PropertyRegistry;
 use SMW\Tests\SMWIntegrationTestCase;
 
@@ -18,7 +18,7 @@ use SMW\Tests\SMWIntegrationTestCase;
  * Runs the script against the database of a Portuguese wiki, because it compares the stored type of each property
  * with the type its page parses to.
  *
- * @covers \SMW\Maintenance\keepPortugueseUriTypes
+ * @covers \SMW\Maintenance\KeepPortugueseUriTypes
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -201,7 +201,7 @@ class KeepPortugueseUriTypesTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options ): string {
 		$maintenanceRunner = $this->testEnvironment->getUtilityFactory()->newRunnerFactory()->newMaintenanceRunner(
-			keepPortugueseUriTypes::class
+			KeepPortugueseUriTypes::class
 		);
 
 		$maintenanceRunner->setOptions( $options );

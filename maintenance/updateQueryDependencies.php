@@ -24,7 +24,7 @@ require_once $basePath . '/maintenance/Maintenance.php';
  *
  * @author mwjames
  */
-class updateQueryDependencies extends Maintenance {
+class UpdateQueryDependencies extends Maintenance {
 
 	private ?Store $store = null;
 
@@ -206,6 +206,6 @@ class updateQueryDependencies extends Maintenance {
 }
 
 // @codeCoverageIgnoreStart
-$maintClass = updateQueryDependencies::class;
+$maintClass = UpdateQueryDependencies::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

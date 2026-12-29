@@ -3,11 +3,11 @@
 namespace SMW\Tests\Unit\Maintenance;
 
 use PHPUnit\Framework\TestCase;
-use SMW\Maintenance\runImport;
+use SMW\Maintenance\RunImport;
 use SMW\Tests\TestEnvironment;
 
 /**
- * @covers \SMW\Maintenance\runImport
+ * @covers \SMW\Maintenance\RunImport
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -34,13 +34,13 @@ class RunImportTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			runImport::class,
-			new runImport()
+			RunImport::class,
+			new RunImport()
 		);
 	}
 
 	public function testExecute() {
-		$instance = new runImport();
+		$instance = new RunImport();
 
 		$instance->setMessageReporter(
 			$this->spyMessageReporter

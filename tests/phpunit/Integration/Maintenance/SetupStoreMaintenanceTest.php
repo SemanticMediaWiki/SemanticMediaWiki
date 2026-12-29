@@ -61,7 +61,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 	}
 
 	public function testSetupStore_Delete() {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\setupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
 
 		$maintenanceRunner->setQuiet();
 
@@ -104,7 +104,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 
 		$this->titleValidator->assertThatTitleIsKnown( $this->importedTitles );
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\setupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
 
 		$maintenanceRunner->setMessageReporter(
 			$this->spyMessageReporter
@@ -120,7 +120,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 	}
 
 	public function testUnknownBackendAbortsTheScript() {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\setupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
 
 		$maintenanceRunner->setOptions(
 			[

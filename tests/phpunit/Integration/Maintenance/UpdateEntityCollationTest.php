@@ -10,7 +10,7 @@ use SMW\Tests\SMWIntegrationTestCase;
 /**
  * Needs the database: the script rewrites the sort fields of the entity table.
  *
- * @covers \SMW\Maintenance\updateEntityCollation
+ * @covers \SMW\Maintenance\UpdateEntityCollation
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -92,7 +92,7 @@ class UpdateEntityCollationTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\updateEntityCollation'
+			'\SMW\Maintenance\UpdateEntityCollation'
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

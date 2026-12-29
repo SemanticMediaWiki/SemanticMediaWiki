@@ -75,7 +75,7 @@ class RdfTestCaseProcessor extends MediaWikiIntegrationTestCase {
 	}
 
 	private function assertDumpRdfOutputForCase( $case ) {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\dumpRDF' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\DumpRDF' );
 		$maintenanceRunner->setQuiet();
 
 		$maintenanceRunner->setOptions( $case['dumpRDF']['parameters'] );

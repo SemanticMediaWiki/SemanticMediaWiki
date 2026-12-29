@@ -106,7 +106,7 @@ class RebuildDataFixedPropertyTableTest extends SMWIntegrationTestCase {
 
 	private function runRebuildData(): void {
 		$runner = UtilityFactory::getInstance()->newRunnerFactory()->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildData'
+			'\SMW\Maintenance\RebuildData'
 		);
 		$runner->setQuiet();
 		$runner->run();

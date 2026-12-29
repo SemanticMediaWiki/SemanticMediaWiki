@@ -92,7 +92,7 @@ class RebuildDataMaintenanceTest extends SMWIntegrationTestCase {
 			]
 		 ];
 
-		 $this->maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\rebuildData' );
+		 $this->maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\RebuildData' );
 		 $this->maintenanceRunner->setQuiet();
 
 		 $this->semanticDataFinder = new ByPageSemanticDataFinder;
@@ -129,7 +129,7 @@ class RebuildDataMaintenanceTest extends SMWIntegrationTestCase {
 		$jobQueueGroup = MediaWikiServices::getInstance()->getJobQueueGroup();
 		$jobQueueGroup->get( 'smw.update' )->delete();
 
-		$this->maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\rebuildData' );
+		$this->maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\RebuildData' );
 		$this->maintenanceRunner->setQuiet();
 		$this->maintenanceRunner->setOptions( [ 'use-job' => true, 'quiet' => true ] )->run();
 

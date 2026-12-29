@@ -4,7 +4,7 @@ namespace SMW\Tests\Unit\SQLStore\TableBuilder\Examiner;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use SMW\Maintenance\populateHashField;
+use SMW\Maintenance\PopulateHashField;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\Examiner\HashField;
@@ -48,7 +48,7 @@ class HashFieldTest extends TestCase {
 		$this->store->method( 'getConnection' )
 			->willReturn( $this->connection );
 
-		$this->populateHashField = $this->getMockBuilder( populateHashField::class )
+		$this->populateHashField = $this->getMockBuilder( PopulateHashField::class )
 			->disableOriginalConstructor()
 			->getMock();
 	}

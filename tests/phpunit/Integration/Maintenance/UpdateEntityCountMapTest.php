@@ -12,7 +12,7 @@ use SMW\Tests\SMWIntegrationTestCase;
 /**
  * Runs the script against the database, because it reads stored entities and writes their count maps.
  *
- * @covers \SMW\Maintenance\updateEntityCountMap
+ * @covers \SMW\Maintenance\UpdateEntityCountMap
  * @group semantic-mediawiki
  * @group Database
  * @group medium
@@ -61,7 +61,7 @@ class UpdateEntityCountMapTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\updateEntityCountMap'
+			'\SMW\Maintenance\UpdateEntityCountMap'
 		);
 
 		$maintenanceRunner->setOptions( $options );

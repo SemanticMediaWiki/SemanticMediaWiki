@@ -34,7 +34,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  *
  * @author mwjames
  */
-class purgeEntityCache extends Maintenance {
+class PurgeEntityCache extends Maintenance {
 
 	/**
 	 * @var Store
@@ -286,6 +286,6 @@ class purgeEntityCache extends Maintenance {
 }
 
 // @codeCoverageIgnoreStart
-$maintClass = purgeEntityCache::class;
+$maintClass = PurgeEntityCache::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

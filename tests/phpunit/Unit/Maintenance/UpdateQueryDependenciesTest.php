@@ -4,7 +4,7 @@ namespace SMW\Tests\Unit\Maintenance;
 
 use Onoi\MessageReporter\MessageReporter;
 use PHPUnit\Framework\TestCase;
-use SMW\Maintenance\updateQueryDependencies;
+use SMW\Maintenance\UpdateQueryDependencies;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\Jobs\UpdateJob;
@@ -14,7 +14,7 @@ use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use stdClass;
 
 /**
- * @covers \SMW\Maintenance\updateQueryDependencies
+ * @covers \SMW\Maintenance\UpdateQueryDependencies
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -52,8 +52,8 @@ class UpdateQueryDependenciesTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			updateQueryDependencies::class,
-			new updateQueryDependencies()
+			UpdateQueryDependencies::class,
+			new UpdateQueryDependencies()
 		);
 	}
 
@@ -124,7 +124,7 @@ class UpdateQueryDependenciesTest extends TestCase {
 		$this->store->method( 'getConnection' )
 			->willReturn( $this->connection );
 
-		$instance = new updateQueryDependencies();
+		$instance = new UpdateQueryDependencies();
 
 		$instance->setStore( $this->store );
 		$instance->setJobFactory( $jobFactory );

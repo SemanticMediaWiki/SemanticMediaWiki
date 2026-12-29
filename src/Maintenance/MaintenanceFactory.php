@@ -114,10 +114,10 @@ class MaintenanceFactory {
 	/**
 	 * @since 2.4
 	 *
-	 * @return rebuildPropertyStatistics
+	 * @return RebuildPropertyStatistics
 	 */
-	public function newRebuildPropertyStatistics(): rebuildPropertyStatistics {
-		return new rebuildPropertyStatistics();
+	public function newRebuildPropertyStatistics(): RebuildPropertyStatistics {
+		return new RebuildPropertyStatistics();
 	}
 
 	/**
