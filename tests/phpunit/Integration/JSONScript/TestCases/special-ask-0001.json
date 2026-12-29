@@ -55,6 +55,9 @@
 					"<rdfs:label>Example/SA0001/1</rdfs:label>",
 					"<property:Has_boolean rdf:datatype=\"http://www.w3.org/2001/XMLSchema#boolean\">true</property:Has_boolean>",
 					"<rdf:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/>"
+				],
+				"not-contain": [
+					"swivt:type"
 				]
 			}
 		},
@@ -102,6 +105,23 @@
 				],
 				"not-contain": [
 					"FOO-SA0001"
+				]
+			}
+		},
+		{
+			"type": "special",
+			"about": "#5 (syntax=turtle)",
+			"special-page": {
+				"page": "Ask",
+				"query-parameters": "-5B-5BCategory:SA0001-5D-5D/-3FCategory/mainlabel=/limit=100/offset=0/format=rdf/syntax=turtle/link=none",
+				"request-parameters": []
+			},
+			"assert-output": {
+				"to-contain": [
+					"rdf:type  swivt:Subject ,  category:SA0001 ;"
+				],
+				"not-contain": [
+					"swivt:type"
 				]
 			}
 		}
