@@ -116,7 +116,14 @@ class UsageStatisticsListLookup implements ListLookup {
 	 * @return int
 	 */
 	public function getQuerySize(): int {
-		return $this->count( '_ASKSI' );
+		// The sizes of a deleted page's queries stay in the table until its entities are disposed of
+		return (int)$this->store->getConnection()->newSelectQueryBuilder()
+			->select( 'SUM(o_sortkey)' )
+			->from( $this->findPropertyTableByType( '_ASKSI' )->getName() )
+			->join( SQLStore::ID_TABLE, null, [ 'smw_id=s_id' ] )
+			->where( [ 'smw_iw' => '' ] )
+			->caller( __METHOD__ )
+			->fetchField();
 	}
 
 	/**
