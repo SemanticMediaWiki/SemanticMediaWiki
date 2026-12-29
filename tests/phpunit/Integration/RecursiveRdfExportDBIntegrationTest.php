@@ -122,6 +122,27 @@ class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider provideConceptQueriesThatNamePages
+	 */
+	public function testConceptThatNamesPagesIsExportedWithThem( string $title, string $query, string $syntax, string $pattern ): void {
+		$this->createPages( [
+			"Concept:$title" => "{{#concept: $query }}",
+		] );
+
+		$this->assertMatchesRegularExpression(
+			$pattern,
+			$this->getExport( "Concept:$title", recursion: 0, backlinks: false, syntax: $syntax )
+		);
+	}
+
+	public static function provideConceptQueriesThatNamePages(): iterable {
+		yield 'one page, RDF/XML' => [ 'One page', '[[Lisbon]]', 'rdfxml', '/oneOf[^>]*>\s*<[^>]*Lisbon/' ];
+		yield 'one page, Turtle' => [ 'One page in Turtle', '[[Lisbon]]', 'turtle', '/oneOf\s*\(\s*wiki:Lisbon/' ];
+		yield 'alternatives of a property, RDF/XML' => [ 'Two targets', '[[Has target::Porto||Lisbon]]', 'rdfxml', '/oneOf[^>]*>\s*<[^>]*Lisbon/' ];
+		yield 'alternatives of a property, Turtle' => [ 'Two targets in Turtle', '[[Has target::Porto||Lisbon]]', 'turtle', '/oneOf\s*\(\s*wiki:Lisbon/' ];
+	}
+
 	public function testExportWithoutRecursionContainsOnlyTheRequestedPage(): void {
 		$this->createPages( [
 			'Sender' => '[[Has target::Recipient]]',
@@ -152,18 +173,25 @@ class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	private function exportToRdf( string $title, int $recursion, bool $backlinks ): SimpleXMLElement {
+		return new SimpleXMLElement( $this->getExport( $title, $recursion, $backlinks, 'rdfxml' ) );
+	}
+
+	private function getExport( string $title, int $recursion, bool $backlinks, string $syntax ): string {
+		ob_start();
+		$this->printPages( $title, $recursion, $backlinks, $syntax );
+
+		return ob_get_clean();
+	}
+
+	private function printPages( string $title, int $recursion, bool $backlinks, string $syntax ): void {
 		$exporterFactory = new ExporterFactory();
 
 		$exportController = $exporterFactory->newExportController(
-			$exporterFactory->newRDFXMLSerializer()
+			$syntax === 'turtle' ? $exporterFactory->newTurtleSerializer() : $exporterFactory->newRDFXMLSerializer()
 		);
 
 		$exportController->enableBacklinks( $backlinks );
-
-		ob_start();
 		$exportController->printPages( [ $title ], $recursion );
-
-		return new SimpleXMLElement( ob_get_clean() );
 	}
 
 }
