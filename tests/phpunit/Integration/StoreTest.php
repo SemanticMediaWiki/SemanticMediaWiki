@@ -3,18 +3,22 @@
 namespace SMW\Tests\Integration;
 
 use Iterator;
+use MapCacheLRU;
 use MediaWiki\MediaWikiServices;
 use SMW\Connection\ConnectionManager;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\EntityCache;
 use SMW\Lookup\ListLookup;
 use SMW\MediaWiki\Connection\Database;
+use SMW\PropertyRegistry;
 use SMW\RequestOptions;
 use SMW\Store;
 use SMW\StoreFactory;
 use SMW\Tests\SMWIntegrationTestCase;
+use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
  * Tests for the Store class.
@@ -219,6 +223,43 @@ class StoreTest extends SMWIntegrationTestCase {
 			$expected,
 			$instance->getRedirectTarget( $wikipage )
 		);
+	}
+
+	public function testRedirectToPropertyThatNoExtensionRegistersIsIgnored(): void {
+		$property = new Property( 'Redirecting property' );
+
+		$this->assertEquals(
+			$property,
+			$this->newStoreWithRedirectTo( '___NOT_REGISTERED' )->getRedirectTarget( $property )
+		);
+	}
+
+	public function testCachedRedirectIsIgnoredOnceNoExtensionRegistersItsTarget(): void {
+		$this->testEnvironment->registerObject(
+			'EntityCache',
+			new EntityCache( new HashBagOStuff(), new MapCacheLRU( 10 ) )
+		);
+
+		$property = new Property( 'Redirecting property' );
+		$store = $this->newStoreWithRedirectTo( '___OUTDATED' );
+
+		PropertyRegistry::getInstance()->registerProperty( '___OUTDATED', '_num', 'Outdated property' );
+		$store->getRedirectTarget( $property );
+		PropertyRegistry::clear();
+
+		$this->assertEquals( $property, $store->getRedirectTarget( $property ) );
+	}
+
+	private function newStoreWithRedirectTo( string $propertyKey ): Store {
+		$store = $this->getMockBuilder( Store::class )
+			->disableOriginalConstructor()
+			->onlyMethods( [ 'getPropertyValues' ] )
+			->getMockForAbstractClass();
+
+		$store->method( 'getPropertyValues' )
+			->willReturn( [ new WikiPage( $propertyKey, SMW_NS_PROPERTY ) ] );
+
+		return $store;
 	}
 
 }

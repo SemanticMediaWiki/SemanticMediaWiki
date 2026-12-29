@@ -133,10 +133,12 @@ class RdfResultPrinter extends FileExportPrinter {
 
 		$row = $res->getNext();
 		while ( $row ) {
-			$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+			if ( !Exporter::isOutdatedProperty( reset( $row )->getResultSubject() ) ) {
+				$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
 
-			foreach ( $this->makeInverseExportData( $exporter, $row ) as $expData ) {
-				$serializer->serializeExpData( $expData );
+				foreach ( $this->makeInverseExportData( $exporter, $row ) as $expData ) {
+					$serializer->serializeExpData( $expData );
+				}
 			}
 
 			$row = $res->getNext();
@@ -160,7 +162,7 @@ class RdfResultPrinter extends FileExportPrinter {
 					$property = $printRequest->getData()->getDataItem();
 					break;
 				case PrintRequest::PRINT_CATS:
-					$property = new Property( '_TYPE' );
+					$property = new Property( '_INST' );
 					break;
 				case PrintRequest::PRINT_CCAT:
 					// not serialised right now
@@ -200,6 +202,10 @@ class RdfResultPrinter extends FileExportPrinter {
 			}
 
 			foreach ( $resultarray->getContent() as $page ) {
+				if ( Exporter::isOutdatedProperty( $page ) ) {
+					continue;
+				}
+
 				$expData = $exporter->makeExportDataForSubject( $page );
 				$exporter->addPropertyValues( $property, [ $subject ], $expData );
 

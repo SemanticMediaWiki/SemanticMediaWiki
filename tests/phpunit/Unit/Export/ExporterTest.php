@@ -58,6 +58,18 @@ class ExporterTest extends TestCase {
 		);
 	}
 
+	public function testPropertyIsOutdatedWhenItsKeyIsNotRegistered(): void {
+		$this->assertTrue(
+			Exporter::isOutdatedProperty( new WikiPage( '___NOT_REGISTERED', SMW_NS_PROPERTY ) )
+		);
+	}
+
+	public function testPropertyIsNotOutdatedWhenItsKeyIsRegistered(): void {
+		$this->assertFalse(
+			Exporter::isOutdatedProperty( new WikiPage( '_MDAT', SMW_NS_PROPERTY ) )
+		);
+	}
+
 	/**
 	 * @dataProvider dataItemExpElementProvider
 	 */

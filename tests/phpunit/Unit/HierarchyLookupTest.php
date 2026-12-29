@@ -10,6 +10,7 @@ use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
 use Wikimedia\ObjectCache\BagOStuff;
+use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
  * @covers \SMW\HierarchyLookup
@@ -226,6 +227,38 @@ class HierarchyLookupTest extends TestCase {
 			$expected,
 			$instance->getConsecutiveHierarchyList( $property )
 		);
+	}
+
+	public function testSubpropertyThatNoExtensionRegistersIsLeftOut(): void {
+		$this->store->method( 'getPropertySubjects' )
+			->willReturnCallback( static fn ( $property, WikiPage $subject ) => $subject->getDBkey() === 'Foo' ? [
+				new WikiPage( 'Bar', SMW_NS_PROPERTY ),
+				new WikiPage( '___NOT_REGISTERED', SMW_NS_PROPERTY ),
+				new WikiPage( 'Foobar', SMW_NS_PROPERTY )
+			] : [] );
+
+		$this->assertEquals(
+			[ new Property( 'Bar' ), new Property( 'Foobar' ) ],
+			$this->newHierarchyLookup( new HashBagOStuff() )->getConsecutiveHierarchyList( new Property( 'Foo' ) )
+		);
+	}
+
+	public function testCachedSubpropertyThatNoExtensionRegistersIsLeftOut(): void {
+		$this->cache->method( 'get' )
+			->willReturn( [ 'Foo' => [ 'Bar', '___NOT_REGISTERED', 'Foobar' ] ] );
+
+		$this->assertEquals(
+			[ new Property( 'Bar' ), new Property( 'Foobar' ) ],
+			$this->newHierarchyLookup( $this->cache )->getConsecutiveHierarchyList( new Property( 'Foo' ) )
+		);
+	}
+
+	private function newHierarchyLookup( BagOStuff $cache ): HierarchyLookup {
+		$hierarchyLookup = new HierarchyLookup( $this->store, $cache );
+		$hierarchyLookup->setLogger( $this->spyLogger );
+		$hierarchyLookup->setSubpropertyDepth( 2 );
+
+		return $hierarchyLookup;
 	}
 
 	public function testGetConsecutiveSubcategoryList() {

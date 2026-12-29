@@ -333,6 +333,10 @@ class ExportController {
 	 * caching purposes elsewhere.
 	 */
 	protected function getSemanticData( WikiPage $diWikiPage, $core_props_only ): ?SemanticData {
+		if ( Exporter::isOutdatedProperty( $diWikiPage ) ) {
+			return null;
+		}
+
 		// Issue 619
 		// Resolve the redirect target and return a container with information
 		// about the redirect
@@ -727,8 +731,8 @@ class ExportController {
 	 * This function checks whether some article fits into a given namespace
 	 * restriction. Restrictions are encoded as follows: a non-negative number
 	 * requires the namespace to be identical to the given number; "-1"
-	 * requires the namespace to be different from Category, Property, and
-	 * Type; "false" means "no restriction".
+	 * requires the namespace to be different from Category and Property;
+	 * "false" means "no restriction".
 	 *
 	 * @param $res mixed encoding the restriction as described above
 	 * @param $ns integer the namespace constant to be checked
@@ -745,7 +749,7 @@ class ExportController {
 		if ( $res >= 0 ) {
 			return ( $res == $ns );
 		}
-		return ( ( $res != NS_CATEGORY ) && ( $res != SMW_NS_PROPERTY ) );
+		return ( ( $ns != NS_CATEGORY ) && ( $ns != SMW_NS_PROPERTY ) );
 	}
 
 	private function getDeepRedirectTargetResolver(): DeepRedirectTargetResolver {

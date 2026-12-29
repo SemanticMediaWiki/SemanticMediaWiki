@@ -54,7 +54,10 @@
 				"to-contain": [
 					"<rdfs:label>Example/SA0001/1</rdfs:label>",
 					"<property:Has_boolean rdf:datatype=\"http://www.w3.org/2001/XMLSchema#boolean\">true</property:Has_boolean>",
-					"<swivt:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/>"
+					"<rdf:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/>"
+				],
+				"not-contain": [
+					"swivt:type"
 				]
 			}
 		},
@@ -104,6 +107,23 @@
 					"FOO-SA0001"
 				]
 			}
+		},
+		{
+			"type": "special",
+			"about": "#5 (syntax=turtle)",
+			"special-page": {
+				"page": "Ask",
+				"query-parameters": "-5B-5BCategory:SA0001-5D-5D/-3FCategory/mainlabel=/limit=100/offset=0/format=rdf/syntax=turtle/link=none",
+				"request-parameters": []
+			},
+			"assert-output": {
+				"to-contain": [
+					"rdf:type  swivt:Subject ,  category:SA0001 ;"
+				],
+				"not-contain": [
+					"swivt:type"
+				]
+			}
 		}
 	],
 	"settings": {
@@ -121,7 +141,7 @@
 	},
 	"meta": {
 		"skip-on": {
-			"sitelanguage": [ "ja", "Some issues with <swivt:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/> when 'ja' is used as sitelanguage." ]
+			"sitelanguage": [ "ja", "Some issues with <rdf:type rdf:resource=\"http://example.org/id/Category-3ASA0001\"/> when 'ja' is used as sitelanguage." ]
 		},
 		"version": "2",
 		"is-incomplete": false,

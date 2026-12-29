@@ -109,4 +109,49 @@ class PropertyFilterTest extends TestCase {
 		);
 	}
 
+	public function testPropertyOfRemovedExtensionIsLeftOut(): void {
+		$html = $this->createFilterList(
+			[ 'First_property' => 1, '___REMOVED' => 2, 'Last_property' => 3 ],
+			10
+		);
+
+		$this->assertSame(
+			'First property 1 Last property 3',
+			trim( preg_replace( '/(<[^>]*>|\s)+/', ' ', $html ) )
+		);
+	}
+
+	public function testSearchFieldAppearsAboveMoreFiltersThanMinItem(): void {
+		$this->assertStringContainsString(
+			'filter-items-input',
+			$this->createFilterList( [ 'First_property' => 1, '___REMOVED' => 2, 'Last_property' => 3 ], 1 )
+		);
+	}
+
+	public function testPropertyOfRemovedExtensionDoesNotCountForTheSearchField(): void {
+		$this->assertStringNotContainsString(
+			'filter-items-input',
+			$this->createFilterList( [ 'First_property' => 1, '___REMOVED' => 2 ], 1 )
+		);
+	}
+
+	public function testSelectedPropertyWithoutResultsCountsForTheSearchField(): void {
+		$this->assertStringContainsString(
+			'filter-items-input',
+			$this->createFilterList( [ 'First_property' => 1 ], 1, [ 'Selected property' => [ '' ] ] )
+		);
+	}
+
+	private function createFilterList( array $propertyFilters, int $minItem, array $selectedProperties = [] ): string {
+		$instance = new PropertyFilter(
+			new TemplateParser( __DIR__ . '/../../../../../../../templates/FacetedSearch' ),
+			$this->treeBuilder,
+			[ 'min_item' => $minItem, 'hierarchy_tree' => false ]
+		);
+
+		$instance->setMessageLocalizer( $this->messageLocalizer );
+
+		return $instance->create( new UrlArgs( [ 'pv' => $selectedProperties ] ), $propertyFilters );
+	}
+
 }

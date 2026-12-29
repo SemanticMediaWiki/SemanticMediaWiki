@@ -29,7 +29,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  * --concepts         Export only concepts
  * --classes          Export only concepts and categories
  * --properties       Export only properties
- * --individuals      Export only pages that are no categories, properties, or types
+ * --individuals      Export only pages that are neither categories nor properties
  * --namespace <namespacelist>
  *                    Export only namespaces included in <namespacelist>
  *                    Example: --namespace "NS_MAIN|NS_CUSTOMNAMESPACE|NS_CATEGORY|SMW_NS_CONCEPT|SMW_NS_PROPERTY|SMW_NS_SCHEMA" with | being used as separator.

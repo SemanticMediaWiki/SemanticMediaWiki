@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Specials\FacetedSearch\Filters;
 use MediaWiki\Html\TemplateParser;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
 use SMW\Localizer\MessageLocalizerTrait;
 use SMW\MediaWiki\Specials\FacetedSearch\TreeBuilder;
 use SMW\Utils\UrlArgs;
@@ -51,8 +52,11 @@ class PropertyFilter {
 		];
 
 		foreach ( $propertyFilters as $key => $count ) {
-			$key = Property::newFromUserLabel( $key )->getLabel();
-			$filters[$key] = $count;
+			try {
+				$filters[Property::newFromUserLabel( $key )->getLabel()] = $count;
+			} catch ( PredefinedPropertyLabelMismatchException ) {
+				// Nothing registers this property any more, so that no query can filter by it
+			}
 		}
 
 		ksort( $filters );
@@ -74,7 +78,7 @@ class PropertyFilter {
 		$option = $this->templateParser->processTemplate(
 			'items.option',
 			[
-				'input' => $this->createInputField( $propertyFilters ),
+				'input' => $this->createInputField( $filters ),
 				'condition' => ''
 			]
 		);

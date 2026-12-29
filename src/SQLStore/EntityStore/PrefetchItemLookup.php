@@ -2,6 +2,7 @@
 
 namespace SMW\SQLStore\EntityStore;
 
+use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SequenceMap;
@@ -67,14 +68,44 @@ class PrefetchItemLookup {
 		$this->linkBatch->execute();
 
 		if ( $property->isInverse() ) {
-			return $this->prefetchPropertySubjects( $subjects, $property, $requestOptions );
+			$values = $this->prefetchPropertySubjects( $subjects, $property, $requestOptions );
+		} else {
+			$values = $this->prefetchSemanticData( $subjects, $property, $requestOptions );
 		}
 
-		return $this->prefetchSemanticData( $subjects, $property, $requestOptions );
+		if ( $requestOptions->getOption( self::HASH_INDEX ) ) {
+			return $this->indexByHash( $subjects, $values );
+		}
+
+		return $values;
 	}
 
 	/**
-	 * @return mixed[]
+	 * Takes the hash from the requested subject, since the store may know it by another one: it keeps a predefined
+	 * property under its internal key.
+	 *
+	 * @param WikiPage[] $subjects
+	 * @param array<int,DataItem[]> $valuesById
+	 *
+	 * @return array<string,DataItem[]>
+	 */
+	private function indexByHash( array $subjects, array $valuesById ): array {
+		$entityIdManager = $this->store->getObjectIds();
+		$valuesByHash = [];
+
+		foreach ( $subjects as $subject ) {
+			$id = $entityIdManager->findCanonicalId( $subject );
+
+			if ( isset( $valuesById[$id] ) ) {
+				$valuesByHash[$subject->getHash()] = $valuesById[$id];
+			}
+		}
+
+		return $valuesByHash;
+	}
+
+	/**
+	 * @return array<int,DataItem[]>
 	 */
 	private function prefetchSemanticData( array $subjects, Property $property, RequestOptions $requestOptions ): array {
 		$tableid = $this->store->findPropertyTableID( $property );
@@ -111,33 +142,6 @@ class PrefetchItemLookup {
 		$hasSequenceMap = $this->sequenceMap->hasSequenceMap( $property );
 
 		foreach ( $data as $sid => $itemList ) {
-
-			// SID, the caller is responsible for reassigning the
-			// results to a corresponding output
-			$hash = $sid;
-
-			if ( $requestOptions->getOption( self::HASH_INDEX ) ) {
-				$subject = $entityIdManager->getDataItemById(
-					$sid
-				);
-
-				// Subject hash is used as identifying hash to split
-				// the collected set of values
-				$hash = $subject->getHash();
-
-				// Avoid reference to something like `__foo_bar#102##` (predefined property)
-				if ( $subject->getNamespace() === SMW_NS_PROPERTY && $hash[0] === '_' ) {
-					$property = Property::newFromUserLabel(
-						$subject->getDBKey()
-					);
-					$hash = $property->getCanonicalDIWikiPage()->getHash();
-				}
-			}
-
-			if ( !isset( $result[$hash] ) ) {
-				$result[$hash] = [];
-			}
-
 			$sequenceMap = [];
 
 			if ( $hasSequenceMap ) {
@@ -147,13 +151,7 @@ class PrefetchItemLookup {
 				);
 			}
 
-			// List of subjects (index which is either the ID or hash) with its
-			// corresponding items
-			// [
-			//  42 => [ DIBlob, DIBlob, ... ],
-			//  1001 => [ ... ]
-			// ]
-			$result[$hash] = $this->buildList( $diHandler, $itemList, $requestOptions, $sequenceMap );
+			$result[$sid] = $this->buildList( $diHandler, $itemList, $requestOptions, $sequenceMap );
 		}
 
 		return $result;
@@ -200,39 +198,12 @@ class PrefetchItemLookup {
 
 		$propTable = $proptables[$tableid];
 
-		$result = $this->propertySubjectsLookup->prefetchFromTable(
+		return $this->propertySubjectsLookup->prefetchFromTable(
 			$ids,
 			$property,
 			$propTable,
 			$requestOptions
 		);
-
-		if ( $requestOptions->getOption( self::HASH_INDEX ) ) {
-			foreach ( $result as $sid => $values ) {
-				$subject = $idTable->getDataItemById(
-					$sid
-				);
-
-				// Subject hash is used as identifying hash to split
-				// the collected set of values
-				$hash = $subject->getHash();
-
-				// Avoid reference to something like `__foo_bar#102##` (predefined property)
-				if ( $subject->getNamespace() === SMW_NS_PROPERTY && $hash[0] === '_' ) {
-
-					$property = Property::newFromUserLabel(
-						$subject->getDBKey()
-					);
-
-					$hash = $property->getCanonicalDIWikiPage()->getHash();
-				}
-
-				$result[$hash] = $values;
-				unset( $result[$sid] );
-			}
-		}
-
-		return $result;
 	}
 
 	/**

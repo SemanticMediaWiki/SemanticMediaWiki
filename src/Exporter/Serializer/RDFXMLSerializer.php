@@ -104,7 +104,7 @@ class RDFXMLSerializer extends Serializer {
 	 * {@inheritDoc}
 	 */
 	public function serializeDeclaration( $uri, $typename ): void {
-		$this->post_ns_buffer .= "\t<$typename rdf:about=\"$uri\" />\n";
+		$this->post_ns_buffer .= "\t<$typename rdf:about=\"" . $this->makeAttributeValueString( $uri ) . "\" />\n";
 	}
 
 	/**

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SimpleXMLElement;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
 
@@ -29,6 +30,26 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 
 	protected function tearDown(): void {
 		parent::tearDown();
+	}
+
+	public function testIndividualsOptionLeavesOutCategoriesAndProperties() {
+		$this->editPage( 'Category:Fruits', 'All fruits' );
+		$this->editPage( 'Concept:Red fruits', 'All red fruits' );
+		$this->editPage( 'Property:Has colour', 'The colour' );
+		$this->editPage( 'Apple', 'A fruit' );
+
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
+			'\SMW\Maintenance\dumpRDF'
+		);
+
+		$maintenanceRunner->setOptions( [ 'individuals' => true ] )->setQuiet()->run();
+
+		$rdf = new SimpleXMLElement( $maintenanceRunner->getOutput() );
+
+		$this->assertSame(
+			[ 'Red fruits', 'Apple' ],
+			array_map( 'strval', $rdf->xpath( '//rdfs:label' ) )
+		);
 	}
 
 	public function testRun() {
