@@ -94,6 +94,17 @@ class StripMarkerDecoderTest extends TestCase {
 		);
 	}
 
+	public function testTagInsideAnotherTagIsReplacedByItsContent() {
+		$stripState = new StripState();
+		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), '[[Bar]]' );
+		$stripState->addGeneral( $this->newMarker( 'poem' ), "<div>Foo {$this->newMarker( 'nowiki' )}</div>" );
+
+		$this->assertStringContainsString(
+			'Foo &#x005B;&#x005B;Bar]]',
+			$this->decode( $stripState, $this->newMarker( 'poem' ) )
+		);
+	}
+
 	public function testEmptyNowikiIsKept() {
 		$stripState = new StripState();
 		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), '' );
