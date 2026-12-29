@@ -641,7 +641,7 @@ class CoreMockObjectRepository extends TestCase implements MockObjectRepository 
 	public function PageInfoProvider() {
 		$methods = $this->builder->getInvokedMethods();
 
-		$adapter = $this->getMockBuilder( 'SMW\PageInfoProvider' )
+		$adapter = $this->getMockBuilder( PageInfoProvider::class )
 			->disableOriginalConstructor()
 			->getMock();
 
