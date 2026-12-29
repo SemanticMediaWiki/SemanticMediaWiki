@@ -56,7 +56,7 @@ class RdfResultPrinterInversePropertyTest extends SMWIntegrationTestCase {
 	}
 
 	public function testRecordFieldThatAnInversePropertyPrintsIsNotExported() {
-		$this->editPage( 'Property:Has name', '[[Has type::Text]]' );
+		$this->editPage( 'Property:Has name', '[[Has type::Page]]' );
 		$this->editPage( 'Property:Has age', '[[Has type::Number]]' );
 		$this->editPage( 'Property:Has person', '[[Has type::Record]] [[Has fields::Has name;Has age]]' );
 		TestEnvironment::executePendingDeferredUpdates();

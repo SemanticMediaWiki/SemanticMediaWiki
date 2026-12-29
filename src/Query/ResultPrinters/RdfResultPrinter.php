@@ -3,7 +3,7 @@
 namespace SMW\Query\ResultPrinters;
 
 use SMW\DataItems\Property;
-use SMW\DataItems\WikiPage;
+use SMW\DataTypeRegistry;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
 use SMW\Exporter\ExporterFactory;
@@ -195,22 +195,25 @@ class RdfResultPrinter extends FileExportPrinter {
 
 			$property = $printRequest->getData()->getDataItem();
 
-			if ( !$property->isInverse() ) {
+			if ( !$property->isInverse() || $this->printsRecordField( $printRequest ) ) {
 				continue;
 			}
 
 			foreach ( $resultarray->getContent() as $page ) {
-				// With "+index", a record property prints a field instead of a page
-				if ( !$page instanceof WikiPage ) {
-					continue;
-				}
-
 				$expData = $exporter->makeExportDataForSubject( $page );
 				$exporter->addPropertyValues( $property, [ $subject ], $expData );
 
 				yield $expData;
 			}
 		}
+	}
+
+	/**
+	 * Such a printout has the values of a field instead of the pages that use the property
+	 */
+	private function printsRecordField( PrintRequest $printRequest ): bool {
+		return DataTypeRegistry::getInstance()->isRecordType( $printRequest->getTypeID() ) &&
+			( $printRequest->getParameter( 'index' ) !== false || $printRequest->getParameter( 'lang' ) !== false );
 	}
 
 }
