@@ -2,14 +2,17 @@
 
 namespace SMW\Tests\Unit\Elastic\QueryEngine\DescriptionInterpreters;
 
+use Maps\SemanticMW\AreaDescription;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\DataItemFactory;
+use SMW\DataItems\GeoCoord;
 use SMW\DataItems\Uri;
 use SMW\Elastic\QueryEngine\ConditionBuilder;
 use SMW\Elastic\QueryEngine\DescriptionInterpreters\SomeValueInterpreter;
 use SMW\Options;
 use SMW\Query\DescriptionFactory;
+use SMW\Query\Language\ValueDescription;
 
 /**
  * @covers \SMW\Elastic\QueryEngine\DescriptionInterpreters\SomeValueInterpreter
@@ -104,6 +107,45 @@ class SomeValueInterpreterTest extends TestCase {
 			$expected,
 			(string)$condition
 		);
+	}
+
+	public function testMapsAreaIsQueriedAsBoundingBox(): void {
+		$instance = new SomeValueInterpreter( $this->conditionBuilder );
+
+		$options = [
+			'property' => $this->dataItemFactory->newDIProperty( 'Bar' ),
+			'pid' => 'P:42',
+			'field' => 'geoField',
+			'type' => 'must'
+		];
+
+		$condition = $instance->interpretDescription(
+			$this->newAreaDescription( [ 'north' => 53, 'east' => 14, 'south' => 52, 'west' => 13 ] ),
+			$options
+		);
+
+		$this->assertSame(
+			'{"bool":{"must":{"geo_bounding_box":{"P:42.geoField.point":{"top":53,"left":13,"bottom":52,"right":14}}}}}',
+			(string)$condition
+		);
+	}
+
+	private function newAreaDescription( array $boundingBox ): ValueDescription {
+		if ( !class_exists( AreaDescription::class ) ) {
+			$standIn = new class( new GeoCoord( 0, 0 ) ) extends ValueDescription {
+				public function getBoundingBox(): array {
+					return [];
+				}
+			};
+			class_alias( get_class( $standIn ), AreaDescription::class );
+		}
+
+		$description = $this->createMock( AreaDescription::class );
+		$description->method( 'getDataItem' )->willReturn( new GeoCoord( 52.52, 13.405 ) );
+		$description->method( 'getComparator' )->willReturn( SMW_CMP_EQ );
+		$description->method( 'getBoundingBox' )->willReturn( $boundingBox );
+
+		return $description;
 	}
 
 	/**

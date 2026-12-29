@@ -2,7 +2,7 @@
 
 namespace SMW\Elastic\QueryEngine\DescriptionInterpreters;
 
-use Maps\Semantic\ValueDescriptions\AreaDescription;
+use Maps\SemanticMW\AreaDescription;
 use RuntimeException;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Boolean;
