@@ -179,15 +179,6 @@ class PropertyValue extends DataValue {
 			$this->m_dataitem = new Property( 'ERROR', false ); // just to have something
 		}
 
-		// @see the SMW_DV_PROV_DTITLE explanation
-		if ( $this->hasFeature( SMW_DV_PROV_DTITLE ) ) {
-			$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getPropertyFromDisplayTitle(
-				$value
-			);
-
-			$this->m_dataitem = $dataItem ?: $this->m_dataitem;
-		}
-
 		// Copy the original DI to ensure we can compare it against a possible redirect
 		$this->inceptiveProperty = $this->m_dataitem;
 
