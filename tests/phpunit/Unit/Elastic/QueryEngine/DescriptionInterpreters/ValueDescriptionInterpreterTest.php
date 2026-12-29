@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Elastic\QueryEngine\DescriptionInterpreters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItemFactory;
 use SMW\Elastic\QueryEngine\ConditionBuilder;
 use SMW\Elastic\QueryEngine\DescriptionInterpreters\ValueDescriptionInterpreter;
@@ -43,6 +44,20 @@ class ValueDescriptionInterpreterTest extends TestCase {
 			ValueDescriptionInterpreter::class,
 			new ValueDescriptionInterpreter( $this->conditionBuilder )
 		);
+	}
+
+	public function testInvertedPropertyIsRejectedWithAnExplanation() {
+		$description = $this->descriptionFactory->newValueDescription(
+			$this->dataItemFactory->newDIBlob( 'Bar' ),
+			$this->dataItemFactory->newDIProperty( 'Foo', true )
+		);
+
+		$instance = new ValueDescriptionInterpreter( $this->conditionBuilder );
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'inverted property' );
+
+		$instance->interpretDescription( $description );
 	}
 
 	/**

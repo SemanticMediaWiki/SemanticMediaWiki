@@ -16,6 +16,7 @@ use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Xml\Xml;
 use PageSchemas as PageSchemasExtension;
+use PSCreatePageJob;
 use PSExtensionHandler;
 
 class PageSchemas extends PSExtensionHandler {

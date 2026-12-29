@@ -2,6 +2,7 @@
 
 namespace SMW\Elastic\QueryEngine\DescriptionInterpreters;
 
+use RuntimeException;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Boolean;
 use SMW\DataItems\Number;
