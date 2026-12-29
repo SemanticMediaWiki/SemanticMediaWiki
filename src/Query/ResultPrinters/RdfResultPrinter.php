@@ -154,7 +154,7 @@ class RdfResultPrinter extends FileExportPrinter {
 					$property = $printRequest->getData()->getDataItem();
 					break;
 				case PrintRequest::PRINT_CATS:
-					$property = new Property( '_TYPE' );
+					$property = new Property( '_INST' );
 					break;
 				case PrintRequest::PRINT_CCAT:
 					// not serialised right now
