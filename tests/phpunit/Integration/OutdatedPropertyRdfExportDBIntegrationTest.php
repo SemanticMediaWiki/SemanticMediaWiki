@@ -63,6 +63,18 @@ class OutdatedPropertyRdfExportDBIntegrationTest extends SMWIntegrationTestCase 
 		);
 	}
 
+	public function testConceptWithPropertyThatRedirectsToOutdatedPropertyIsExported(): void {
+		$this->createPagesAndRemoveProperty( [
+			'Concept:Redirected pages' => '{{#concept: [[Redirecting property::1]] }}',
+			'Property:Redirecting property' => '#REDIRECT [[Property:Outdated property]]',
+		] );
+
+		$this->assertSame(
+			[ 'Redirected pages' ],
+			$this->getLabels( $this->exportWithBacklinks( 'Concept:Redirected pages' ) )
+		);
+	}
+
 	public function testPageIsExportedWithoutValueThatIsOutdatedProperty(): void {
 		$this->createPagesAndRemoveProperty( [
 			'Page with values' =>
