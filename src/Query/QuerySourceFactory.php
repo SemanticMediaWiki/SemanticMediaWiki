@@ -5,6 +5,7 @@ namespace SMW\Query;
 use RuntimeException;
 use SMW\QueryEngine;
 use SMW\SQLStore\Lookup\SingleEntityQueryLookup;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\StoreAware;
 
@@ -26,7 +27,7 @@ class QuerySourceFactory {
 		private $querySources = [],
 	) {
 		// Standard store
-		$this->querySources['sql_store'] = 'SMW\SQLStore\SQLStore';
+		$this->querySources['sql_store'] = SQLStore::class;
 	}
 
 	/**

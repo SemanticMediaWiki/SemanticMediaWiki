@@ -20,7 +20,7 @@ class Tokenizer {
 	 * @return array
 	 */
 	public static function tokenize( $text ): array {
-		if ( !class_exists( '\IntlRuleBasedBreakIterator' ) ) {
+		if ( !class_exists( IntlRuleBasedBreakIterator::class ) ) {
 			return explode( ' ', $text );
 		}
 

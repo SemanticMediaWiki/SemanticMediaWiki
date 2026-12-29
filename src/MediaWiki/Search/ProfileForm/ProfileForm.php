@@ -7,6 +7,7 @@ use MediaWiki\Request\WebRequest;
 use MediaWiki\Skin\SkinComponentUtils;
 use MediaWiki\Specials\SpecialSearch;
 use SearchEngine;
+use SMW\Elastic\ElasticStore;
 use SMW\Formatters\Infolink;
 use SMW\Localizer\Message;
 use SMW\MediaWiki\Search\ExtendedSearchEngine;
@@ -324,7 +325,7 @@ class ProfileForm {
 		// TODO this information should come from the store and not being
 		// derived from a class! How should such characteristic be represented?
 		$features = [
-			'best' => is_a( $this->store, "SMW\Elastic\ElasticStore" )
+			'best' => is_a( $this->store, ElasticStore::class )
 		];
 
 		$form = $sortForm->makeFields( $features );
@@ -381,7 +382,7 @@ class ProfileForm {
 		$sort = $this->msg( 'smw-search-profile-extended-help-sort-title' );
 		$sort .= $this->msg( 'smw-search-profile-extended-help-sort-recent' );
 
-		if ( is_a( $this->store, "SMWElasticStore" ) ) {
+		if ( is_a( $this->store, ElasticStore::class ) ) {
 			$sort .= $this->msg( 'smw-search-profile-extended-help-sort-best' );
 		}
 

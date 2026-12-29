@@ -181,7 +181,7 @@ class SchemaContent extends JsonContent {
 			$this->mText !== '' &&
 			$this->mText[0] !== '{' &&
 			substr( $this->mText, -1 ) !== '}' &&
-			class_exists( '\Symfony\Component\Yaml\Yaml' ) ) {
+			class_exists( Yaml::class ) ) {
 
 			try {
 				$this->parse = Yaml::parse( $this->mText );
