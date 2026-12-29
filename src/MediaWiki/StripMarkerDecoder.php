@@ -52,7 +52,7 @@ class StripMarkerDecoder {
 	/**
 	 * @since 3.0
 	 */
-	public function decode( string $value ): string|array {
+	public function decode( string $value ): string {
 		$hasStripMarker = false;
 
 		if ( $this->canUse() ) {
@@ -75,7 +75,7 @@ class StripMarkerDecoder {
 	public function unstrip( string $text ): string {
 		return preg_replace_callback(
 			'/' . Parser::MARKER_PREFIX . "[^\x7f<>&'\"]+" . Parser::MARKER_SUFFIX . '/',
-			fn ( array $matches ): string => $this->escape( $this->doUnstrip( $matches[0] ) ?? '' ),
+			fn ( array $matches ): string => $this->escape( $this->doUnstrip( $matches[0] ) ),
 			$text
 		);
 	}
@@ -84,13 +84,13 @@ class StripMarkerDecoder {
 		// Escape the text case to avoid any HTML elements
 		// cause an issue during parsing
 		return str_replace(
-			[ '<', '>', ' ', '[', '{', '|', '=', "'", ':', "\n" ],
-			[ '&lt;', '&gt;', ' ', '&#x005B;', '&#x007B;', '&#124;', '&#x003D;', '&#x0027;', '&#58;', "<br />" ],
+			[ '<', '>', '[', '{', '|', '=', "'", ':', "\n" ],
+			[ '&lt;', '&gt;', '&#x005B;', '&#x007B;', '&#124;', '&#x003D;', '&#x0027;', '&#58;', "<br />" ],
 			$text
 		);
 	}
 
-	public function doUnstrip( ?string $text ): ?string {
+	public function doUnstrip( string $text ): string {
 		$value = $this->stripState->unstripNoWiki( $text );
 		if ( !$this->hasStripMarker( $value ) ) {
 			return $this->addNoWikiToUnstripValue( $value );
