@@ -7,6 +7,7 @@ use Iterator;
 use Psr\Log\LoggerAwareTrait;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use Wikimedia\ObjectCache\BagOStuff;
 
@@ -275,7 +276,11 @@ class HierarchyLookup {
 
 			foreach ( $hierarchyCache[$key] as $k ) {
 				if ( $objectType === self::TYPE_PROPERTY ) {
-					$hierarchyList[$key][] = new Property( $k );
+					try {
+						$hierarchyList[$key][] = new Property( $k );
+					} catch ( PredefinedPropertyLabelMismatchException ) {
+						// Cached before the extension that registered the property was removed
+					}
 				} else {
 					$hierarchyList[$key][] = new WikiPage( $k, NS_CATEGORY );
 				}
@@ -303,9 +308,14 @@ class HierarchyLookup {
 		}
 
 		foreach ( $propertyList as $property ) {
-			$property = Property::newFromUserLabel(
-				$property->getDBKey()
-			);
+			try {
+				$property = Property::newFromUserLabel(
+					$property->getDBKey()
+				);
+			} catch ( PredefinedPropertyLabelMismatchException ) {
+				// No extension registers the property any more
+				continue;
+			}
 
 			$hierarchyMembers[] = $property;
 			$this->findSubproperties( $hierarchyMembers, $property, $depth );
