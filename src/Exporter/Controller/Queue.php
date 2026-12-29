@@ -35,20 +35,6 @@ class Queue {
 	/**
 	 * @since 3.2
 	 */
-	public function getMembers(): array {
-		return $this->queue;
-	}
-
-	/**
-	 * @since 3.2
-	 */
-	public function remove( string $key ): void {
-		unset( $this->queue[$key] );
-	}
-
-	/**
-	 * @since 3.2
-	 */
 	public function count(): int {
 		return count( $this->queue );
 	}

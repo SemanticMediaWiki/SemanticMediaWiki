@@ -24,18 +24,6 @@ class QueueTest extends TestCase {
 		);
 	}
 
-	public function testGetMembers() {
-		$dataItem = WikiPage::newFromText( 'Foo' );
-		$instance = new Queue();
-
-		$instance->add( $dataItem, 1 );
-
-		$this->assertEquals(
-			[ sha1( json_encode( [ 'Foo', 0, '', '' ] ), true ) => $dataItem ],
-			$instance->getMembers()
-		);
-	}
-
 	public function testReset() {
 		$dataItem = WikiPage::newFromText( 'Foo' );
 		$instance = new Queue();

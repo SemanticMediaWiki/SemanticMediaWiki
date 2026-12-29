@@ -522,8 +522,6 @@ class ExportController {
 			->from( 'page' )
 			->caller( __METHOD__ )
 			->fetchField();
-		$a_count = 0; // DEBUG
-		$d_count = 0; // DEBUG
 		$delaycount = $delayeach;
 
 		for ( $id = 1; $id <= $end; $id += 1 ) {
@@ -538,33 +536,14 @@ class ExportController {
 			if ( !self::fitsNsRestriction( $ns_restriction, $title->getNamespace() ) ) {
 				continue;
 			}
-			$a_count += 1; // DEBUG
 
 			$diPage = WikiPage::newFromTitle( $title );
-			$this->queue->add( $diPage, 1 );
+			$this->serializePage( $diPage, 1 );
 
-			while ( $this->queue->count() > 0 ) {
-				$diPage = $this->queue->reset();
-				$this->serializePage( $diPage, $diPage->recdepth );
-				// resolve dependencies that will otherwise not be printed
-				$members = $this->queue->getMembers();
-
-				foreach ( $members as $key => $diaux ) {
-					if ( !$this->isSemanticEnabled( $diaux->getNamespace() ) ||
-						 !self::fitsNsRestriction( $ns_restriction, $diaux->getNamespace() ) ) {
-						// Note: we do not need to check the cache to guess if an element was
-						// already printed. If so, it would not be included in the queue in the
-						// first place.
-						$d_count += 1; // DEBUG
-					} else { // don't carry values that you do not want to export (yet)
-						$this->queue->remove( $key );
-					}
-				}
-				// sleep each $delaycount for $delay µs to be nice to the server
-				if ( ( $delaycount-- < 0 ) && ( $delayeach != 0 ) ) {
-					usleep( $delay );
-					$delaycount = $delayeach;
-				}
+			// sleep each $delaycount for $delay µs to be nice to the server
+			if ( ( $delaycount-- < 0 ) && ( $delayeach != 0 ) ) {
+				usleep( $delay );
+				$delaycount = $delayeach;
 			}
 
 			$this->flush();
