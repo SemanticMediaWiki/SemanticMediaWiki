@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Integration;
 
+use RuntimeException;
 use SimpleXMLElement;
+use SMW\DataItems\WikiPage;
 use SMW\Exporter\ExporterFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 
@@ -141,6 +143,35 @@ class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
 		yield 'one page, Turtle' => [ 'One page in Turtle', '[[Lisbon]]', 'turtle', '/oneOf\s*\(\s*wiki:Lisbon/' ];
 		yield 'alternatives of a property, RDF/XML' => [ 'Two targets', '[[Has target::Porto||Lisbon]]', 'rdfxml', '/oneOf[^>]*>\s*<[^>]*Lisbon/' ];
 		yield 'alternatives of a property, Turtle' => [ 'Two targets in Turtle', '[[Has target::Porto||Lisbon]]', 'turtle', '/oneOf\s*\(\s*wiki:Lisbon/' ];
+	}
+
+	public function testFailedExportSaysThatItIsIncomplete(): void {
+		$this->createPages( [
+			'Hub' => implode( ' ', array_map( static fn ( int $i ) => "[[Has target::Spoke $i]]", range( 1, 20 ) ) ),
+		] );
+
+		$this->setTemporaryHook(
+			'SMW::Exporter::Controller::AddExpData',
+			static function ( WikiPage $page ): void {
+				if ( $page->getDBkey() === 'Spoke_20' ) {
+					throw new RuntimeException( 'Spoke 20 cannot be exported' );
+				}
+			}
+		);
+
+		ob_start();
+
+		try {
+			$this->printPages( 'Hub', recursion: 1, backlinks: false, syntax: 'turtle' );
+			$this->fail( 'The error has to reach the caller' );
+		} catch ( RuntimeException ) {
+			$this->assertStringEndsWith(
+				"\nThe export failed at the page \"Spoke 20\". This file is incomplete.\n",
+				ob_get_contents()
+			);
+		} finally {
+			ob_end_clean();
+		}
 	}
 
 	public function testExportWithoutRecursionContainsOnlyTheRequestedPage(): void {

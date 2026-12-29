@@ -23,6 +23,7 @@ use SMW\RequestOptions;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\StoreFactory;
 use SMW\Utils\PeriodicStatsFlusher;
+use Throwable;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IReadableDatabase;
 
@@ -63,6 +64,8 @@ class ExportController {
 	 * @var resource|null|false|int
 	 */
 	protected $outputfile = null;
+
+	private bool $contentSent = false;
 
 	private ?DeepRedirectTargetResolver $deepRedirectTargetResolver = null;
 
@@ -106,6 +109,7 @@ class ExportController {
 	protected function prepareSerialization( $outfilename = '' ): bool {
 		$this->serializer->clear();
 		$this->queue->clear();
+		$this->contentSent = false;
 
 		if ( $outfilename !== '' ) {
 			$this->outputfile = fopen( $outfilename, 'w' );
@@ -392,6 +396,7 @@ class ExportController {
 			flush();
 			// @phan-suppress-next-line PhanPluginUseReturnValueInternalKnown
 			ob_get_clean();
+			$this->contentSent = true;
 		}
 	}
 
@@ -454,7 +459,14 @@ class ExportController {
 			}
 
 			$diPage = $this->queue->reset();
-			$this->serializePage( $diPage, $diPage->recdepth );
+
+			try {
+				$this->serializePage( $diPage, $diPage->recdepth );
+			} catch ( Throwable $e ) {
+				$this->reportIncompleteExport( $diPage );
+				throw $e;
+			}
+
 			$this->flush();
 			$linkCache->clear(); // avoid potential memory leak
 		}
@@ -463,8 +475,17 @@ class ExportController {
 	}
 
 	/**
-	 * Exports semantic data for all pages within the wiki and for all elements
-	 * that are referred to a file resource
+	 * Once a part of the export is sent, the HTTP status can no longer tell that it failed
+	 */
+	private function reportIncompleteExport( WikiPage $page ): void {
+		if ( $this->contentSent ) {
+			$title = str_replace( '_', ' ', $page->getDBkey() );
+			print "\nThe export failed at the page \"$title\". This file is incomplete.\n";
+		}
+	}
+
+	/**
+	 * Exports semantic data for all pages within the wiki to a file resource
 	 *
 	 * @since  2.0
 	 *
@@ -483,8 +504,7 @@ class ExportController {
 	}
 
 	/**
-	 * Exports semantic data for all pages within the wiki and for all elements
-	 * that are referred to the stdout
+	 * Exports semantic data for all pages within the wiki to the stdout
 	 *
 	 * @since  2.0
 	 *
