@@ -151,6 +151,7 @@ class AskParserFunction {
 	public function parse( array $functionParams ) {
 		// Do we still need this?
 		// Reference found in SRF_Exhibit.php, SRF_Ploticus.php, SRF_Timeline.php, SRF_JitGraph.php
+		// @phan-suppress-next-line PhanUndeclaredVariableAssignOp
 		$GLOBALS['smwgIQRunningNumber']++;
 		$result = '';
 

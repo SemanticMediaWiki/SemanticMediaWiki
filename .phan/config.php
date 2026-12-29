@@ -11,14 +11,6 @@ $config['suppress_issue_types'] = array_merge(
 		// checks to be incrementally fixed and enabled without massive changes.
 		'PhanTypeMismatchArgument',
 		'PhanTypePossiblyInvalidDimOffset',
-		'PhanUndeclaredClassInstanceof',
-		'PhanUndeclaredClassMethod',
-		'PhanUndeclaredExtendedClass',
-		'PhanUndeclaredMethod',
-		'PhanUndeclaredStaticMethod',
-		'PhanUndeclaredTypeThrowsType',
-		'PhanUndeclaredVariable',
-		'PhanUndeclaredVariableAssignOp',
 
 		// Both local and global vendor directories have to be analysed
 		'PhanRedefinedClassReference',
@@ -27,6 +19,8 @@ $config['suppress_issue_types'] = array_merge(
 		'PhanRedefinedUsedTrait',
 	]
 );
+
+$config['plugins'][] = __DIR__ . '/plugins/UndeclaredMethodPlugin.php';
 
 if ( is_dir( 'vendor' ) ) {
 	$config['directory_list'][] = 'vendor';

@@ -143,7 +143,6 @@ class ConnectionProvider implements IConnectionProvider {
 
 		// Fail hard because someone selected the ElasticStore but forgot to install
 		// the elastic interface!
-		// @phan-suppress-next-line PhanUndeclaredClassReference
 		if ( !class_exists( ClientBuilder::class ) ) {
 			throw new ClientBuilderNotFoundException();
 		}

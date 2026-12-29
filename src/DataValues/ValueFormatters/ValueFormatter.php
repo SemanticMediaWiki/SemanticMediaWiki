@@ -2,6 +2,8 @@
 
 namespace SMW\DataValues\ValueFormatters;
 
+use RuntimeException;
+
 /**
  * @license GPL-2.0-or-later
  * @since 2.4

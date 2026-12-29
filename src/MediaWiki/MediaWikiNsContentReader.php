@@ -2,6 +2,7 @@
 
 namespace SMW\MediaWiki;
 
+use MediaWiki\Content\TextContent;
 use MediaWiki\Revision\SlotRecord;
 use MediaWiki\Title\Title;
 use Wikimedia\Rdbms\IDBAccessObject;
@@ -57,7 +58,10 @@ class MediaWikiNsContentReader {
 			return '';
 		}
 
-		return $revision->getContent( SlotRecord::MAIN )->getText();
+		$content = $revision->getContent( SlotRecord::MAIN );
+		'@phan-var TextContent $content';
+
+		return $content->getText();
 	}
 
 }

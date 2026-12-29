@@ -26,6 +26,7 @@ use SMW\SQLStore\TableBuilder\Table;
 use SMW\SQLStore\TableBuilder\TableBuilder;
 use SMW\Store;
 use Wikimedia\Rdbms\IDatabase;
+use Wikimedia\Rdbms\IMaintainableDatabase;
 
 /*
  * Virtual "interwiki prefix" for old-style special SMW objects (no longer used)
@@ -506,6 +507,7 @@ class SQLStore extends Store {
 	}
 
 	private function isEmptyAndMissingColumn( IDatabase $connection, Table $table ): bool {
+		'@phan-var IMaintainableDatabase $connection';
 		$tableName = $table->getName();
 
 		$hasValues = $connection->newSelectQueryBuilder()

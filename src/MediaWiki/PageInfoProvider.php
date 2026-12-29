@@ -110,7 +110,10 @@ class PageInfoProvider implements PageInfo {
 			return null;
 		}
 
-		return $this->wikiPage->getFile()->getMediaType();
+		$wikiPage = $this->wikiPage;
+		'@phan-var WikiFilePage $wikiPage';
+
+		return $wikiPage->getFile()->getMediaType();
 	}
 
 	/**
@@ -121,7 +124,10 @@ class PageInfoProvider implements PageInfo {
 			return null;
 		}
 
-		return $this->wikiPage->getFile()->getMimeType();
+		$wikiPage = $this->wikiPage;
+		'@phan-var WikiFilePage $wikiPage';
+
+		return $wikiPage->getFile()->getMimeType();
 	}
 
 	/**

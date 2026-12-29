@@ -42,6 +42,7 @@ class SchemaContentHandler extends JsonContentHandler {
 	}
 
 	private function setContentServices( Content $content ): void {
+		'@phan-var SchemaContent $content';
 		// Only wire services when the content has not been pre-configured (e.g. by tests).
 		if ( $content->getSchemaFactory() !== null && $content->getContentFormatter() !== null ) {
 			return;
@@ -105,8 +106,11 @@ class SchemaContentHandler extends JsonContentHandler {
 	 * {@inheritDoc}
 	 */
 	public function preSaveTransform( Content $content, PreSaveTransformParams $pstParams ): Content {
+		'@phan-var SchemaContent $content';
 		return $content->preSaveTransform(
+			// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 			$pstParams->getPage(),
+			// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 			$pstParams->getUser(),
 			$pstParams->getParserOptions()
 		);
@@ -119,6 +123,7 @@ class SchemaContentHandler extends JsonContentHandler {
 	 * {@inheritDoc}
 	 */
 	public function validateSave( Content $content, ValidationParams $validationParams ) {
+		'@phan-var SchemaContent $content';
 		$this->setContentServices( $content );
 		$content->initServices();
 
@@ -209,6 +214,7 @@ class SchemaContentHandler extends JsonContentHandler {
 		ContentParseParams $cpoParams,
 		ParserOutput &$output
 	): void {
+		'@phan-var SchemaContent $content';
 		$title = Title::castFromPageReference( $cpoParams->getPage() );
 
 		if ( !$cpoParams->getGenerateHtml() || !$content->isValid() ) {

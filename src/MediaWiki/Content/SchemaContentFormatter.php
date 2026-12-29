@@ -222,7 +222,6 @@ class SchemaContentFormatter {
 	private function schema_body( $text ) {
 		$codeHighlighter = null;
 
-		// @phan-suppress-next-line PhanUndeclaredClassReference
 		if ( class_exists( CodeHighlighter::class ) ) {
 			$codeHighlighter = new CodeHighlighter();
 

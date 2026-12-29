@@ -136,6 +136,7 @@ class ClassDescription extends Description {
 
 	public function getQueryString( $asValue = false ): string {
 		$first = true;
+		$result = '';
 		$namespaceText = Localizer::getInstance()->getNsText( NS_CATEGORY );
 
 		foreach ( $this->m_diWikiPages as $wikiPage ) {

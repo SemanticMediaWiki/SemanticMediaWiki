@@ -18,6 +18,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Utils\CliMsgFormatter;
 use SMW\Utils\PeriodicStatsFlusher;
+use Wikimedia\Rdbms\IResultWrapper;
 
 /**
  * Load the required class
@@ -284,6 +285,7 @@ class RebuildElasticMissingDocuments extends Maintenance {
 		$cliMsgFormatter = new CliMsgFormatter();
 		$connection = $this->store->getConnection( 'mw.db' );
 
+		'@phan-var IResultWrapper $rows';
 		$count = $rows->numRows();
 		$i = 0;
 		$errorCount = [];

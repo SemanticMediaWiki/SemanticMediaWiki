@@ -12,6 +12,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Utils\CliMsgFormatter;
 use SMW\Utils\PeriodicStatsFlusher;
+use Wikimedia\Rdbms\IResultWrapper;
 
 /**
  * Load the required class
@@ -253,6 +254,7 @@ class PopulateHashField extends Maintenance {
 		$i = 0;
 
 		if ( $rows !== null ) {
+			'@phan-var IResultWrapper $rows';
 			$count = $rows->numRows();
 		}
 

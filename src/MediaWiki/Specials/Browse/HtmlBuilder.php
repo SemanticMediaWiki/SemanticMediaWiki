@@ -452,6 +452,8 @@ class HtmlBuilder {
 			'next' => $this->offset + $this->incomingPropertiesCount - 1,
 		];
 
+		$links = [];
+
 		foreach ( [ 'prev', 'next' ] as $dir ) {
 			$offset = $directions[$dir];
 			$parameters = [
@@ -461,7 +463,7 @@ class HtmlBuilder {
 			];
 			$linkMsg = 'smw_result_' . $dir;
 			$condition = ( $dir === 'prev' ) ? $this->offset > 0 : $more;
-			${$dir . 'Html'} = $condition
+			$links[$dir] = $condition
 				? FieldBuilder::createLink( $linkMsg, $parameters, $this->language )
 				: wfMessage( $linkMsg )->escaped();
 		}
@@ -473,9 +475,9 @@ class HtmlBuilder {
 		);
 
 		return [
-			'html-pagination-prev' => $prevHtml,
+			'html-pagination-prev' => $links['prev'],
 			'footer-content' => $status,
-			'html-pagination-next' => $nextHtml
+			'html-pagination-next' => $links['next']
 		];
 	}
 

@@ -12,6 +12,7 @@ use Wikimedia\Rdbms\DBQueryError;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\ILoadBalancer;
+use Wikimedia\Rdbms\IMaintainableDatabase;
 use Wikimedia\Rdbms\LikeValue;
 
 /**
@@ -63,6 +64,7 @@ class DatabaseMetaRepo implements SmwJsonRepo {
 	 */
 	public function loadSmwJson( string $configDirectory ): ?array {
 		$db = $this->loadBalancer->getConnection( DB_REPLICA );
+		'@phan-var IMaintainableDatabase $db';
 
 		try {
 			$rows = $db->newSelectQueryBuilder()
@@ -114,6 +116,7 @@ class DatabaseMetaRepo implements SmwJsonRepo {
 		$entries = $smwJson[ $id ] ?? [];
 
 		$db = $this->loadBalancer->getConnection( DB_PRIMARY );
+		'@phan-var IMaintainableDatabase $db';
 
 		// `Installer::install` calls `SetupFile::setMaintenanceMode(true)`
 		// before it has created the SMW tables (the first checkpoint write
@@ -230,6 +233,7 @@ class DatabaseMetaRepo implements SmwJsonRepo {
 		$this->assertReserved( $key );
 
 		$db = $this->loadBalancer->getConnection( DB_PRIMARY );
+		'@phan-var IMaintainableDatabase $db';
 
 		try {
 			$value = $db->newSelectQueryBuilder()
@@ -268,6 +272,7 @@ class DatabaseMetaRepo implements SmwJsonRepo {
 		$this->assertReserved( $key );
 
 		$db = $this->loadBalancer->getConnection( DB_PRIMARY );
+		'@phan-var IMaintainableDatabase $db';
 
 		if ( !$db->tableExists( SQLStore::META_TABLE, __METHOD__ ) ) {
 			return;

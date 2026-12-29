@@ -391,11 +391,11 @@ class Installer implements MessageReporter {
 			);
 		}
 
-		/** @var Job $propertyStatisticsRebuildJob */
 		$propertyStatisticsRebuildJob = $this->jobFactory->newJob(
 			'smw.propertyStatisticsRebuild',
 			[ 'namespace' => $title->getNamespace(), 'title' => $title->getDBkey(), 'waitOnCommandLine' => true ]
 		);
+		'@phan-var Job $propertyStatisticsRebuildJob';
 
 		$propertyStatisticsRebuildJob->insert();
 
@@ -407,11 +407,11 @@ class Installer implements MessageReporter {
 			$this->cliMsgFormatter->firstCol( "... Entity disposer job ...", 3 )
 		);
 
-		/** @var Job $entityIdDisposerJob */
 		$entityIdDisposerJob = $this->jobFactory->newJob(
 			'smw.entityIdDisposer',
 			[ 'namespace' => $title->getNamespace(), 'title' => $title->getDBkey(), 'waitOnCommandLine' => true ]
 		);
+		'@phan-var Job $entityIdDisposerJob';
 
 		$entityIdDisposerJob->insert();
 
