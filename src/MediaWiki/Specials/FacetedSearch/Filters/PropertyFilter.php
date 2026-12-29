@@ -56,7 +56,6 @@ class PropertyFilter {
 				$filters[Property::newFromUserLabel( $key )->getLabel()] = $count;
 			} catch ( PredefinedPropertyLabelMismatchException ) {
 				// Nothing registers this property any more, so that no query can filter by it
-				unset( $propertyFilters[$key] );
 			}
 		}
 
@@ -79,7 +78,7 @@ class PropertyFilter {
 		$option = $this->templateParser->processTemplate(
 			'items.option',
 			[
-				'input' => $this->createInputField( $propertyFilters ),
+				'input' => $this->createInputField( $filters ),
 				'condition' => ''
 			]
 		);

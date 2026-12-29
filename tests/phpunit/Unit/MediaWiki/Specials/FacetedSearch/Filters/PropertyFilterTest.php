@@ -135,7 +135,14 @@ class PropertyFilterTest extends TestCase {
 		);
 	}
 
-	private function createFilterList( array $propertyFilters, int $minItem ): string {
+	public function testSelectedPropertyWithoutResultsCountsForTheSearchField(): void {
+		$this->assertStringContainsString(
+			'filter-items-input',
+			$this->createFilterList( [ 'First_property' => 1 ], 1, [ 'Selected property' => [ '' ] ] )
+		);
+	}
+
+	private function createFilterList( array $propertyFilters, int $minItem, array $selectedProperties = [] ): string {
 		$instance = new PropertyFilter(
 			new TemplateParser( __DIR__ . '/../../../../../../../templates/FacetedSearch' ),
 			$this->treeBuilder,
@@ -144,7 +151,7 @@ class PropertyFilterTest extends TestCase {
 
 		$instance->setMessageLocalizer( $this->messageLocalizer );
 
-		return $instance->create( new UrlArgs(), $propertyFilters );
+		return $instance->create( new UrlArgs( [ 'pv' => $selectedProperties ] ), $propertyFilters );
 	}
 
 }
