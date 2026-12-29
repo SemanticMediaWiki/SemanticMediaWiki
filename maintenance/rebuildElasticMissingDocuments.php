@@ -2,7 +2,6 @@
 
 namespace SMW\Maintenance;
 
-use Iterator;
 use MediaWiki\Maintenance\Maintenance;
 use Onoi\MessageReporter\MessageReporter;
 use SMW\DataItems\Property;
@@ -281,11 +280,10 @@ class RebuildElasticMissingDocuments extends Maintenance {
 			->fetchResultSet();
 	}
 
-	private function checkAndRebuild( Iterator $rows ) {
+	private function checkAndRebuild( IResultWrapper $rows ) {
 		$cliMsgFormatter = new CliMsgFormatter();
 		$connection = $this->store->getConnection( 'mw.db' );
 
-		'@phan-var IResultWrapper $rows';
 		$count = $rows->numRows();
 		$i = 0;
 		$errorCount = [];

@@ -299,7 +299,6 @@ class ProfileForm {
 	}
 
 	private function findErrors( $searchEngine ): string {
-		'@phan-var ExtendedSearchEngine $searchEngine';
 		$errors = $searchEngine->getErrors();
 		if ( $errors === [] ) {
 			return '';

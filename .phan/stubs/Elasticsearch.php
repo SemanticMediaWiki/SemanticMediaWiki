@@ -28,7 +28,4 @@ class Client {
 class ClientBuilder {
 	public static function fromConfig( array $config, bool $quiet = false ): Client {
 	}
-
-	public static function singleHandler() {
-	}
 }

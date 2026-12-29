@@ -17,7 +17,6 @@ class PSCreatePageJob extends Job {
 }
 
 class PageSchemas {
-	/** @return mixed */
 	public static function getValueFromObject( $object, $key ) {
 	}
 }

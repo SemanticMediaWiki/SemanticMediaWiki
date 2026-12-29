@@ -95,7 +95,7 @@ class DataRefreshJobTaskHandler extends TaskHandler implements ActionableTask {
 					'rfsure',
 					'stop'
 				);
-		} elseif ( $this->getRefreshJob() === null ) {
+		} else {
 			$this->htmlFormRenderer
 				->setMethod( 'post' )
 				->addHiddenField( 'action', 'refreshstore' )
