@@ -140,7 +140,6 @@ class OutdatedPropertyRdfExportDBIntegrationTest extends SMWIntegrationTestCase 
 		}
 
 		PropertyRegistry::clear();
-		$this->getServiceContainer()->resetServiceForTesting( 'SMW.PropertyLabelFinder' );
 		$this->getStore()->clear();
 	}
 
