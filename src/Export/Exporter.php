@@ -432,13 +432,12 @@ class Exporter {
 
 	/**
 	 * Whether this is the page of a predefined property that no extension registers any more. The store returns
-	 * such a page under the internal key of the property, which is not a page title an export could refer to.
+	 * such a page under the internal key of the property, which starts with an underscore, unlike any page title.
 	 *
 	 * @since 7.5.3
 	 */
 	public static function isOutdatedProperty( DataItem $dataItem ): bool {
 		return $dataItem instanceof WikiPage &&
-			$dataItem->getNamespace() === SMW_NS_PROPERTY &&
 			str_starts_with( $dataItem->getDBkey(), '_' ) &&
 			!PropertyRegistry::getInstance()->isRegistered( $dataItem->getDBkey() );
 	}
