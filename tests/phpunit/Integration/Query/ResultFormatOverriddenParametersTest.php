@@ -57,6 +57,18 @@ class ResultFormatOverriddenParametersTest extends MediaWikiIntegrationTestCase 
 		$this->assertSame( [], $this->getWarnings( $printer ) );
 	}
 
+	public function testDoesNotWarnAboutFormatThatAdjustsQueryParameter() {
+		$printer = new class( 'chart' ) extends TableResultPrinter {
+			public function getParamDefinitions( array $definitions ): array {
+				$definitions['searchlabel']->setDefault( 'More' );
+
+				return parent::getParamDefinitions( $definitions );
+			}
+		};
+
+		$this->assertSame( [], $this->getWarnings( $printer ) );
+	}
+
 	/**
 	 * @return string[] Warnings as they read in the log
 	 */
