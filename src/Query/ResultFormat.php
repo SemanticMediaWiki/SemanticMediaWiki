@@ -7,7 +7,6 @@ use MediaWiki\MediaWikiServices;
 use ParamProcessor\Definition\StringParam;
 use ParamProcessor\IParam;
 use ParamProcessor\IParamDefinition;
-use SMW\Query\Processor\DefaultParamDefinition;
 
 /**
  * Definition for the format parameter.
@@ -164,32 +163,37 @@ class ResultFormat extends StringParam {
 		// Make sure the format value is valid.
 		$value = self::getValidFormatName( $value );
 
-		// Add the formats parameters to the parameter list. Keep the inherited
-		// definitions so replacements of query-level parameters are visible.
 		// A format can add parameters without a key, so key them all by name.
-		$baseDefinitions = $definitions;
 		$formatDefinitions = self::getCleanDefinitions(
 			QueryProcessor::getResultPrinter( $value )->getParamDefinitions( $definitions )
 		);
 
-		$overridden = DefaultParamDefinition::findOverriddenQueryParameters(
-			$baseDefinitions,
-			$formatDefinitions
-		);
-
-		if ( $overridden !== [] ) {
-			LoggerFactory::getInstance( 'smw' )->warning(
-				'Result format "{format}" replaced inherited query parameter definitions: {parameters}',
-				[
-					'format' => $value,
-					'parameters' => implode( ', ', $overridden ),
-				]
-			);
-		}
+		$this->warnAboutReplacedParameters( $value, $definitions, $formatDefinitions );
 
 		$definitions = $formatDefinitions;
 
 		return $value;
+	}
+
+	private function warnAboutReplacedParameters( string $format, array $inherited, array $formatDefinitions ): void {
+		$replaced = [];
+
+		foreach ( $formatDefinitions as $name => $definition ) {
+			// Formats replace limit to change its default.
+			if ( $name !== 'limit' && isset( $inherited[$name] ) && $inherited[$name] !== $definition ) {
+				$replaced[] = $name;
+			}
+		}
+
+		if ( $replaced !== [] ) {
+			LoggerFactory::getInstance( 'smw' )->warning(
+				'Result format "{format}" replaced inherited query parameter definitions: {parameters}',
+				[
+					'format' => $format,
+					'parameters' => implode( ', ', $replaced ),
+				]
+			);
+		}
 	}
 
 }
