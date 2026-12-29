@@ -67,26 +67,37 @@ class StripMarkerDecoder {
 	}
 
 	/**
+	 * Replaces each strip marker by the escaped content of its tag and leaves
+	 * the text around the markers as it is.
+	 *
 	 * @since 3.0
 	 */
-	public function unstrip( string $text ): string|array {
+	public function unstrip( string $text ): string {
+		return preg_replace_callback(
+			'/' . Parser::MARKER_PREFIX . "[^\x7f<>&'\"]+" . Parser::MARKER_SUFFIX . '/',
+			fn ( array $matches ): string => $this->escape( $this->doUnstrip( $matches[0] ) ?? '' ),
+			$text
+		);
+	}
+
+	private function escape( string $text ): string {
 		// Escape the text case to avoid any HTML elements
 		// cause an issue during parsing
 		return str_replace(
 			[ '<', '>', ' ', '[', '{', '=', "'", ':', "\n" ],
 			[ '&lt;', '&gt;', ' ', '&#x005B;', '&#x007B;', '&#x003D;', '&#x0027;', '&#58;', "<br />" ],
-			$this->doUnstrip( $text ) ?? ''
+			$text
 		);
 	}
 
 	public function doUnstrip( ?string $text ): ?string {
 		$value = $this->stripState->unstripNoWiki( $text );
-		if ( $value !== '' && !$this->hasStripMarker( $value ) ) {
+		if ( !$this->hasStripMarker( $value ) ) {
 			return $this->addNoWikiToUnstripValue( $value );
 		}
 
 		$value = $this->stripState->unstripGeneral( $text );
-		if ( $value !== '' && !$this->hasStripMarker( $value ) ) {
+		if ( !$this->hasStripMarker( $value ) ) {
 			return $value;
 		}
 
