@@ -9,7 +9,6 @@ use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;
 use Wikimedia\Rdbms\DBError;
-use Wikimedia\Rdbms\IResultWrapper;
 use Wikimedia\Rdbms\RawSQLValue;
 
 /**
@@ -328,7 +327,6 @@ class HashField {
 		$count = 0;
 
 		if ( $rows !== null ) {
-			'@phan-var IResultWrapper $rows';
 			$count = $rows->numRows();
 		}
 

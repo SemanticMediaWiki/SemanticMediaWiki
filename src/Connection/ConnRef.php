@@ -3,6 +3,7 @@
 namespace SMW\Connection;
 
 use RuntimeException;
+use Wikimedia\Rdbms\IMaintainableDatabase;
 
 /**
  * @license GPL-2.0-or-later
@@ -36,7 +37,7 @@ class ConnRef {
 	 *
 	 * @param string $key
 	 *
-	 * @return ConnectionProvider
+	 * @return IMaintainableDatabase
 	 * @throws RuntimeException
 	 */
 	public function getConnection( $key ) {

@@ -198,7 +198,7 @@ class PopulateHashField extends Maintenance {
 	/**
 	 * @since 3.1
 	 *
-	 * @return Iterator
+	 * @return IResultWrapper
 	 */
 	public function fetchRows() {
 		$connection = $this->store->getConnection( 'mw.db' );
@@ -237,7 +237,7 @@ class PopulateHashField extends Maintenance {
 	/**
 	 * @since 3.1
 	 *
-	 * @param Iterator|null $rows
+	 * @param IResultWrapper|null $rows
 	 */
 	public function populate( ?Iterator $rows = null ) {
 		$this->cliMsgFormatter = new CliMsgFormatter();
@@ -254,7 +254,6 @@ class PopulateHashField extends Maintenance {
 		$i = 0;
 
 		if ( $rows !== null ) {
-			'@phan-var IResultWrapper $rows';
 			$count = $rows->numRows();
 		}
 

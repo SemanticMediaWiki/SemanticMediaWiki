@@ -722,7 +722,7 @@ class Database {
 	 */
 	public function onTransactionCommitOrIdle( callable $callback ): void {
 		$connection = $this->connRef->getConnection( 'write' );
-		$connection->onTransactionCommitOrIdle( $callback );
+		$connection->onTransactionCommitOrIdle( $callback, __METHOD__ );
 	}
 
 	/**
