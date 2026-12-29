@@ -52,6 +52,25 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider provideContentTypes
+	 */
+	public function testExportIsSentWithTheContentTypeOfItsSyntax( array $options, string $contentType ): void {
+		$specialPage = $this->executeSpecialPage( [ 'page' => 'Page to export' ] + $options, $this->newAnonymousUser() );
+		ob_clean();
+
+		$this->assertSame(
+			$contentType,
+			$specialPage->getRequest()->response()->getHeader( 'Content-Type' )
+		);
+	}
+
+	public static function provideContentTypes(): iterable {
+		yield 'default' => [ [], 'application/xml; charset=UTF-8' ];
+		yield 'RDF/XML on request' => [ [ 'xmlmime' => 'rdf' ], 'application/rdf+xml; charset=UTF-8' ];
+		yield 'Turtle' => [ [ 'syntax' => 'turtle' ], 'application/x-turtle; charset=UTF-8' ];
+	}
+
 	public function testFormOffersRecursiveExportIfTheWikiAllowsIt(): void {
 		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
 

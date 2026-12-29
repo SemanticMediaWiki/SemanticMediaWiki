@@ -150,6 +150,17 @@ class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testSubobjectThatLinksToItsPageIsExportedOnce(): void {
+		$this->createPages( [
+			'Tree' => '{{#subobject: root |Has target=Tree }}',
+		] );
+
+		$this->assertSame(
+			[ 'Tree', 'Tree-23root' ],
+			$this->getExportedSubjects( 'Tree', recursion: 0, backlinks: true )
+		);
+	}
+
 	/**
 	 * @dataProvider provideConceptQueriesThatNamePages
 	 */
