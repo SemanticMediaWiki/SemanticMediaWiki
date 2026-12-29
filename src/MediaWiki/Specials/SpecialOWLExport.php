@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Specials;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 use SMW\Exporter\ExporterFactory;
+use SMW\Utils\PeriodicStatsFlusher;
 
 /**
  * This special page (Special:ExportRDF) for MediaWiki implements an OWL-export of semantic data,
@@ -101,7 +102,7 @@ class SpecialOWLExport extends SpecialPage {
 	 * @return void
 	 */
 	protected function showForm(): void {
-		global $smwgAllowRecursiveExport, $smwgExportBacklinks, $smwgExportAll;
+		global $smwgExportBacklinks, $smwgExportAll;
 
 		$out = $this->getOutput();
 
@@ -112,7 +113,7 @@ class SpecialOWLExport extends SpecialPage {
 					'<input type="hidden" name="postform" value="1"/>' . "\n" .
 					'<textarea name="pages" cols="40" rows="10"></textarea><br />' . "\n";
 
-		if ( $user->isAllowed( 'delete' ) || $smwgAllowRecursiveExport ) {
+		if ( $this->isRecursiveExportAllowed() ) {
 			$html .= '<input type="checkbox" name="recursive" value="1" id="rec">&#160;<label for="rec">' . $this->msg( 'smw_exportrdf_recursive' )->escaped() . '</label></input><br />' . "\n";
 		}
 
@@ -148,7 +149,8 @@ class SpecialOWLExport extends SpecialPage {
 		}
 
 		$out->disable();
-		ob_start();
+		// Send the export while it is created: a buffer for all of it could exceed the memory limit
+		wfResetOutputBuffers();
 
 		if ( $syntax == 'turtle' ) {
 			$mimetype = 'application/x-turtle'; // may change to 'text/turtle' at some time, watch Turtle development
@@ -163,9 +165,12 @@ class SpecialOWLExport extends SpecialPage {
 			$serializer = $exporterFactory->newRDFXMLSerializer();
 		}
 
-		header( "Content-type: $mimetype; charset=UTF-8" );
+		$request->response()->header( "Content-type: $mimetype; charset=UTF-8" );
 
 		$this->export_controller = $exporterFactory->newExportController( $serializer );
+
+		// A recursive export can contain thousands of pages
+		$this->export_controller->setStatsFlusher( PeriodicStatsFlusher::newFromGlobalState() );
 	}
 
 	/**
@@ -176,7 +181,7 @@ class SpecialOWLExport extends SpecialPage {
 	 * @return void
 	 */
 	protected function exportPages( array $pages ): void {
-		global $smwgExportBacklinks, $smwgAllowRecursiveExport;
+		global $smwgExportBacklinks;
 
 		$request = $this->getRequest();
 
@@ -192,8 +197,8 @@ class SpecialOWLExport extends SpecialPage {
 			$rec = $request->getVal( 'recursive' );
 		}
 
-		if ( ( $rec == '1' ) && ( $smwgAllowRecursiveExport || $user->isAllowed( 'delete' ) ) ) {
-			$recursive = 1; // users may be allowed to switch it on
+		if ( ( $rec == '1' ) && $this->isRecursiveExportAllowed() ) {
+			$recursive = 1;
 		}
 
 		$backlinks = $smwgExportBacklinks; // default
@@ -233,6 +238,12 @@ class SpecialOWLExport extends SpecialPage {
 		$this->startRDFExport();
 		$this->export_controller->enableBacklinks( $backlinks );
 		$this->export_controller->printPages( $pages, $recursive, $date );
+	}
+
+	private function isRecursiveExportAllowed(): bool {
+		global $smwgAllowRecursiveExport;
+
+		return $smwgAllowRecursiveExport && $this->getUser()->isAllowed( 'smw-admin' );
 	}
 
 	/**

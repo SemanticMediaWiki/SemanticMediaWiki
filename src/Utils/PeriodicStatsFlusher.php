@@ -32,9 +32,9 @@ class PeriodicStatsFlusher {
 	}
 
 	/**
-	 * Convenience constructor for the maintenance scripts and other CLI
-	 * entry points, resolving the shared StatsFactory from the global
-	 * service container.
+	 * Convenience constructor for the maintenance scripts and other entry
+	 * points, resolving the shared StatsFactory from the global service
+	 * container.
 	 *
 	 * @since 7.2.0
 	 */

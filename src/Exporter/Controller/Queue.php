@@ -13,15 +13,6 @@ use SMW\DataItems\WikiPage;
 class Queue {
 
 	/**
-	 * Maximum to not let cache arrays get larger than this
-	 */
-	const MAX_CACHE_SIZE = 5000;
-
-	// kill this many cached entries if limit is reached, avoids too much array
-	// copying; <= MAX_CACHE_SIZE!
-	const CACHE_BACKJUMP = 500;
-
-	/**
 	 * An array that keeps track of the elements for which we still need to
 	 * write auxiliary definitions/declarations.
 	 */
@@ -44,20 +35,6 @@ class Queue {
 	/**
 	 * @since 3.2
 	 */
-	public function getMembers(): array {
-		return $this->queue;
-	}
-
-	/**
-	 * @since 3.2
-	 */
-	public function remove( string $key ): void {
-		unset( $this->queue[$key] );
-	}
-
-	/**
-	 * @since 3.2
-	 */
 	public function count(): int {
 		return count( $this->queue );
 	}
@@ -73,13 +50,25 @@ class Queue {
 	 * @since 3.2
 	 */
 	public function add( WikiPage $dataItem, int $recdepth ): void {
-		if ( $this->isDone( $dataItem, $recdepth ) ) {
+		if ( $this->isDone( $dataItem, $recdepth ) || $this->isQueued( $dataItem, $recdepth ) ) {
 			return;
 		}
 
 		// add a field
 		$dataItem->recdepth = $recdepth;
 		$this->queue[$dataItem->getSha1()] = $dataItem;
+	}
+
+	/**
+	 * Check if the given object waits to be serialised at sufficient
+	 * recursion depth.
+	 *
+	 * @since 7.5.3
+	 */
+	public function isQueued( WikiPage $dataItem, int $recdepth ): bool {
+		$hash = $dataItem->getSha1();
+
+		return isset( $this->queue[$hash] ) && $this->isSufficient( $this->queue[$hash]->recdepth, $recdepth );
 	}
 
 	/**
@@ -100,19 +89,12 @@ class Queue {
 	}
 
 	/**
-	 * Mark an article as done while making sure that the cache used for this
-	 * stays reasonably small. Input is given as an SMWDIWikiPage object.
+	 * Mark an article as done.
 	 *
 	 * @since 3.2
 	 */
 	public function done( WikiPage $dataItem, int $recdepth ): void {
 		$hash = $dataItem->getSha1();
-
-		if ( count( $this->done ) >= self::MAX_CACHE_SIZE ) {
-			$this->done = array_slice(
-				$this->done, self::CACHE_BACKJUMP, self::MAX_CACHE_SIZE - self::CACHE_BACKJUMP, true
-			);
-		}
 
 		// mark title as done, with given recursion
 		if ( !$this->isHashDone( $hash, $recdepth ) ) {
@@ -128,15 +110,11 @@ class Queue {
 	 * recursion depth.
 	 */
 	private function isHashDone( string $hash, int $recdepth ): bool {
-		if ( isset( $this->done[$hash] ) && $this->done[$hash] == -1 ) {
-			return true;
-		}
+		return isset( $this->done[$hash] ) && $this->isSufficient( $this->done[$hash], $recdepth );
+	}
 
-		if ( isset( $this->done[$hash] ) && ( $recdepth != -1 ) && ( $this->done[$hash] >= $recdepth ) ) {
-			return true;
-		}
-
-		return false;
+	private function isSufficient( int $depth, int $requiredDepth ): bool {
+		return $depth == -1 || ( $requiredDepth != -1 && $depth >= $requiredDepth );
 	}
 
 }

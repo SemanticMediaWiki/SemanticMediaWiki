@@ -9,7 +9,7 @@
 				"wiki-info": true,
 				"parameters": {
 					"backlinks": false,
-					"recursion": "1",
+					"recursion": "0",
 					"revisiondate": false
 				}
 			},

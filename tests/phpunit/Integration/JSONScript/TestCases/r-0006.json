@@ -39,7 +39,7 @@
 				],
 				"parameters": {
 					"backlinks": false,
-					"recursion": "1",
+					"recursion": "0",
 					"revisiondate": false
 				}
 			},
@@ -62,7 +62,7 @@
 				],
 				"parameters": {
 					"backlinks": false,
-					"recursion": "1",
+					"recursion": "0",
 					"revisiondate": false
 				}
 			},
@@ -90,7 +90,7 @@
 				],
 				"parameters": {
 					"backlinks": true,
-					"recursion": "1",
+					"recursion": "0",
 					"revisiondate": false
 				}
 			},

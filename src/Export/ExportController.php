@@ -8,7 +8,6 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
-use SMW\DataValues\WikiPageValue;
 use SMW\Exception\DataItemException;
 use SMW\Exporter\Controller\Queue;
 use SMW\Exporter\Element\ExpResource;
@@ -20,10 +19,10 @@ use SMW\NamespaceExaminer;
 use SMW\Query\Language\ConceptDescription;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
-use SMW\RequestOptions;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\StoreFactory;
 use SMW\Utils\PeriodicStatsFlusher;
+use Throwable;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IReadableDatabase;
 
@@ -43,10 +42,8 @@ class ExportController {
 	 * Boolean to indicate whether all objects that are exported in full (with
 	 * all data) should also lead to the inclusion of all "inlinks" that they
 	 * receive from other objects. If yes, these other objects are also
-	 * serialised with at least the relevant inlinking properties included.
-	 * Adding such dependencies counts as "recursive serialisation" and whether
-	 * or not inlinking objects are included in full depends on the setting for
-	 * recursion depth. Setting this to true enables "browsable RDF".
+	 * serialised, but only with the relevant inlinking properties included.
+	 * Setting this to true enables "browsable RDF".
 	 */
 	protected bool $add_backlinks = false;
 
@@ -66,6 +63,8 @@ class ExportController {
 	 * @var resource|null|false|int
 	 */
 	protected $outputfile = null;
+
+	private bool $contentSent = false;
 
 	private ?DeepRedirectTargetResolver $deepRedirectTargetResolver = null;
 
@@ -109,6 +108,7 @@ class ExportController {
 	protected function prepareSerialization( $outfilename = '' ): bool {
 		$this->serializer->clear();
 		$this->queue->clear();
+		$this->contentSent = false;
 
 		if ( $outfilename !== '' ) {
 			$this->outputfile = fopen( $outfilename, 'w' );
@@ -127,11 +127,10 @@ class ExportController {
 	 * type of data.
 	 *
 	 * The recursion depth means the following. Depth of 1 or above means
-	 * the object is serialised with all property values, and referenced
-	 * objects are serialised with depth reduced by 1. Depth 0 means that only
-	 * minimal declarations are serialised, so no dependencies are added. A
-	 * depth of -1 encodes "infinite" depth, i.e. a complete recursive
-	 * serialisation without limit.
+	 * the object is serialised with all property values. Depth 0 means that
+	 * only minimal declarations are serialised, so no dependencies are added.
+	 * A depth of -1 encodes "infinite" depth, i.e. the pages that the object
+	 * links to are serialised in the same way, without limit.
 	 */
 	protected function serializePage(
 		WikiPage $diWikiPage,
@@ -150,8 +149,7 @@ class ExportController {
 			return;
 		}
 
-		$expData = Exporter::getInstance()->makeExportData( $semData );
-		$this->serializer->serializeExpData( $expData );
+		$this->serializeSemanticData( $semData, $recursiondepth );
 
 		foreach ( $semData->getSubSemanticData() as $subSemanticData ) {
 
@@ -162,11 +160,7 @@ class ExportController {
 				$recursiondepth
 			);
 
-			$expData = Exporter::getInstance()->makeExportData(
-				$subSemanticData
-			);
-
-			$this->serializer->serializeExpData( $expData );
+			$this->serializeSemanticData( $subSemanticData, $recursiondepth );
 		}
 
 		// let other extensions add additional RDF data for this page
@@ -195,29 +189,6 @@ class ExportController {
 		}
 
 		if ( $recursiondepth != 0 ) {
-			$subrecdepth = $recursiondepth > 0
-				? $recursiondepth - 1
-				: -1;
-
-			foreach ( $expData->getProperties() as $property ) {
-				if ( $property->getDataItem() instanceof WikiPageValue ) {
-					$this->queue->add( $property->getDataItem(), 0 ); // no real recursion along properties
-				}
-				$wikipagevalues = false;
-				foreach ( $expData->getValues( $property ) as $valueExpElement ) {
-					$valueResource = $valueExpElement instanceof ExpData ?
-						$valueExpElement->getSubject() :
-						$valueExpElement;
-					if ( !$wikipagevalues && ( $valueResource->getDataItem() instanceof WikiPageValue ) ) {
-						$wikipagevalues = true;
-					} elseif ( !$wikipagevalues ) {
-						break;
-					}
-					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
-					$this->queue->add( $valueResource->getDataItem(), $subrecdepth );
-				}
-			}
-
 			// Add backlinks:
 			// Note: Backlinks are different from recursive serialisations, since
 			// stub declarations (recdepth==0) still need to have the property that
@@ -239,8 +210,10 @@ class ExportController {
 					$inSubs = StoreFactory::getStore()->getPropertySubjects( $inprop, $diWikiPage );
 
 					foreach ( $inSubs as $inSub ) {
+						// A page that a recursive export has queued is exported in full later
 						if ( $inSub instanceof WikiPage &&
-							!$this->queue->isDone( $inSub, $subrecdepth )
+							!$this->queue->isDone( $inSub, 1 ) &&
+							!$this->queue->isQueued( $inSub->asBase(), -1 )
 						) {
 							$semdata = $this->getSemanticData( $inSub, true );
 
@@ -255,36 +228,8 @@ class ExportController {
 					}
 				}
 
-				// also print elements of categories
-				if ( NS_CATEGORY === $diWikiPage->getNamespace() ) {
-					$options = new RequestOptions();
-					$options->limit = 100; // Categories can be large, always use limit
-					$instances = StoreFactory::getStore()->getPropertySubjects(
-						new Property( '_INST' ),
-						$diWikiPage,
-						$options
-					);
-					$pinst = new Property( '_INST' );
-
-					foreach ( $instances as $instance ) {
-						if ( $instance instanceof WikiPage &&
-							$this->queue->isNotDone( $instance )
-						) {
-							$semdata = $this->getSemanticData( $instance, true );
-
-							if ( !$semdata instanceof SemanticData ) {
-								continue;
-							}
-
-							$semdata->addPropertyObjectValue( $pinst, $diWikiPage );
-							$expData = Exporter::getInstance()->makeExportData( $semdata );
-							$this->serializer->serializeExpData( $expData );
-						}
-					}
-				} elseif (
-					// print concept members (slightly different code)
-					SMW_NS_CONCEPT === $diWikiPage->getNamespace()
-				) {
+				// also print concept members, which are not among the incoming properties
+				if ( SMW_NS_CONCEPT === $diWikiPage->getNamespace() ) {
 					$desc = new ConceptDescription( $diWikiPage );
 					$desc->addPrintRequest( new PrintRequest( PrintRequest::PRINT_THIS, '' ) );
 					$query = new Query( $desc );
@@ -319,6 +264,28 @@ class ExportController {
 
 						$resarray = $res->getNext();
 					}
+				}
+			}
+		}
+	}
+
+	private function serializeSemanticData( SemanticData $semanticData, int $recursiondepth ): void {
+		$expData = Exporter::getInstance()->makeExportData( $semanticData );
+		$this->serializer->serializeExpData( $expData );
+
+		if ( $recursiondepth == -1 ) {
+			$this->queueLinkedPages( $expData );
+		}
+	}
+
+	private function queueLinkedPages( ExpData $expData ): void {
+		foreach ( $expData->getProperties() as $property ) {
+			foreach ( $expData->getValues( $property ) as $value ) {
+				$dataItem = $value->getDataItem();
+
+				if ( $dataItem instanceof WikiPage && $dataItem->getInterwiki() === '' ) {
+					// A page is exported together with its subobjects
+					$this->queue->add( $dataItem->asBase(), -1 );
 				}
 			}
 		}
@@ -404,6 +371,7 @@ class ExportController {
 			flush();
 			// @phan-suppress-next-line PhanPluginUseReturnValueInternalKnown
 			ob_get_clean();
+			$this->contentSent = true;
 		}
 	}
 
@@ -413,10 +381,13 @@ class ExportController {
 	 *
 	 * @todo Consider dropping the $revisiondate filtering and all associated
 	 * functionality. Is anybody using this?
+	 *
+	 * @param string[] $pages
+	 * @param int $recursion 1 to also export the pages that these pages link to, and so on, without limit
 	 */
 	public function printPages(
 		array $pages,
-		int $recursion = 1,
+		int $recursion = 0,
 		string|bool $revisionDate = false
 	): void {
 		$mwServices = MediaWikiServices::getInstance();
@@ -463,7 +434,14 @@ class ExportController {
 			}
 
 			$diPage = $this->queue->reset();
-			$this->serializePage( $diPage, $diPage->recdepth );
+
+			try {
+				$this->serializePage( $diPage, $diPage->recdepth );
+			} catch ( Throwable $e ) {
+				$this->reportIncompleteExport( $diPage );
+				throw $e;
+			}
+
 			$this->flush();
 			$linkCache->clear(); // avoid potential memory leak
 		}
@@ -472,8 +450,17 @@ class ExportController {
 	}
 
 	/**
-	 * Exports semantic data for all pages within the wiki and for all elements
-	 * that are referred to a file resource
+	 * Once a part of the export is sent, the HTTP status can no longer tell that it failed
+	 */
+	private function reportIncompleteExport( WikiPage $page ): void {
+		if ( $this->contentSent ) {
+			$title = str_replace( '_', ' ', $page->getDBkey() );
+			print "\nThe export failed at the page \"$title\". This file is incomplete.\n";
+		}
+	}
+
+	/**
+	 * Exports semantic data for all pages within the wiki to a file resource
 	 *
 	 * @since  2.0
 	 *
@@ -492,8 +479,7 @@ class ExportController {
 	}
 
 	/**
-	 * Exports semantic data for all pages within the wiki and for all elements
-	 * that are referred to the stdout
+	 * Exports semantic data for all pages within the wiki to the stdout
 	 *
 	 * @since  2.0
 	 *
@@ -540,8 +526,6 @@ class ExportController {
 			->from( 'page' )
 			->caller( __METHOD__ )
 			->fetchField();
-		$a_count = 0; // DEBUG
-		$d_count = 0; // DEBUG
 		$delaycount = $delayeach;
 
 		for ( $id = 1; $id <= $end; $id += 1 ) {
@@ -556,37 +540,19 @@ class ExportController {
 			if ( !self::fitsNsRestriction( $ns_restriction, $title->getNamespace() ) ) {
 				continue;
 			}
-			$a_count += 1; // DEBUG
 
 			$diPage = WikiPage::newFromTitle( $title );
-			$this->queue->add( $diPage, 1 );
+			$this->serializePage( $diPage, 1 );
 
-			while ( $this->queue->count() > 0 ) {
-				$diPage = $this->queue->reset();
-				$this->serializePage( $diPage, $diPage->recdepth );
-				// resolve dependencies that will otherwise not be printed
-				$members = $this->queue->getMembers();
-
-				foreach ( $members as $key => $diaux ) {
-					if ( !$this->isSemanticEnabled( $diaux->getNamespace() ) ||
-						 !self::fitsNsRestriction( $ns_restriction, $diaux->getNamespace() ) ) {
-						// Note: we do not need to check the cache to guess if an element was
-						// already printed. If so, it would not be included in the queue in the
-						// first place.
-						$d_count += 1; // DEBUG
-					} else { // don't carry values that you do not want to export (yet)
-						$this->queue->remove( $key );
-					}
-				}
-				// sleep each $delaycount for $delay µs to be nice to the server
-				if ( ( $delaycount-- < 0 ) && ( $delayeach != 0 ) ) {
-					usleep( $delay );
-					$delaycount = $delayeach;
-				}
+			// sleep each $delaycount for $delay µs to be nice to the server
+			if ( ( $delaycount-- < 0 ) && ( $delayeach != 0 ) ) {
+				usleep( $delay );
+				$delaycount = $delayeach;
 			}
 
 			$this->flush();
 			$linkCache->clear();
+			$this->queue->clear();
 		}
 
 		$this->serializer->finishSerialization();

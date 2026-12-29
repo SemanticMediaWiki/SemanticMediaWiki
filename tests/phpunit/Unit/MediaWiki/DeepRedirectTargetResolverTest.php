@@ -104,4 +104,27 @@ class DeepRedirectTargetResolverTest extends TestCase {
 		$instance->findRedirectTargetFor( $title );
 	}
 
+	public function testTwoRedirectsToTheSamePageAreBothResolved(): void {
+		$target = MockTitle::buildMock( 'Target' );
+		$target->method( 'isValidRedirectTarget' )->willReturn( true );
+
+		$redirectLookup = $this->createStub( RedirectLookup::class );
+		$redirectLookup->method( 'getRedirectTarget' )->willReturn( $target );
+
+		$instance = new DeepRedirectTargetResolver( $redirectLookup );
+		$instance->findRedirectTargetFor( $this->newRedirect( 'First redirect' ) );
+
+		$this->assertSame(
+			'Target',
+			$instance->findRedirectTargetFor( $this->newRedirect( 'Second redirect' ) )->getPrefixedDBkey()
+		);
+	}
+
+	private function newRedirect( string $titleText ): Title {
+		$title = MockTitle::buildMock( $titleText );
+		$title->method( 'isRedirect' )->willReturn( true );
+
+		return $title;
+	}
+
 }

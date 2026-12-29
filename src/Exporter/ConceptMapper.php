@@ -75,7 +75,11 @@ class ConceptMapper implements DataItemMapper {
 			$exact
 		);
 
-		if ( $owlDescription === false ) {
+		if ( $owlDescription instanceof Element ) {
+			$owlDescription = $this->newClassOfValue( $owlDescription, $exact );
+		}
+
+		if ( $owlDescription === false || $owlDescription === null ) {
 			$result = new ExpData(
 				$this->exporter->newExpNsResourceById( 'owl', 'Thing' )
 			);
@@ -269,7 +273,11 @@ class ConceptMapper implements DataItemMapper {
 		foreach ( $description->getDescriptions() as $subdesc ) {
 			$element = $this->newExpDataFromDescription( $subdesc, $exact );
 
-			if ( $element === false ) {
+			if ( $element instanceof Element ) {
+				$element = $this->newClassOfValue( $element, $exact );
+			}
+
+			if ( $element === false || $element === null ) {
 				$element = new ExpData(
 					$this->exporter->newExpNsResourceById( 'owl', 'Thing' )
 				);
@@ -283,6 +291,35 @@ class ConceptMapper implements DataItemMapper {
 		$result->addPropertyObjectValue(
 			$this->exporter->newExpNsResourceById( 'owl', $prop ),
 			ExpData::makeCollection( $elements )
+		);
+
+		return $result;
+	}
+
+	/**
+	 * A query can name a value where OWL needs a class
+	 */
+	private function newClassOfValue( Element $value, bool &$exact ): ExpData|false {
+		if ( $value instanceof ExpData ) {
+			return $value;
+		}
+
+		if ( !$value instanceof ExpResource ) {
+			// OWL classes cannot contain literals
+			$exact = false;
+			return false;
+		}
+
+		$result = new ExpData( new ExpResource( '' ) );
+
+		$result->addPropertyObjectValue(
+			$this->exporter->newExpNsResourceById( 'rdf', 'type' ),
+			new ExpData( $this->exporter->newExpNsResourceById( 'owl', 'Class' ) )
+		);
+
+		$result->addPropertyObjectValue(
+			$this->exporter->newExpNsResourceById( 'owl', 'oneOf' ),
+			ExpData::makeCollection( [ new ExpData( $value ) ] )
 		);
 
 		return $result;
