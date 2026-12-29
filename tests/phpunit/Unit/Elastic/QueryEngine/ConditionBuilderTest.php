@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\Elastic\QueryEngine;
 use PHPUnit\Framework\TestCase;
 use SMW\Elastic\Connection\DummyClient;
 use SMW\Elastic\QueryEngine\ConditionBuilder;
+use SMW\Elastic\QueryEngine\TermsLookup;
 use SMW\HierarchyLookup;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Services\ServicesContainer;
@@ -64,7 +65,7 @@ class ConditionBuilderTest extends TestCase {
 			->method( 'getObjectIds' )
 			->willReturn( $this->entityIdManager );
 
-		$this->termsLookup = $this->getMockBuilder( '\SMW\Elastic\QueryEngine\TermsLookup\termsLookup' )
+		$this->termsLookup = $this->getMockBuilder( TermsLookup::class )
 			->disableOriginalConstructor()
 			->getMock();
 

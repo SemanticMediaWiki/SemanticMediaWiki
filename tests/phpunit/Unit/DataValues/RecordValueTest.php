@@ -217,7 +217,7 @@ class RecordValueTest extends TestCase {
 	 * @dataProvider valueProvider
 	 */
 	public function testGetQueryDescription( $properties, $value, $expected ) {
-		$dataValueServiceFactory = $this->getMockBuilder( '\SMW\Services\dataValueServiceFactory' )
+		$dataValueServiceFactory = $this->getMockBuilder( DataValueServiceFactory::class )
 			->disableOriginalConstructor()
 			->getMock();
 

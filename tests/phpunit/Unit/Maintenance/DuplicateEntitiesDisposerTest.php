@@ -71,7 +71,7 @@ class DuplicateEntitiesDisposerTest extends TestCase {
 	}
 
 	public function testFindDuplicateEntityRecords() {
-		$idTable = $this->getMockBuilder( '\stdClss' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'findDuplicates' ] )
 			->getMock();
