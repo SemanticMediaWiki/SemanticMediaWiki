@@ -67,7 +67,7 @@ Deprecated in 7.x, removed in 8.0:
 
 ## $smwgAllowRecursiveExport
 
-When `true`, users can request recursive OWL/RDF exports, which also contain all pages that can be reached from the requested pages through property values, categories and redirects. A single request can then export the whole wiki.
+When `true`, users with the `smw-admin` right can request recursive OWL/RDF exports, which also contain all pages that can be reached from the requested pages through property values, categories and redirects. A single request can then export the whole wiki.
 
 **Since:** 0.7
 **Default:** `false`

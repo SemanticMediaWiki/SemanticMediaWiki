@@ -1309,7 +1309,7 @@
 		},
 		"AllowRecursiveExport": {
 			"value": false,
-			"description": "When `true`, users can request recursive OWL/RDF exports, which also contain all pages that can be reached from the requested pages through property values, categories and redirects. A single request can then export the whole wiki."
+			"description": "When `true`, users with the `smw-admin` right can request recursive OWL/RDF exports, which also contain all pages that can be reached from the requested pages through property values, categories and redirects. A single request can then export the whole wiki."
 		},
 		"AutoRefreshOnPageMove": {
 			"value": true,

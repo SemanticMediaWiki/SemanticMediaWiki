@@ -22,23 +22,33 @@ use SMW\Tests\SMWIntegrationTestCase;
  */
 class SpecialOWLExportTest extends SMWIntegrationTestCase {
 
-	public function testRecursiveExportContainsLinkedPagesIfTheWikiAllowsIt(): void {
+	public function testAdministratorsGetRecursiveExportIfTheWikiAllowsIt(): void {
 		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
 		$this->editPage( 'Page with recursion', '[[Has target::Page linked with recursion]]' );
 
 		$this->assertSame(
 			[ 'Page with recursion', 'Page linked with recursion' ],
-			$this->getExportedPages( 'Page with recursion', $this->newAnonymousUser(), [ 'recursive' => '1' ] )
+			$this->getExportedPages( 'Page with recursion', $this->newAdministrator(), [ 'recursive' => '1' ] )
 		);
 	}
 
-	public function testExportIsNotRecursiveIfOnlyTheWikiAllowsIt(): void {
+	public function testExportIsNotRecursiveWithoutTheOption(): void {
 		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
 		$this->editPage( 'Page without option', '[[Has target::Page linked without option]]' );
 
 		$this->assertSame(
 			[ 'Page without option' ],
-			$this->getExportedPages( 'Page without option', $this->newAnonymousUser(), [] )
+			$this->getExportedPages( 'Page without option', $this->newAdministrator(), [] )
+		);
+	}
+
+	public function testOtherUsersGetNoRecursiveExportEvenIfTheWikiAllowsIt(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
+		$this->editPage( 'Page without right', '[[Has target::Page linked without right]]' );
+
+		$this->assertSame(
+			[ 'Page without right' ],
+			$this->getExportedPages( 'Page without right', $this->newAnonymousUser(), [ 'recursive' => '1' ] )
 		);
 	}
 
@@ -48,7 +58,7 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 
 		$this->assertSame(
 			[ 'Page without recursion' ],
-			$this->getExportedPages( 'Page without recursion', $this->getTestSysop()->getUser(), [ 'recursive' => '1' ] )
+			$this->getExportedPages( 'Page without recursion', $this->newAdministrator(), [ 'recursive' => '1' ] )
 		);
 	}
 
@@ -71,10 +81,19 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 		yield 'Turtle' => [ [ 'syntax' => 'turtle' ], 'application/x-turtle; charset=UTF-8' ];
 	}
 
-	public function testFormOffersRecursiveExportIfTheWikiAllowsIt(): void {
+	public function testFormOffersRecursiveExportToAdministratorsIfTheWikiAllowsIt(): void {
 		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
 
 		$this->assertStringContainsString(
+			'name="recursive"',
+			$this->getForm( $this->newAdministrator() )
+		);
+	}
+
+	public function testFormDoesNotOfferRecursiveExportToOtherUsers(): void {
+		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
+
+		$this->assertStringNotContainsString(
 			'name="recursive"',
 			$this->getForm( $this->newAnonymousUser() )
 		);
@@ -85,8 +104,12 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 
 		$this->assertStringNotContainsString(
 			'name="recursive"',
-			$this->getForm( $this->getTestSysop()->getUser() )
+			$this->getForm( $this->newAdministrator() )
 		);
+	}
+
+	private function newAdministrator(): User {
+		return $this->getTestSysop()->getUser();
 	}
 
 	private function newAnonymousUser(): User {

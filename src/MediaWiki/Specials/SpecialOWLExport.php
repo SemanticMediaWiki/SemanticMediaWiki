@@ -102,7 +102,7 @@ class SpecialOWLExport extends SpecialPage {
 	 * @return void
 	 */
 	protected function showForm(): void {
-		global $smwgAllowRecursiveExport, $smwgExportBacklinks, $smwgExportAll;
+		global $smwgExportBacklinks, $smwgExportAll;
 
 		$out = $this->getOutput();
 
@@ -113,7 +113,7 @@ class SpecialOWLExport extends SpecialPage {
 					'<input type="hidden" name="postform" value="1"/>' . "\n" .
 					'<textarea name="pages" cols="40" rows="10"></textarea><br />' . "\n";
 
-		if ( $smwgAllowRecursiveExport ) {
+		if ( $this->isRecursiveExportAllowed() ) {
 			$html .= '<input type="checkbox" name="recursive" value="1" id="rec">&#160;<label for="rec">' . $this->msg( 'smw_exportrdf_recursive' )->escaped() . '</label></input><br />' . "\n";
 		}
 
@@ -181,7 +181,7 @@ class SpecialOWLExport extends SpecialPage {
 	 * @return void
 	 */
 	protected function exportPages( array $pages ): void {
-		global $smwgExportBacklinks, $smwgAllowRecursiveExport;
+		global $smwgExportBacklinks;
 
 		$request = $this->getRequest();
 
@@ -197,8 +197,8 @@ class SpecialOWLExport extends SpecialPage {
 			$rec = $request->getVal( 'recursive' );
 		}
 
-		if ( ( $rec == '1' ) && $smwgAllowRecursiveExport ) {
-			$recursive = 1; // users may be allowed to switch it on
+		if ( ( $rec == '1' ) && $this->isRecursiveExportAllowed() ) {
+			$recursive = 1;
 		}
 
 		$backlinks = $smwgExportBacklinks; // default
@@ -238,6 +238,12 @@ class SpecialOWLExport extends SpecialPage {
 		$this->startRDFExport();
 		$this->export_controller->enableBacklinks( $backlinks );
 		$this->export_controller->printPages( $pages, $recursive, $date );
+	}
+
+	private function isRecursiveExportAllowed(): bool {
+		global $smwgAllowRecursiveExport;
+
+		return $smwgAllowRecursiveExport && $this->getUser()->isAllowed( 'smw-admin' );
 	}
 
 	/**
