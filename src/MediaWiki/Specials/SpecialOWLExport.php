@@ -149,7 +149,8 @@ class SpecialOWLExport extends SpecialPage {
 		}
 
 		$out->disable();
-		ob_start();
+		// Send the export while it is created: a buffer for all of it could exceed the memory limit
+		wfResetOutputBuffers();
 
 		if ( $syntax == 'turtle' ) {
 			$mimetype = 'application/x-turtle'; // may change to 'text/turtle' at some time, watch Turtle development

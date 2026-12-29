@@ -79,8 +79,9 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 	 */
 	private function getExportedPages( string $title, User $user, array $options ): array {
 		$this->executeSpecialPage( [ 'page' => $title, 'backlinks' => '0' ] + $options, $user );
-		// The special page leaves its output buffer open
-		$rdf = new SimpleXMLElement( ob_get_clean() );
+		// The special page sends the export instead of returning it. The buffer it ends up in is not the test's to close.
+		$rdf = new SimpleXMLElement( ob_get_contents() );
+		ob_clean();
 
 		return array_map( 'strval', $rdf->xpath( '//rdfs:label' ) );
 	}
