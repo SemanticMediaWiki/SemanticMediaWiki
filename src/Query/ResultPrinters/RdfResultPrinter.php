@@ -132,7 +132,9 @@ class RdfResultPrinter extends FileExportPrinter {
 
 		$row = $res->getNext();
 		while ( $row ) {
-			foreach ( $this->makeExportData( $exporter, $row ) as $expData ) {
+			$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+
+			foreach ( $this->makeInverseExportData( $exporter, $row ) as $expData ) {
 				$serializer->serializeExpData( $expData );
 			}
 
@@ -144,12 +146,9 @@ class RdfResultPrinter extends FileExportPrinter {
 		return $serializer->flushContent();
 	}
 
-	/**
-	 * @return ExpData[] for the page of the row and for the pages that inverse properties print
-	 */
-	private function makeExportData( Exporter $exporter, array $row ): array {
+	private function makeExportData( Exporter $exporter, array $row ): ExpData {
 		$subject = reset( $row )->getResultSubject();
-		$expData = [ $subject->getHash() => $exporter->makeExportDataForSubject( $subject ) ];
+		$expData = $exporter->makeExportDataForSubject( $subject );
 
 		foreach ( $row as $resultarray ) {
 			$printRequest = $resultarray->getPrintRequest();
@@ -170,21 +169,42 @@ class RdfResultPrinter extends FileExportPrinter {
 					break;
 			}
 
-			if ( $property === null ) {
-				continue;
-			}
-
-			if ( $property->isInverse() ) {
-				foreach ( $resultarray->getContent() as $page ) {
-					$expData[$page->getHash()] ??= $exporter->makeExportDataForSubject( $page );
-					$exporter->addPropertyValues( new Property( $property->getKey() ), [ $subject ], $expData[$page->getHash()] );
-				}
-			} else {
-				$exporter->addPropertyValues( $property, $resultarray->getContent(), $expData[$subject->getHash()] );
+			if ( $property !== null && !$property->isInverse() ) {
+				$exporter->addPropertyValues( $property, $resultarray->getContent(), $expData );
 			}
 		}
 
 		return $expData;
+	}
+
+	/**
+	 * Yields one page at a time, because a row can print more pages than fit in memory
+	 *
+	 * @return iterable<ExpData>
+	 */
+	private function makeInverseExportData( Exporter $exporter, array $row ): iterable {
+		$subject = reset( $row )->getResultSubject();
+
+		foreach ( $row as $resultarray ) {
+			$printRequest = $resultarray->getPrintRequest();
+
+			if ( $printRequest->getMode() !== PrintRequest::PRINT_PROP ) {
+				continue;
+			}
+
+			$property = $printRequest->getData()->getDataItem();
+
+			if ( !$property->isInverse() ) {
+				continue;
+			}
+
+			foreach ( $resultarray->getContent() as $page ) {
+				$expData = $exporter->makeExportDataForSubject( $page );
+				$exporter->addPropertyValues( new Property( $property->getKey() ), [ $subject ], $expData );
+
+				yield $expData;
+			}
+		}
 	}
 
 }
