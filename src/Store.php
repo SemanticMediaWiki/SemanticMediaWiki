@@ -12,6 +12,7 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\Exception\PredefinedPropertyLabelMismatchException;
 use SMW\Lookup\ListLookup;
 use SMW\Query\Query;
 use SMW\Query\QueryResult;
@@ -141,7 +142,9 @@ abstract class Store implements QueryEngine {
 	/**
 	 * Convenience method to find the redirect target of a WikiPage
 	 * or Property object. Returns a dataitem of the same type that
-	 * the input redirects to, or the input itself if there is no redirect.
+	 * the input redirects to, or the input itself if there is no redirect
+	 * or if it leads to a predefined property that no extension registers
+	 * any more.
 	 *
 	 * @param DataItem $dataItem
 	 *
@@ -177,15 +180,19 @@ abstract class Store implements QueryEngine {
 
 		$entityCache = ApplicationFactory::getInstance()->getEntityCache();
 
-		return DataItem::newFromSerialization(
-			$type,
-			$entityCache->getWithSetCallback(
-				$wikipage,
-				$entityCache->makeKey( 'redirect', $wikipage->getHash() ),
-				EntityCache::TTL_DAY,
-				fn () => $this->findRedirectTarget( $dataItem, $wikipage )->getSerialization()
-			)
-		);
+		try {
+			return DataItem::newFromSerialization(
+				$type,
+				$entityCache->getWithSetCallback(
+					$wikipage,
+					$entityCache->makeKey( 'redirect', $wikipage->getHash() ),
+					EntityCache::TTL_DAY,
+					fn () => $this->findRedirectTarget( $dataItem, $wikipage )->getSerialization()
+				)
+			);
+		} catch ( PredefinedPropertyLabelMismatchException ) {
+			return $dataItem;
+		}
 	}
 
 	private function findRedirectTarget( DataItem $dataItem, WikiPage $wikipage ): DataItem {
