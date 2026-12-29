@@ -1,0 +1,67 @@
+{
+	"description": "Test that only the content of a tag is escaped in a value, not the text around it (`SMW_PARSER_UNSTRIP`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has description",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "NS_TEMPLATE",
+			"page": "P0474 description",
+			"contents": "<div>{{{Has description|}}}</div>"
+		},
+		{
+			"page": "Example/P0474/1",
+			"contents": "{{#set: Has description=[https://example.org Site 1], [[Example/P0474|page 1]] and <nowiki>[[tag 1]]</nowiki> }}"
+		},
+		{
+			"page": "Example/P0474/2",
+			"contents": "[[Has description::'''Bold 2''' and <nowiki>[[tag 2]]</nowiki>]]"
+		},
+		{
+			"page": "Example/P0474/3",
+			"contents": "{{#subobject: |Has description=[https://example.org Site 3] and <nowiki>[[tag 3]]</nowiki> }}"
+		},
+		{
+			"page": "Example/P0474/4",
+			"contents": "{{#set: Has description=[[Example/P0474|page 4]] and <nowiki>tag|4</nowiki> }}"
+		},
+		{
+			"page": "Example/P0474/Q.1",
+			"contents": "{{#ask: [[Has description::+]] |?Has description |format=template |named args=yes |template=P0474 description |link=none }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 a template shows links and formatting around the tag, and the content of the tag as it was written",
+			"subject": "Example/P0474/Q.1",
+			"assert-output": {
+				"to-contain": [
+					">Site 1</a>, ",
+					">page 1</a> and ",
+					"tag 1]]</div>",
+					"<b>Bold 2</b> and ",
+					"tag 2]]</div>",
+					">Site 3</a> and ",
+					"tag 3]]</div>",
+					">page 4</a> and tag&#124;4</div>"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgParserFeatures": [
+			"unstrip",
+			"strict"
+		]
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

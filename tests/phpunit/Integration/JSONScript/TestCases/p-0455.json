@@ -106,7 +106,7 @@
 						"_SKEY"
 					],
 					"propertyValues": [
-						"&lt;nowiki&gt;&lt;code&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/code&gt;&lt;/nowiki&gt;"
+						"<code>&lt;nowiki&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/nowiki&gt;</code>"
 					]
 				}
 			},
@@ -178,7 +178,7 @@
 						"_SKEY"
 					],
 					"propertyValues": [
-						"&lt;nowiki&gt;&lt;code&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/code&gt;&lt;/nowiki&gt;"
+						"<code>&lt;nowiki&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/nowiki&gt;</code>"
 					]
 				}
 			},
@@ -227,7 +227,7 @@
 		{
 			"type": "parser",
 			"about": "#8 #subobject code/nowiki recursive parse/unstrip",
-			"subject": "Example/P0455/9#_4bb289f3707ef1e08395efb545cae8f3",
+			"subject": "Example/P0455/9#_ac6f62dcfaa17883b40e890e7ac47250",
 			"assert-store": {
 				"semantic-data": {
 					"strict-mode-valuematch": false,
@@ -237,7 +237,7 @@
 						"_SKEY"
 					],
 					"propertyValues": [
-						"&lt;nowiki&gt;&lt;code&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/code&gt;&lt;/nowiki&gt;"
+						"<code>&lt;nowiki&gt;&#x007B;&#x007B;#ask&#58; &#x005B;&#x005B;Has strip&#58;&#58;Markers]] }}&lt;/nowiki&gt;</code>"
 					]
 				}
 			}

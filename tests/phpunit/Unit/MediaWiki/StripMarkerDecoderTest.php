@@ -62,44 +62,78 @@ class StripMarkerDecoderTest extends TestCase {
 		);
 	}
 
-	public function testUnstripNoWiki() {
-		$stripState = $this->getMockBuilder( '\StripState' )
-			->disableOriginalConstructor()
-			->getMock();
+	public function testTextAroundATagIsLeftAsItIs() {
+		$stripState = new StripState();
+		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), 'Bar' );
 
-		$stripState->expects( $this->once() )
-			->method( 'unstripNoWiki' )
-			->willReturnArgument( 0 );
-
-		$instance = new StripMarkerDecoder(
-			$stripState
-		);
-
-		$this->assertEquals(
-			'&lt;nowiki&gt;&lt;pre&gt;Foo&lt;/pre&gt;&lt;/nowiki&gt;',
-			$instance->unstrip( '<pre>Foo</pre>' )
+		$this->assertSame(
+			"* '''See''' [[Foo|foo]]\n* https://example.org/?a=b &lt;nowiki&gt;Bar&lt;/nowiki&gt; {{Baz}}",
+			$this->decode( $stripState, "* '''See''' [[Foo|foo]]\n* https://example.org/?a=b {$this->newMarker( 'nowiki' )} {{Baz}}" )
 		);
 	}
 
-	public function testUnstripGeneral() {
-		$stripState = $this->getMockBuilder( '\StripState' )
-			->disableOriginalConstructor()
-			->getMock();
+	public function testContentOfATagIsEscaped() {
+		$stripState = new StripState();
+		$stripState->addGeneral( $this->newMarker( 'pre' ), "<pre>[[Foo]] {{Bar}}\n'''a=b''' c:d|e</pre>" );
 
-		$stripState->expects( $this->once() )
-			->method( 'unstripNoWiki' )
-			->willReturn( '' );
-
-		$stripState->expects( $this->once() )
-			->method( 'unstripGeneral' );
-
-		$instance = new StripMarkerDecoder(
-			$stripState
+		$this->assertSame(
+			'&lt;pre&gt;&#x005B;&#x005B;Foo]] &#x007B;&#x007B;Bar}}<br />' .
+			'&#x0027;&#x0027;&#x0027;a&#x003D;b&#x0027;&#x0027;&#x0027; c&#58;d&#124;e&lt;/pre&gt;',
+			$this->decode( $stripState, $this->newMarker( 'pre' ) )
 		);
+	}
 
+	public function testEachOfSeveralTagsIsReplacedByItsOwnContent() {
+		$stripState = new StripState();
+		$stripState->addGeneral( $this->newMarker( 'pre' ), '<pre>Foo</pre>' );
+		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), 'Bar' );
+
+		$this->assertSame(
+			'&lt;pre&gt;Foo&lt;/pre&gt; and &lt;nowiki&gt;Bar&lt;/nowiki&gt;',
+			$this->decode( $stripState, $this->newMarker( 'pre' ) . ' and ' . $this->newMarker( 'nowiki' ) )
+		);
+	}
+
+	public function testTagInsideAnotherTagIsReplacedByItsContent() {
+		$stripState = new StripState();
+		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), '[[Bar]]' );
+		$stripState->addGeneral( $this->newMarker( 'poem' ), "<div>Foo {$this->newMarker( 'nowiki' )}</div>" );
+
+		$this->assertStringContainsString(
+			'Foo &#x005B;&#x005B;Bar]]',
+			$this->decode( $stripState, $this->newMarker( 'poem' ) )
+		);
+	}
+
+	public function testEmptyNowikiIsKept() {
+		$stripState = new StripState();
+		$stripState->addNoWiki( $this->newMarker( 'nowiki' ), '' );
+
+		$this->assertSame(
+			'[&lt;nowiki&gt;&lt;/nowiki&gt;[Foo]]',
+			$this->decode( $stripState, "[{$this->newMarker( 'nowiki' )}[Foo]]" )
+		);
+	}
+
+	public function testTagWithoutOutputLeavesNothingBehind() {
+		$stripState = new StripState();
+		$stripState->addGeneral( $this->newMarker( 'section' ), '' );
+
+		$this->assertSame(
+			'Foo Bar',
+			$this->decode( $stripState, "Foo {$this->newMarker( 'section' )}Bar" )
+		);
+	}
+
+	private function newMarker( string $tag ): string {
+		return Parser::MARKER_PREFIX . "-$tag-00000001" . Parser::MARKER_SUFFIX;
+	}
+
+	private function decode( StripState $stripState, string $value ): string {
+		$instance = new StripMarkerDecoder( $stripState );
 		$instance->isSupported( true );
 
-		$instance->unstrip( '<pre>Foo</pre>' );
+		return $instance->decode( $value );
 	}
 
 	public function testDecodesAnExtensionTagMarkerThatParsoidPreprocessingAdds() {
@@ -107,13 +141,9 @@ class StripMarkerDecoderTest extends TestCase {
 			$this->markTestSkipped( 'MediaWiki 1.44+ adds "exttag" strip markers' );
 		}
 
-		$marker = Parser::MARKER_PREFIX . '-pre-00000001' . Parser::MARKER_SUFFIX;
 		$stripState = new StripState();
-		$stripState->addExtTag( $marker, '<pre>Text</pre>', null );
+		$stripState->addExtTag( $this->newMarker( 'pre' ), '<pre>Text</pre>', null );
 
-		$instance = new StripMarkerDecoder( $stripState );
-		$instance->isSupported( true );
-
-		$this->assertSame( '&lt;pre&gt;Text&lt;/pre&gt;', $instance->decode( $marker ) );
+		$this->assertSame( '&lt;pre&gt;Text&lt;/pre&gt;', $this->decode( $stripState, $this->newMarker( 'pre' ) ) );
 	}
 }
