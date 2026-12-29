@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Deserializers;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\Deserializers\ExpDataDeserializer;
@@ -31,14 +32,14 @@ class ExpDataDeserializerTest extends TestCase {
 	public function testInvalidSerializerObjectThrowsException() {
 		$instance = new ExpDataDeserializer();
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->deserialize( 'Foo' );
 	}
 
 	public function testVersionMismatchThrowsException() {
 		$instance = new ExpDataDeserializer();
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->deserialize( [ 'version' => 0.2 ] );
 	}
 

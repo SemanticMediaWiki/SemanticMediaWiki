@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query\DescriptionBuilders;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Property;
 use SMW\DataItems\Time;
@@ -94,7 +95,7 @@ class TimeValueDescriptionBuilderTest extends TestCase {
 
 		$instance = new TimeValueDescriptionBuilder();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->newDescription( $timeValue, [] );
 	}
 

@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\MediaWiki\Jobs;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Jobs\ParserCachePurgeJob;
+use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\Jobs\ParserCachePurgeJob
@@ -43,7 +44,7 @@ class ParserCachePurgeJobTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

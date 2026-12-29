@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\TableBuilder;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SQLStore\TableBuilder\Table;
 
 /**
@@ -112,7 +113,7 @@ class TableTest extends TestCase {
 	public function testAddIndexWithSpaceThrowsException() {
 		$instance = new Table( 'Foo' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->addIndex( 'foobar, bar' );
 	}
 
@@ -139,7 +140,7 @@ class TableTest extends TestCase {
 	public function testGetOnUnregsiteredKeyThrowsException() {
 		$instance = new Table( 'Foo' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->get( 'bar' );
 	}
 
@@ -149,7 +150,7 @@ class TableTest extends TestCase {
 	public function testAddOptionOnReservedOptionKeyThrowsException( $key ) {
 		$instance = new Table( 'Foo' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->addOption( $key, [] );
 	}
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataValues\StringValue;
 use SMW\DataValues\ValueFormatters\StringValueFormatter;
 
@@ -96,7 +97,7 @@ class StringValueFormatterTest extends TestCase {
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new StringValueFormatter();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( StringValueFormatter::VALUE );
 	}
 

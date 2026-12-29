@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\MediaWiki;
 
 use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Parser\ParserOutput;
 use SMW\DataItems\WikiPage;
 use SMW\ParserData;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -97,7 +98,7 @@ class MediaWikiIntegrationForRegisteredHookTest extends SMWIntegrationTestCase {
 		$parserOutput = $pageCreator->getEditInfo()->getOutput();
 
 		$this->assertInstanceOf(
-			'ParserOutput',
+			ParserOutput::class,
 			$parserOutput
 		);
 
@@ -128,7 +129,7 @@ class MediaWikiIntegrationForRegisteredHookTest extends SMWIntegrationTestCase {
 		$parserOutput = $pageCreator->getEditInfo()->getOutput();
 
 		$this->assertInstanceOf(
-			'ParserOutput',
+			ParserOutput::class,
 			$parserOutput
 		);
 

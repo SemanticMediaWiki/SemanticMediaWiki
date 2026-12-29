@@ -20,6 +20,7 @@ use SMW\Maintenance\MaintenanceFactory;
 use SMW\MediaWiki\Deferred\CallableUpdate;
 use SMW\MediaWiki\Deferred\TransactionalCallableUpdate;
 use SMW\MediaWiki\JobFactory;
+use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\MwCollaboratorFactory;
 use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\PageUpdater;
@@ -274,7 +275,7 @@ class ServicesFactoryTest extends TestCase {
 
 	public function testCanConstructJobQueue() {
 		$this->assertInstanceOf(
-			'\SMW\MediaWiki\JobQueue',
+			JobQueue::class,
 			$this->servicesFactory->getJobQueue()
 		);
 	}

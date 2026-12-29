@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
 use Wikimedia\ObjectCache\BagOStuff;
 
@@ -100,7 +101,7 @@ class JsonContentsFileReaderTest extends TestCase {
 	public function testTryToReadInaccessibleFileByLanguageThrowsException() {
 		$instance = new JsonContentsFileReader();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->readByLanguageCode( 'foo' );
 	}
 

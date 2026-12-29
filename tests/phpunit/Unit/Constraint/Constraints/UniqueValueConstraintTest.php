@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Constraint\Constraints;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\ConstraintError;
 use SMW\Constraint\Constraints\UniqueValueConstraint;
 use SMW\DataItemFactory;
@@ -69,7 +70,7 @@ class UniqueValueConstraintTest extends TestCase {
 			$this->propertySpecificationLookup
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->checkConstraint( [], 'Foo' );
 	}
 

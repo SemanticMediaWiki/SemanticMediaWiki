@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use File;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
@@ -10,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\PageInfoProvider;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\Tests\Utils\Mock\MockTitle;
+use WikiFilePage;
+use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\PageInfoProvider
@@ -23,7 +26,7 @@ use SMW\Tests\Utils\Mock\MockTitle;
 class PageInfoProviderTest extends TestCase {
 
 	public function testCanConstruct() {
-		$wikipage = $this->getMockBuilder( '\WikiPage' )
+		$wikipage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -158,7 +161,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function constructPageInfoProviderInstance( array $parameters ) {
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -215,7 +218,7 @@ class PageInfoProviderTest extends TestCase {
 	 * @dataProvider uploadStatusWikiFilePageDataProvider
 	 */
 	public function testWikiFilePage_TYPE_NEW_PAGE( $uploadStatus, $expected ) {
-		$wikiFilePage = $this->getMockBuilder( '\WikiFilePage' )
+		$wikiFilePage = $this->getMockBuilder( WikiFilePage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -228,7 +231,7 @@ class PageInfoProviderTest extends TestCase {
 	 * @dataProvider mediaTypeWikiFilePageDataProvider
 	 */
 	public function testWikiFilePage_MEDIA_TYPE( $file, $expected ) {
-		$wikiFilePage = $this->getMockBuilder( '\WikiFilePage' )
+		$wikiFilePage = $this->getMockBuilder( WikiFilePage::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'isFilePage', 'getFile' ] )
 			->getMock();
@@ -250,7 +253,7 @@ class PageInfoProviderTest extends TestCase {
 	 * @dataProvider mimeTypeWikiFilePageDataProvider
 	 */
 	public function testWikiFilePage_MIME_TYPE( $file, $expected ) {
-		$wikiFilePage = $this->getMockBuilder( '\WikiFilePage' )
+		$wikiFilePage = $this->getMockBuilder( WikiFilePage::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'isFilePage', 'getFile' ] )
 			->getMock();
@@ -269,7 +272,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function testWikiPage_MEDIA_TYPE() {
-		$wikiFilePage = $this->getMockBuilder( '\WikiPage' )
+		$wikiFilePage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -279,7 +282,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function testWikiPage_MIME_TYPE() {
-		$wikiFilePage = $this->getMockBuilder( '\WikiPage' )
+		$wikiFilePage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -297,7 +300,7 @@ class PageInfoProviderTest extends TestCase {
 			->method( 'getText' )
 			->willReturn( 'Foo' );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -314,7 +317,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function testWikiPage_NativeData_Null() {
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -341,7 +344,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function mediaTypeWikiFilePageDataProvider() {
-		$fileWithMedia = $this->getMockBuilder( '\File' )
+		$fileWithMedia = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -349,7 +352,7 @@ class PageInfoProviderTest extends TestCase {
 			->method( 'getMediaType' )
 			->willReturn( 'FooMedia' );
 
-		$fileNullMedia = $this->getMockBuilder( '\File' )
+		$fileNullMedia = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -364,7 +367,7 @@ class PageInfoProviderTest extends TestCase {
 	}
 
 	public function mimeTypeWikiFilePageDataProvider() {
-		$fileWithMime = $this->getMockBuilder( '\File' )
+		$fileWithMime = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -372,7 +375,7 @@ class PageInfoProviderTest extends TestCase {
 			->method( 'getMimeType' )
 			->willReturn( 'FooMime' );
 
-		$fileNullMime = $this->getMockBuilder( '\File' )
+		$fileNullMime = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 

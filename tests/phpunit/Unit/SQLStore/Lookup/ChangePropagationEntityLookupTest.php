@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\SQLStore\Lookup;
 
+use Iterator;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Enum;
@@ -13,6 +15,7 @@ use SMW\SQLStore\Lookup\ChangePropagationEntityLookup;
 use SMW\SQLStore\PropertyTableInfoFetcher;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
+use stdClass;
 
 /**
  * @covers \SMW\SQLStore\Lookup\ChangePropagationEntityLookup
@@ -66,7 +69,7 @@ class ChangePropagationEntityLookupTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'Iterator',
+			Iterator::class,
 			$instance->findByProperty( $property )
 		);
 	}
@@ -159,7 +162,7 @@ class ChangePropagationEntityLookupTest extends TestCase {
 			->method( 'getDefaultDataItemTables' )
 			->willReturn( [] );
 
-		$entityIdManager = $this->getMockBuilder( '\stdClass' )
+		$entityIdManager = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'getDataItemsFromList' ] )
 			->getMock();
@@ -194,7 +197,7 @@ class ChangePropagationEntityLookupTest extends TestCase {
 		$res = $instance->findByProperty( $property );
 
 		$this->assertInstanceOf(
-			'Iterator',
+			Iterator::class,
 			$res
 		);
 
@@ -237,7 +240,7 @@ class ChangePropagationEntityLookupTest extends TestCase {
 		$res = $instance->findByCategory( $category );
 
 		$this->assertInstanceOf(
-			'Iterator',
+			Iterator::class,
 			$res
 		);
 
@@ -253,7 +256,7 @@ class ChangePropagationEntityLookupTest extends TestCase {
 			$this->iteratorFactory
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->findAll( 'Foo' );
 	}
 

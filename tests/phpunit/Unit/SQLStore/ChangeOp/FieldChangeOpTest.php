@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SQLStore\ChangeOp;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\SQLStore\ChangeOp\FieldChangeOp;
 
@@ -54,7 +55,7 @@ class FieldChangeOpTest extends TestCase {
 	public function testInvalidGetRequestThrowsException() {
 		$instance = new FieldChangeOp();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'o_serialized' );
 	}
 

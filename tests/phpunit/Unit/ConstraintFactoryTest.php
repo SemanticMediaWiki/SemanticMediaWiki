@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\Constraint;
 use SMW\Constraint\ConstraintCheckRunner;
 use SMW\Constraint\ConstraintRegistry;
@@ -88,7 +89,7 @@ class ConstraintFactoryTest extends TestCase {
 	public function testNewConstraintByClassNonConstraintClassThrowsException() {
 		$instance = new ConstraintFactory();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newConstraintByClass( PlainClass::class );
 	}
 

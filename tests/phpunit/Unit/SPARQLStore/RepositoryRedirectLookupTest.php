@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SPARQLStore;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\WikiPage;
 use SMW\Export\Exporter;
 use SMW\Exporter\Element\ExpLiteral;
@@ -185,7 +186,7 @@ class RepositoryRedirectLookupTest extends TestCase {
 		$expNsResource = new ExpNsResource( 'Foo', 'Bar', '', $dataItem );
 		$exists = null;
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->findRedirectTargetResource( $expNsResource, $exists );
 	}
 

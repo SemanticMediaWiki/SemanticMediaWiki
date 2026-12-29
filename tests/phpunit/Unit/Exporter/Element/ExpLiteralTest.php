@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\Exporter\Element;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 use SMW\Exporter\Element\ExpElement;
@@ -84,7 +86,7 @@ class ExpLiteralTest extends TestCase {
 	 * @dataProvider invalidConstructorProvider
 	 */
 	public function testInvalidConstructorThrowsException( $lexicalForm, $datatype, $lang, $dataItem ) {
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 
 		$instance = new ExpLiteral(
 			$lexicalForm,
@@ -98,7 +100,7 @@ class ExpLiteralTest extends TestCase {
 	 * @dataProvider serializationMissingElementProvider
 	 */
 	public function testDeserializiationForMissingElementThrowsException( $serialization ) {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		ExpElement::newFromSerialization(
 			$serialization

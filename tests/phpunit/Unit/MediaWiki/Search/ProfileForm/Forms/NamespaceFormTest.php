@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Search\ProfileForm\Forms;
 
+use MediaWiki\Specials\SpecialSearch;
 use MediaWiki\Title\NamespaceInfo;
 use MediaWiki\User\User;
 use PHPUnit\Framework\TestCase;
@@ -75,7 +76,7 @@ class NamespaceFormTest extends TestCase {
 			->method( 'isRegistered' )
 			->willReturn( true );
 
-		$specialSearch = $this->getMockBuilder( '\SpecialSearch' )
+		$specialSearch = $this->getMockBuilder( SpecialSearch::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Exception;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Exception\ParameterNotFoundException;
 
@@ -25,7 +26,7 @@ class ParameterNotFoundExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\InvalidArgumentException',
+			InvalidArgumentException::class,
 			$instance
 		);
 	}

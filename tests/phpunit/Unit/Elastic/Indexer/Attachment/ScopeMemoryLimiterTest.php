@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\Elastic\Indexer\Attachment;
 
 use PHPUnit\Framework\TestCase;
 use SMW\Elastic\Indexer\Attachment\ScopeMemoryLimiter;
+use stdClass;
 
 /**
  * @covers \SMW\Elastic\Indexer\Attachment\ScopeMemoryLimiter
@@ -99,7 +100,7 @@ class ScopeMemoryLimiterTest extends TestCase {
 			ini_set( 'memory_limit', $memoryLimitBefore );
 		}
 
-		$this->testCaller = $this->getMockBuilder( '\stdClass' )
+		$this->testCaller = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'calledFromCallable' ] )
 			->getMock();

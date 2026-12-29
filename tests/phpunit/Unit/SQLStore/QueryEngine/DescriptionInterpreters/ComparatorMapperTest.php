@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\QueryEngine\DescriptionInterpreters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Query\Language\ValueDescription;
 use SMW\SQLStore\QueryEngine\DescriptionInterpreters\ComparatorMapper;
 
@@ -33,7 +34,7 @@ class ComparatorMapperTest extends TestCase {
 
 		$instance = new ComparatorMapper();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->mapComparator( $valueDescription, $value );
 	}
 

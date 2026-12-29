@@ -5,6 +5,8 @@ namespace SMW\Tests\Unit\MediaWiki;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\PageCreator;
 use SMW\Tests\Utils\Mock\MockTitle;
+use WikiFilePage;
+use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\PageCreator
@@ -28,7 +30,7 @@ class PageCreatorTest extends TestCase {
 		$instance = new PageCreator();
 
 		$this->assertInstanceOf(
-			'\WikiPage',
+			WikiPage::class,
 			 $instance->createPage( MockTitle::buildMock( __METHOD__ ) )
 		);
 	}
@@ -37,7 +39,7 @@ class PageCreatorTest extends TestCase {
 		$instance = new PageCreator();
 
 		$this->assertInstanceOf(
-			'\WikiFilePage',
+			WikiFilePage::class,
 			 $instance->createFilePage( MockTitle::buildMock( __METHOD__ ) )
 		);
 	}

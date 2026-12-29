@@ -62,7 +62,7 @@ class ProximityPropertyValueLookupTest extends TestCase {
 				);
 			} );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();
@@ -162,7 +162,7 @@ class ProximityPropertyValueLookupTest extends TestCase {
 				}
 			);
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();
@@ -245,7 +245,7 @@ class ProximityPropertyValueLookupTest extends TestCase {
 				);
 			} );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();

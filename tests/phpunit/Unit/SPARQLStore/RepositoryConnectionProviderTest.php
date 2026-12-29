@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\SPARQLStore;
 
 use MediaWiki\Http\HttpRequestFactory;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Connection\ConnectionProvider;
 use SMW\SPARQLStore\RepositoryConnectionProvider;
 use SMW\SPARQLStore\RepositoryConnectors\FourstoreRepositoryConnector;
@@ -195,7 +196,7 @@ class RepositoryConnectionProviderTest extends TestCase {
 		$instance = new RepositoryConnectionProvider( 'custom' );
 		$instance->setHttpRequestFactory( $this->createHttpRequestFactory() );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection();
 	}
 
@@ -208,7 +209,7 @@ class RepositoryConnectionProviderTest extends TestCase {
 		$instance = new RepositoryConnectionProvider( 'custom' );
 		$instance->setHttpRequestFactory( $this->createHttpRequestFactory() );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection();
 	}
 

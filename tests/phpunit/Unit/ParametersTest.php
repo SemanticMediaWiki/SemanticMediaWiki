@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Parameters;
 
@@ -41,7 +42,7 @@ class ParametersTest extends TestCase {
 	public function testUnregisteredKeyThrowsException() {
 		$instance = new Parameters();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'Foo' );
 	}
 

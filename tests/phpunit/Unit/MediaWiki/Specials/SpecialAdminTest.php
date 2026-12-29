@@ -7,6 +7,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\User\User;
+use PermissionsError;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\JobQueue;
@@ -175,7 +176,7 @@ class SpecialAdminTest extends TestCase {
 
 		$instance->getContext()->setUser( $user );
 
-		$this->expectException( 'PermissionsError' );
+		$this->expectException( PermissionsError::class );
 		$instance->execute( $query );
 	}
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -15,6 +16,7 @@ use SMW\DataValues\StringValue;
 use SMW\DataValues\TimeValue;
 use SMW\DataValues\URIValue;
 use SMW\DataValues\WikiPageValue;
+use stdClass;
 
 /**
  * @covers \SMW\DataValueFactory
@@ -36,7 +38,7 @@ class DataValueFactoryTest extends TestCase {
 	public function testAddGetCallable() {
 		$dataValueFactory = DataValueFactory::getInstance();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doRun' ] )
 			->getMock();
@@ -64,7 +66,7 @@ class DataValueFactoryTest extends TestCase {
 
 		$dataValueFactory->addCallable( 'foo.test', [ $this, 'testAddCallableOnAlreadyRegisteredKeyThrowsException' ] );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$dataValueFactory->addCallable( 'foo.test', [ $this, 'testAddCallableOnAlreadyRegisteredKeyThrowsException' ] );
 
 		$dataValueFactory->clearCallable( 'foo.test' );
@@ -78,7 +80,7 @@ class DataValueFactoryTest extends TestCase {
 			'foo'
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$dataValue->getCallable( 'foo.test' );
 	}
 

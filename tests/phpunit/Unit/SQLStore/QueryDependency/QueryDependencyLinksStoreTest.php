@@ -215,7 +215,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$row = new stdClass;
 		$row->s_id = 1001;
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemsFromList' ] )
 			->getMock();
 
@@ -287,7 +287,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$row = new stdClass;
 		$row->s_id = 1001;
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemsFromList' ] )
 			->getMock();
 
@@ -507,7 +507,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 	}
 
 	public function testTryDoUpdateDependenciesByForWhenDependencyListReturnsEmpty() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getId' ] )
 			->getMock();
 

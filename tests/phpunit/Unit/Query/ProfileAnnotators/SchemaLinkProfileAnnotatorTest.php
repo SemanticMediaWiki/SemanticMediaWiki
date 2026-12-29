@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Query\ProfileAnnotators;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Container;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\ContainerSemanticData;
@@ -48,7 +49,7 @@ class SchemaLinkProfileAnnotatorTest extends TestCase {
 
 		$instance = new SchemaLinkProfileAnnotator( $profileAnnotator, [] );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->addAnnotation();
 	}
 

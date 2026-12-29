@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit;
 
+use Closure;
 use MediaWiki\Parser\Parser;
 use PHPUnit\Framework\TestCase;
 use SMW\ParserFunctionFactory;
@@ -94,7 +95,7 @@ class ParserFunctionFactoryTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\Closure',
+			Closure::class,
 			$definition[1]
 		);
 

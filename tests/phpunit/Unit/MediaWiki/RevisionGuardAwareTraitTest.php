@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use SMW\MediaWiki\RevisionGuard;
 use SMW\MediaWiki\RevisionGuardAwareTrait;
 
 /**
@@ -17,11 +19,11 @@ use SMW\MediaWiki\RevisionGuardAwareTrait;
 class RevisionGuardAwareTraitTest extends TestCase {
 
 	public function testSetRevisionGuard() {
-		$title = $this->getMockBuilder( '\MediaWiki\Title\Title' )
+		$title = $this->getMockBuilder( Title::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$revisionGuard = $this->getMockBuilder( '\SMW\MediaWiki\RevisionGuard' )
+		$revisionGuard = $this->getMockBuilder( RevisionGuard::class )
 			->disableOriginalConstructor()
 			->getMock();
 

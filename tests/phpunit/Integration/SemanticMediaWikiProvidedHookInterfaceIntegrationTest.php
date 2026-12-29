@@ -35,6 +35,7 @@ use SMW\SQLStore\SQLStoreUpdater;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use stdClass;
 use Wikimedia\ScopedCallback;
 
 /**
@@ -585,7 +586,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 	}
 
 	public function testRegisteredAfterDataUpdateComplete() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'is' ] )
 			->getMock();
 

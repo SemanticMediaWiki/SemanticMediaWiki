@@ -3,7 +3,12 @@
 namespace SMW\Tests\Unit\EventDispatcher;
 
 use PHPUnit\Framework\TestCase;
+use SMW\EventDispatcher\DispatchContext;
+use SMW\EventDispatcher\Dispatcher\GenericEventDispatcher;
 use SMW\EventDispatcher\EventDispatcherFactory;
+use SMW\EventDispatcher\Listener\GenericCallbackEventListener;
+use SMW\EventDispatcher\Listener\GenericEventListenerCollection;
+use SMW\EventDispatcher\Listener\NullEventListener;
 
 /**
  * @covers \SMW\EventDispatcher\EventDispatcherFactory
@@ -21,12 +26,12 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\EventDispatcherFactory',
+			EventDispatcherFactory::class,
 			$instance
 		);
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\EventDispatcherFactory',
+			EventDispatcherFactory::class,
 			EventDispatcherFactory::getInstance()
 		);
 
@@ -37,7 +42,7 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\DispatchContext',
+			DispatchContext::class,
 			$instance->newDispatchContext()
 		);
 	}
@@ -46,7 +51,7 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Dispatcher\GenericEventDispatcher',
+			GenericEventDispatcher::class,
 			$instance->newGenericEventDispatcher()
 		);
 	}
@@ -55,7 +60,7 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\NullEventListener',
+			NullEventListener::class,
 			$instance->newNullEventListener()
 		);
 	}
@@ -64,7 +69,7 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\GenericCallbackEventListener',
+			GenericCallbackEventListener::class,
 			$instance->newGenericCallbackEventListener()
 		);
 	}
@@ -73,7 +78,7 @@ class EventDispatcherFactoryTest extends TestCase {
 		$instance = new EventDispatcherFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\GenericEventListenerCollection',
+			GenericEventListenerCollection::class,
 			$instance->newGenericEventListenerCollection()
 		);
 	}

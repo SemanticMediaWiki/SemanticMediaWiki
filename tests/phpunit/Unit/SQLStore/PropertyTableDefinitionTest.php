@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SQLStore;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\DataItem;
 use SMW\SQLStore\PropertyTableDefinition;
@@ -60,7 +61,7 @@ class PropertyTableDefinitionTest extends TestCase {
 	public function testGetFixedProperty() {
 		$instance = new PropertyTableDefinition( 'foo', 'bar' );
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->getFixedProperty();
 	}
 

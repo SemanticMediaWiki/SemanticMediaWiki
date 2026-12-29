@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\Lookup;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Error;
 use SMW\DataItems\Property;
 use SMW\MediaWiki\Connection\Database;
@@ -84,7 +85,7 @@ class UndeclaredPropertyListLookupTest extends TestCase {
 			$defaultPropertyType
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->fetchList();
 	}
 
@@ -97,7 +98,7 @@ class UndeclaredPropertyListLookupTest extends TestCase {
 			$this->requestOptions
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->fetchList();
 	}
 

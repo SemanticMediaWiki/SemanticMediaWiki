@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SMW\Maintenance\UpdateQueryDependencies;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
 
@@ -31,7 +32,7 @@ class UpdateQueryDependenciesTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\UpdateQueryDependencies'
+			UpdateQueryDependencies::class
 		);
 
 		$maintenanceRunner->setQuiet();

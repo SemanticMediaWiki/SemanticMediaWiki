@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\TimeValue;
 use SMW\DataValues\ValueFormatters\TimeValueFormatter;
@@ -65,7 +66,7 @@ class TimeValueFormatterTest extends TestCase {
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new TimeValueFormatter();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( TimeValueFormatter::VALUE );
 	}
 

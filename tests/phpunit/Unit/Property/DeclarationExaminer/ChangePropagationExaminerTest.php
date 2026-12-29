@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\MediaWiki\JobQueue;
 use SMW\Property\DeclarationExaminer;
 use SMW\Property\DeclarationExaminer\ChangePropagationExaminer;
 use SMW\Store;
@@ -33,7 +34,7 @@ class ChangePropagationExaminerTest extends TestCase {
 
 		$this->testEnvironment = new TestEnvironment();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

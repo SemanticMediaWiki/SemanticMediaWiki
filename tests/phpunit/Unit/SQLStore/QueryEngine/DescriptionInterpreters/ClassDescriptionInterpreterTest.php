@@ -54,7 +54,7 @@ class ClassDescriptionInterpreterTest extends TestCase {
 	 * @dataProvider descriptionProvider
 	 */
 	public function testCompileDescription( $description, $pageId, $expected ) {
-		$objectIds = $this->getMockBuilder( '\stdClass' )
+		$objectIds = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPageID' ] )
 			->getMock();
 

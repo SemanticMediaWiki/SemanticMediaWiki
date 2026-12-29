@@ -3,12 +3,14 @@
 namespace SMW\Tests\Unit\SQLStore\TableBuilder\Examiner;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\Examiner\IdBorder;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use stdClass;
 
 /**
  * @covers \SMW\SQLStore\TableBuilder\Examiner\IdBorder
@@ -147,7 +149,7 @@ class IdBorderTest extends TestCase {
 			'smw_sortkey' => '',
 		];
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'moveSMWPageID' ] )
 			->getMock();
 
@@ -218,7 +220,7 @@ class IdBorderTest extends TestCase {
 			$this->store
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->check();
 	}
 
@@ -227,7 +229,7 @@ class IdBorderTest extends TestCase {
 			$this->store
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		$instance->check(
 			[

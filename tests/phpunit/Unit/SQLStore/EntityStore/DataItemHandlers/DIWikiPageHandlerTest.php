@@ -7,6 +7,7 @@ use SMW\DataItems\WikiPage;
 use SMW\SQLStore\EntityStore\DataItemHandlers\DIWikiPageHandler;
 use SMW\SQLStore\EntityStore\Exception\DataItemHandlerException;
 use SMW\SQLStore\SQLStore;
+use stdClass;
 
 /**
  * @covers \SMW\SQLStore\EntityStore\DataItemHandlers\DIWikiPageHandler
@@ -65,7 +66,7 @@ class DIWikiPageHandlerTest extends TestCase {
 
 	public function testMutableMethodAccess() {
 		// EntityIdTable
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPageID', 'makeSMWPageID' ] )
 			->getMock();
 

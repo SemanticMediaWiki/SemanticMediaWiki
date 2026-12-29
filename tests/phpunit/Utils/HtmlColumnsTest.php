@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Utils;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Utils\HtmlColumns;
 
@@ -33,7 +34,7 @@ class HtmlColumnsTest extends TestCase {
 	public function testUnknownTypeThrowsException() {
 		$instance = new HtmlColumns();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 
 		$instance->addContents(
 			[ 'Foo' ],

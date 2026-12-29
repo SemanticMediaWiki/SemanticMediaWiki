@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Listener\ChangeListener;
 
 use PHPUnit\Framework\TestCase;
+use SMW\Listener\ChangeListener\ChangeListener;
 use SMW\Listener\ChangeListener\ChangeListenerAwareTrait;
 
 /**
@@ -17,7 +18,7 @@ use SMW\Listener\ChangeListener\ChangeListenerAwareTrait;
 class ChangeListenerAwareTraitTest extends TestCase {
 
 	public function testRegister_Get_Clear() {
-		$changeListener = $this->getMockBuilder( '\SMW\Listener\ChangeListener\ChangeListener' )
+		$changeListener = $this->getMockBuilder( ChangeListener::class )
 			->disableOriginalConstructor()
 			->getMock();
 

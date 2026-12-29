@@ -25,6 +25,7 @@ use SMW\MediaWiki\Renderer\WikitextTemplateRenderer;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Settings;
+use WikiPage;
 
 /**
  * @covers \SMW\MediaWiki\MwCollaboratorFactory
@@ -160,7 +161,7 @@ class MwCollaboratorFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPageInfoProvider() {
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -182,7 +183,7 @@ class MwCollaboratorFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructEditInfo() {
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

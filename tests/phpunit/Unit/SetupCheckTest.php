@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use RuntimeException;
 use SMW\Exception\FileNotReadableException;
 use SMW\SetupCheck;
 use SMW\SetupFile;
@@ -73,7 +74,7 @@ class SetupCheckTest extends TestCase {
 	public function testReadFromFile_InvalidJSON_ThrowsException() {
 		$instance = new SetupCheck( [], $this->setupFile );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->readFromFile( SMW_PHPUNIT_DIR . '/Fixtures/invalid.json' );
 	}
 
@@ -98,7 +99,7 @@ class SetupCheckTest extends TestCase {
 
 		$instance->setErrorType( 'foo' );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getError();
 	}
 

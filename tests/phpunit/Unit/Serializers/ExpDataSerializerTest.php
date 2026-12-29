@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Serializers;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\Export\ExpData;
@@ -30,7 +31,7 @@ class ExpDataSerializerTest extends TestCase {
 	public function testInvalidSerializerObjectThrowsException() {
 		$instance = new ExpDataSerializer();
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->serialize( 'Foo' );
 	}
 

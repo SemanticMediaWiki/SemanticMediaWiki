@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\MediaWiki\Search\ProfileForm;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Request\WebRequest;
+use MediaWiki\Specials\SpecialSearch;
 use MediaWiki\User\User;
 use PHPUnit\Framework\TestCase;
 use SMW\Formatters\Infolink;
@@ -39,7 +40,7 @@ class ProfileFormTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
-		$this->specialSearch = $this->getMockBuilder( '\SpecialSearch' )
+		$this->specialSearch = $this->getMockBuilder( SpecialSearch::class )
 			->disableOriginalConstructor()
 			->getMock();
 

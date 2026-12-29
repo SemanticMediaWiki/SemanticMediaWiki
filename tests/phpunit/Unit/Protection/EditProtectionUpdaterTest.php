@@ -12,6 +12,7 @@ use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\Protection\EditProtectionUpdater;
 use SMW\Tests\TestEnvironment;
+use WikiPage as MediaWikiPage;
 
 /**
  * @covers \SMW\Protection\EditProtectionUpdater
@@ -38,7 +39,7 @@ class EditProtectionUpdaterTest extends TestCase {
 		$this->spyLogger = $this->testEnvironment->getUtilityFactory()->newSpyLogger();
 		$this->dataItemFactory = new DataItemFactory();
 
-		$this->wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$this->wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

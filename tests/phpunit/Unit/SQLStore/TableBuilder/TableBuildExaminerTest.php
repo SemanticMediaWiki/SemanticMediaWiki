@@ -15,6 +15,8 @@ use SMW\SQLStore\TableBuilder\TableBuildExaminer;
 use SMW\SQLStore\TableBuilder\TableBuildExaminerFactory;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use stdClass;
+use Wikimedia\Rdbms\Database as MwDatabase;
 
 /**
  * @covers \SMW\SQLStore\TableBuilder\TableBuildExaminer
@@ -118,7 +120,7 @@ class TableBuildExaminerTest extends TestCase {
 				}
 			);
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'moveSMWPageID' ] )
 			->getMock();
 
@@ -163,7 +165,7 @@ class TableBuildExaminerTest extends TestCase {
 	}
 
 	public function testCheckOnPostDestruction() {
-		$connection = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$connection = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'listTables' ] )
 			->getMockForAbstractClass();
@@ -201,7 +203,7 @@ class TableBuildExaminerTest extends TestCase {
 	}
 
 	public function testGetDatabaseInfo() {
-		$connection = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$connection = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getType', 'getServerInfo' ] )
 			->getMockForAbstractClass();

@@ -18,6 +18,7 @@ use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\PropertyTableInfoFetcher;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 use Wikimedia\ObjectCache\BagOStuff;
 
 /**
@@ -139,7 +140,7 @@ class ChangePropagationDispatchJobTest extends TestCase {
 	public function testGetPendingJobsCount() {
 		$subject = WikiPage::newFromText( 'ChangePropCount' );
 
-		$jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -162,7 +163,7 @@ class ChangePropagationDispatchJobTest extends TestCase {
 	public function testFindAndDispatchOnNonPropertyEntity() {
 		$subject = WikiPage::newFromText( 'Foo' );
 
-		$jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -183,7 +184,7 @@ class ChangePropagationDispatchJobTest extends TestCase {
 	public function testPlanAsJob() {
 		$subject = WikiPage::newFromText( 'Foo' );
 
-		$jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -198,13 +199,13 @@ class ChangePropagationDispatchJobTest extends TestCase {
 	public function testFindAndDispatchOnPropertyEntity() {
 		$subject = WikiPage::newFromText( 'Foo', SMW_NS_PROPERTY );
 
-		$jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 
 		$this->testEnvironment->registerObject( 'JobQueue', $jobQueue );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPropertyID' ] )
 			->getMock();
 

@@ -4,6 +4,9 @@ namespace SMW\Tests\Unit\MediaWiki\Search;
 
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use RuntimeException;
+use SearchDatabase;
+use SearchEngine;
 use SMW\Exception\ClassNotFoundException;
 use SMW\MediaWiki\Search\Exception\SearchDatabaseInvalidTypeException;
 use SMW\MediaWiki\Search\Exception\SearchEngineInvalidTypeException;
@@ -51,7 +54,7 @@ class SearchEngineFactoryTest extends TestCase {
 	}
 
 	public function testGetFallbackSearchEngine_ConstructFromCallable() {
-		$searchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$searchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -64,12 +67,12 @@ class SearchEngineFactoryTest extends TestCase {
 	}
 
 	public function testNewDefaultFallbackSearchEngineForNullFallbackSearchType() {
-		$searchEngine = 'SearchDatabase';
+		$searchEngine = SearchDatabase::class;
 
-		$reflection = new ReflectionClass( 'SearchEngine' );
+		$reflection = new ReflectionClass( SearchEngine::class );
 
 		if ( $reflection->isInstantiable() ) {
-			$searchEngine = 'SearchEngine';
+			$searchEngine = SearchEngine::class;
 		}
 
 		$connection = $this->getMockBuilder( IConnectionProvider::class )
@@ -86,7 +89,7 @@ class SearchEngineFactoryTest extends TestCase {
 		$searchEngineFactory = new SearchEngineFactory();
 
 		$this->assertInstanceOf(
-			'SearchEngine',
+			SearchEngine::class,
 			$searchEngineFactory->newFallbackSearchEngine( $connection )
 		);
 	}
@@ -96,12 +99,12 @@ class SearchEngineFactoryTest extends TestCase {
 
 		$searchEngineFactory = new SearchEngineFactory();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$searchEngineFactory->newFallbackSearchEngine( $this->connection );
 	}
 
 	public function testNewFallbackSearchEngine_ConstructFromCallable() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -138,7 +141,7 @@ class SearchEngineFactoryTest extends TestCase {
 		$searchEngineFactory = new SearchEngineFactory();
 
 		$this->assertInstanceOf(
-			'\SearchDatabase',
+			SearchDatabase::class,
 			$searchEngineFactory->newFallbackSearchEngine( $this->connection )
 		);
 	}

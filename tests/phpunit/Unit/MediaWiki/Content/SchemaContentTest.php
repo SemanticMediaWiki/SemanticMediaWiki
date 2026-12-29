@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Content;
 
+use MediaWiki\Content\JsonContent;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
@@ -22,7 +23,7 @@ class SchemaContentTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceof(
-			'\JsonContent',
+			JsonContent::class,
 			new SchemaContent( 'foo' )
 		);
 	}

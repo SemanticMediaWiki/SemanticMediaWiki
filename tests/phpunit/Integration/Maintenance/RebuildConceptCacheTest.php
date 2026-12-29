@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SMW\Maintenance\RebuildConceptCache;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
 
@@ -31,7 +32,7 @@ class RebuildConceptCacheTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildConceptCache'
+			RebuildConceptCache::class
 		);
 
 		$maintenanceRunner->setQuiet();

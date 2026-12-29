@@ -12,6 +12,7 @@ use SMW\Maintenance\MaintenanceFactory;
 use SMW\Maintenance\MaintenanceHelper;
 use SMW\Maintenance\MaintenanceLogger;
 use SMW\Maintenance\PropertyStatisticsRebuilder;
+use SMW\Maintenance\RebuildPropertyStatistics;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
@@ -96,7 +97,7 @@ class MaintenanceFactoryTest extends TestCase {
 		$instance = new MaintenanceFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\Maintenance\RebuildPropertyStatistics',
+			RebuildPropertyStatistics::class,
 			$instance->newRebuildPropertyStatistics()
 		);
 	}

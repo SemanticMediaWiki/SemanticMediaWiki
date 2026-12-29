@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\TableBuilder;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SQLStore\TableBuilder\MySQLTableBuilder;
 use SMW\SQLStore\TableBuilder\PostgresTableBuilder;
 use SMW\SQLStore\TableBuilder\SQLiteTableBuilder;
@@ -74,12 +75,12 @@ class TableBuilderTest extends TestCase {
 			->method( 'getType' )
 			->willReturn( 'foo' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		TableBuilder::factory( $connection );
 	}
 
 	public function testConstructWithInvalidInstanceThrowsException() {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		TableBuilder::factory( 'foo' );
 	}
 

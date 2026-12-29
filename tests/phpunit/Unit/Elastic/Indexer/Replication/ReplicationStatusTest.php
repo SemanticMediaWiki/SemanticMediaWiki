@@ -39,7 +39,7 @@ class ReplicationStatusTest extends TestCase {
 			$this->connection
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->get( 'Foo' );
 	}
 

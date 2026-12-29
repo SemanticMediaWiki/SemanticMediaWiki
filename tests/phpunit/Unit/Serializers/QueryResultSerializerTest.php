@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Serializers;
 
 use MediaWiki\MediaWikiServices;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
 use SMW\DataItems\DataItem;
@@ -63,7 +64,7 @@ class QueryResultSerializerTest extends TestCase {
 	}
 
 	public function testSerializeOutOfBoundsException() {
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 
 		$instance = new QueryResultSerializer();
 		$instance->serialize( 'Foo' );

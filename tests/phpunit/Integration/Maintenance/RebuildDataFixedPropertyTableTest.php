@@ -7,6 +7,7 @@ use SMW\DataItems\Blob;
 use SMW\DataItems\Number;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\Maintenance\RebuildData;
 use SMW\SQLStore\TableBuilder\FieldType;
 use SMW\SQLStore\TableBuilder\Table;
 use SMW\SQLStore\TableBuilder\TableBuilder;
@@ -106,7 +107,7 @@ class RebuildDataFixedPropertyTableTest extends SMWIntegrationTestCase {
 
 	private function runRebuildData(): void {
 		$runner = UtilityFactory::getInstance()->newRunnerFactory()->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildData'
+			RebuildData::class
 		);
 		$runner->setQuiet();
 		$runner->run();

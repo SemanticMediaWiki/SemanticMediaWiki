@@ -13,6 +13,7 @@ use SMW\Property\Annotators\NullPropertyAnnotator;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Utils\Mock\MockTitle;
+use WikiPage as MediaWikiPage;
 
 /**
  * @covers \SMW\Property\Annotators\CategoryPropertyAnnotator
@@ -162,7 +163,7 @@ class CategoryPropertyAnnotatorTest extends TestCase {
 	public function testAddCategoriesWithHiddenCategories( array $parameters, array $expected ) {
 		$expectedPageLookup = $parameters['settings']['showHiddenCategories'] ? $this->never() : $this->atLeastOnce();
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

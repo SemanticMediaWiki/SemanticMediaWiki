@@ -2,6 +2,8 @@
 
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
+use InvalidArgumentException;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Connection\Database;
@@ -181,7 +183,7 @@ class ConditionBuilderTest extends TestCase {
 	}
 
 	public function testClassDescription() {
-		$objectIds = $this->getMockBuilder( '\stdClass' )
+		$objectIds = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPageID' ] )
 			->getMock();
 
@@ -393,7 +395,7 @@ class ConditionBuilderTest extends TestCase {
 			$this->circularReferenceGuard
 		);
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->findQuerySegment( null );
 	}
 
@@ -405,7 +407,7 @@ class ConditionBuilderTest extends TestCase {
 			$this->circularReferenceGuard
 		);
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->findQuerySegment( 1 );
 	}
 

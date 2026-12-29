@@ -30,6 +30,8 @@ use SMW\SQLStore\EntityStore\EntityIdManager;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
+use stdClass;
+use WikiPage as MediaWikiPage;
 
 /**
  * @covers \SMW\DataUpdater
@@ -90,7 +92,7 @@ class DataUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists' ] )
 			->getMock();
 
@@ -222,7 +224,7 @@ class DataUpdaterTest extends TestCase {
 			return $restrictionStore;
 		} );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -317,7 +319,7 @@ class DataUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -368,7 +370,7 @@ class DataUpdaterTest extends TestCase {
 	public function testDoUpdateForNullRevision( $updateJobStatus ) {
 		$semanticData = $this->semanticDataFactory->newEmptySemanticData( __METHOD__ );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists' ] )
 			->getMock();
 
@@ -389,7 +391,7 @@ class DataUpdaterTest extends TestCase {
 			->method( 'clearData' )
 			->with( $semanticData->getSubject() );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -480,7 +482,7 @@ class DataUpdaterTest extends TestCase {
 
 		$semanticData = $this->semanticDataFactory->setSubject( $wikiPage )->newEmptySemanticData();
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists' ] )
 			->getMock();
 
@@ -492,7 +494,7 @@ class DataUpdaterTest extends TestCase {
 		$store->expects( $this->once() )
 			->method( 'updateData' );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -504,7 +506,7 @@ class DataUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -554,7 +556,7 @@ class DataUpdaterTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( MediaWikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

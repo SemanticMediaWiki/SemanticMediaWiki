@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Structure;
 
+use ConfigPreloadPrimaryKeyTableMutator;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use SMW\Services\ServicesFactory;
@@ -30,7 +31,7 @@ class ConfigPreloadTableListPrimaryKeysCompleteTest extends TestCase {
 
 		require_once $file;
 
-		$reflectionClass = new ReflectionClass( '\ConfigPreloadPrimaryKeyTableMutator' );
+		$reflectionClass = new ReflectionClass( ConfigPreloadPrimaryKeyTableMutator::class );
 		$tableKeys = $reflectionClass->getConstant( 'PRIMARY_KEYS' );
 
 		$unlistedTables = [];

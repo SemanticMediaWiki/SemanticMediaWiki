@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\EntityStore;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Cache\InMemoryLruCache;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -147,7 +148,7 @@ class IdCacheManagerTest extends TestCase {
 	public function testGetThrowsException() {
 		$instance = new IdCacheManager( $this->caches );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->get( 'foo' );
 	}
 
@@ -248,14 +249,14 @@ class IdCacheManagerTest extends TestCase {
 	public function testSetCacheOnTitleWithSpace_ThrowsException() {
 		$instance = new IdCacheManager( $this->caches );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->setCache( 'foo bar', '', '', '', '', '' );
 	}
 
 	public function testSetCacheOnTitleAsArray_ThrowsException() {
 		$instance = new IdCacheManager( $this->caches );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->setCache( [ 'foo bar' ], '', '', '', '', '' );
 	}
 

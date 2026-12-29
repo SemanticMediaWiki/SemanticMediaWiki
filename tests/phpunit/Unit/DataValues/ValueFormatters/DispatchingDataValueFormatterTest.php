@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
 use SMW\DataValues\ValueFormatters\DispatchingDataValueFormatter;
@@ -115,7 +116,7 @@ class DispatchingDataValueFormatterTest extends TestCase {
 		$instance = new DispatchingDataValueFormatter();
 		$instance->addDataValueFormatter( $dataValueFormatter );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getDataValueFormatterFor( $dataValue );
 	}
 

@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\Deserializers;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataModel\SemanticData;
 use SMW\Deserializers\SemanticDataDeserializer;
 use SMW\Exception\DataItemDeserializationException;
@@ -28,7 +30,7 @@ class SemanticDataDeserializerTest extends TestCase {
 	public function testDeserializerInvalidVersionThrowsException() {
 		$instance = new SemanticDataDeserializer();
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 
 		$instance->deserialize(
 			[ 'version' => 'Foo' ]
@@ -48,7 +50,7 @@ class SemanticDataDeserializerTest extends TestCase {
 	public function testDeserializerForMissingSubjectThrowsException() {
 		$instance = new SemanticDataDeserializer();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->deserialize( [] );
 	}
 

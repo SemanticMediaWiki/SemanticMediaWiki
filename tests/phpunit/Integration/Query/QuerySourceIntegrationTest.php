@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\Query;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Query\QueryProcessor;
 use SMW\Query\QueryResult;
 use SMW\Store;
@@ -162,7 +163,7 @@ class QuerySourceIntegrationTest extends TestCase {
 			'source=foobar'
 		];
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$this->makeQueryResultFromRawParameters( $rawParams );
 	}
 

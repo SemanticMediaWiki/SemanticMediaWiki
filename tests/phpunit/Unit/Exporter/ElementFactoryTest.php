@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Exporter;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItemFactory;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\GeoCoord;
@@ -54,7 +55,7 @@ class ElementFactoryTest extends TestCase {
 			return new stdclass;
 		} );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newFromDataItem( $dataItemFactory->newDIBlob( 'foo' ) );
 	}
 

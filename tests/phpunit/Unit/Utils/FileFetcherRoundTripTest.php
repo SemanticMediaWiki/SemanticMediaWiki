@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Utils;
 
+use Iterator;
 use PHPUnit\Framework\TestCase;
 use SMW\Utils\FileFetcher;
 
@@ -22,7 +23,7 @@ class FileFetcherRoundTripTest extends TestCase {
 		$iterator = $fileFetcher->findByExtension( 'php' );
 
 		$this->assertInstanceof(
-			'\Iterator',
+			Iterator::class,
 			$iterator
 		);
 

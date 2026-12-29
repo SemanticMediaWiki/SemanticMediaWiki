@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataItems;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -76,7 +77,7 @@ class PropertyTest extends TestCase {
 	public function testSetPropertyValueTypeOnPredefinedPropertyThrowsException() {
 		$property = new Property( '_MDAT' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$property->setPropertyValueType( '_txt' );
 	}
 

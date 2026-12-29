@@ -6,6 +6,7 @@ use Exception;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Deferred\CallableUpdate;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\MediaWiki\Deferred\CallableUpdate
@@ -45,7 +46,7 @@ class CallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdate() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -79,7 +80,7 @@ class CallableUpdateTest extends TestCase {
 		$instance->catchExceptionAndRethrow( true );
 		$instance->setLogger( $this->spyLogger );
 
-		$this->expectException( '\Exception' );
+		$this->expectException( Exception::class );
 		$instance->doUpdate();
 
 		$this->assertStringContainsString(
@@ -105,7 +106,7 @@ class CallableUpdateTest extends TestCase {
 	public function testUpdateOnLateCallback() {
 		$instance = new CallableUpdate();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -131,7 +132,7 @@ class CallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdateMarkedAsPendingRunsLikeAnyOther() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -156,7 +157,7 @@ class CallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdateWithDisabledDeferredUpdate() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();

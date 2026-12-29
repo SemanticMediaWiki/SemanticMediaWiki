@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Query\Cache;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\WikiPage;
 use SMW\Query\Cache\CacheStats;
 use SMW\Query\Cache\QueryResultContainer;
@@ -214,7 +215,7 @@ class ResultCacheTest extends TestCase {
 			$this->cacheStats
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getQueryResult( $query );
 	}
 

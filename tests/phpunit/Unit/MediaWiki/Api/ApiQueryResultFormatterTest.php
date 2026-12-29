@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Api;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Api\ApiQueryResultFormatter;
 use SMW\Query\Query;
@@ -45,7 +46,7 @@ class ApiQueryResultFormatterTest extends TestCase {
 
 		$arr = [];
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->setIndexedTagName( $arr, null );
 	}
 

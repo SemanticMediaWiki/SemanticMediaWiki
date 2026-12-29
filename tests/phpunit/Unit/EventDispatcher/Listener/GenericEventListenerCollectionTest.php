@@ -2,7 +2,11 @@
 
 namespace SMW\Tests\Unit\EventDispatcher\Listener;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use SMW\EventDispatcher\EventListener;
+use SMW\EventDispatcher\EventListenerCollection;
 use SMW\EventDispatcher\Listener\GenericCallbackEventListener;
 use SMW\EventDispatcher\Listener\GenericEventListenerCollection;
 
@@ -20,18 +24,18 @@ class GenericEventListenerCollectionTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\EventListenerCollection',
+			EventListenerCollection::class,
 			new GenericEventListenerCollection()
 		);
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\GenericEventListenerCollection',
+			GenericEventListenerCollection::class,
 			new GenericEventListenerCollection()
 		);
 	}
 
 	public function testRegisterListener() {
-		$eventListener = $this->getMockBuilder( '\SMW\EventDispatcher\EventListener' )
+		$eventListener = $this->getMockBuilder( EventListener::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -49,13 +53,13 @@ class GenericEventListenerCollectionTest extends TestCase {
 	}
 
 	public function testTryRegisterListenerUsingInvalidEventIdentifierThrowsException() {
-		$eventListener = $this->getMockBuilder( '\SMW\EventDispatcher\EventListener' )
+		$eventListener = $this->getMockBuilder( EventListener::class )
 			->disableOriginalConstructor()
 			->getMock();
 
 		$instance = new GenericEventListenerCollection();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->registerListener( new \stdClass, $eventListener );
 	}
 
@@ -82,18 +86,18 @@ class GenericEventListenerCollectionTest extends TestCase {
 
 		$instance = new GenericEventListenerCollection();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->registerCallback( new \stdClass, $callback );
 	}
 
 	public function testTryRegisterCallbackUsingInvalidCallbackThrowsException() {
-		$eventListener = $this->getMockBuilder( '\SMW\EventDispatcher\EventListener' )
+		$eventListener = $this->getMockBuilder( EventListener::class )
 			->disableOriginalConstructor()
 			->getMock();
 
 		$instance = new GenericEventListenerCollection();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->registerCallback( 'foo', new \stdClass );
 	}
 

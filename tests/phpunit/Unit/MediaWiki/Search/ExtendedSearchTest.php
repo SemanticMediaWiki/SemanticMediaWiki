@@ -5,6 +5,8 @@ namespace SMW\Tests\Unit\MediaWiki\Search;
 use PHPUnit\Framework\TestCase;
 use ReflectionObject;
 use ReflectionProperty;
+use SearchEngine;
+use SearchResultSet as MwSearchResultSet;
 use SearchSuggestionSet;
 use SMW\Formatters\Infolink;
 use SMW\MediaWiki\Search\ExtendedSearch;
@@ -37,7 +39,7 @@ class ExtendedSearchTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
-		$this->fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$this->fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'searchTitle', 'searchText' ] )
 			->getMock();
@@ -94,7 +96,7 @@ class ExtendedSearchTest extends TestCase {
 	public function testSearchTitle_withNonsemanticQuery() {
 		$term = 'Some string that can not be interpreted as a semantic query';
 
-		$searchResultSet = $this->getMockBuilder( 'SearchResultSet' )
+		$searchResultSet = $this->getMockBuilder( MwSearchResultSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -120,7 +122,7 @@ class ExtendedSearchTest extends TestCase {
 	public function testSearchTitle_withEmptyQuery() {
 		$term = '   ';
 
-		$searchResultSet = $this->getMockBuilder( 'SearchResultSet' )
+		$searchResultSet = $this->getMockBuilder( MwSearchResultSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -201,7 +203,7 @@ class ExtendedSearchTest extends TestCase {
 	public function testSearchText_withNonsemanticQuery() {
 		$term = 'Some string that can not be interpreted as a semantic query';
 
-		$searchResultSet = $this->getMockBuilder( 'SearchResultSet' )
+		$searchResultSet = $this->getMockBuilder( MwSearchResultSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -272,7 +274,7 @@ class ExtendedSearchTest extends TestCase {
 				return $query->querymode === Query::MODE_COUNT ? 9001 : $queryResult;
 			} );
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -314,7 +316,7 @@ class ExtendedSearchTest extends TestCase {
 			->method( 'map' )
 			->willReturn( [] );
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -334,7 +336,7 @@ class ExtendedSearchTest extends TestCase {
 	}
 
 	public function testCompletionSearch_NoRelevantPrefix_ReplaceEmptySearchTermWithInfusedTerm() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\MediaWiki\Import\Maintenance;
 
+use SMW\Maintenance\RebuildFulltextSearchTable;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
@@ -51,7 +52,7 @@ class RebuildFulltextSearchTableTest extends SMWIntegrationTestCase {
 
 		$this->titleValidator->assertThatTitleIsKnown( $this->importedTitles );
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\RebuildFulltextSearchTable' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( RebuildFulltextSearchTable::class );
 		$maintenanceRunner->setQuiet()->run();
 	}
 

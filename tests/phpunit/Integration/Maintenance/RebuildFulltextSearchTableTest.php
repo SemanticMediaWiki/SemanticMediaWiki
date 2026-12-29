@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SMW\Maintenance\RebuildFulltextSearchTable;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\FulltextRebuildFixtureTrait;
 
@@ -118,7 +119,7 @@ class RebuildFulltextSearchTableTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildFulltextSearchTable'
+			RebuildFulltextSearchTable::class
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

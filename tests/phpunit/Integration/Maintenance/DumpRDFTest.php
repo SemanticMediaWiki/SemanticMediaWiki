@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\Maintenance;
 
 use SimpleXMLElement;
+use SMW\Maintenance\DumpRDF;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
 
@@ -39,7 +40,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 		$this->editPage( 'Apple', 'A fruit' );
 
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\DumpRDF'
+			DumpRDF::class
 		);
 
 		$maintenanceRunner->setOptions( [ 'individuals' => true ] )->setQuiet()->run();
@@ -54,7 +55,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\DumpRDF'
+			DumpRDF::class
 		);
 
 		$maintenanceRunner->setMessageReporter(
@@ -97,7 +98,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 	 */
 	private function getDumpedPages( array $options ): array {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\DumpRDF'
+			DumpRDF::class
 		);
 
 		$maintenanceRunner->setOptions( $options )->setQuiet()->run();

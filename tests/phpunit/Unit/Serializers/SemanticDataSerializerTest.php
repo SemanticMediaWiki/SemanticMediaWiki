@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Serializers;
 
 use MediaWiki\MediaWikiServices;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\Subobject;
@@ -39,7 +40,7 @@ class SemanticDataSerializerTest extends TestCase {
 	}
 
 	public function testInvalidSerializerObjectThrowsException() {
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 
 		$instance = new SemanticDataSerializer( $this->store );
 		$instance->serialize( 'Foo' );

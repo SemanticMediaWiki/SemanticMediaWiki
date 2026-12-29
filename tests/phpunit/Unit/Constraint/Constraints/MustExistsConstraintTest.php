@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\Constraint\Constraints;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\Constraints\MustExistsConstraint;
 use SMW\DataItemFactory;
 use SMW\DataItems\DataItem;
@@ -113,7 +114,7 @@ class MustExistsConstraintTest extends TestCase {
 
 		$instance = new MustExistsConstraint();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->checkConstraint( $constraint, 'Foo' );
 	}
 

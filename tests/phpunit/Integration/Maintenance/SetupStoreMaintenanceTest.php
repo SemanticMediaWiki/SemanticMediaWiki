@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\Maintenance;
 
 use MediaWiki\Maintenance\MaintenanceFatalError;
 use MediaWiki\MediaWikiServices;
+use SMW\Maintenance\SetupStore;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\SMWDeclarativeHookReseater;
 
@@ -61,7 +62,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 	}
 
 	public function testSetupStore_Delete() {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( SetupStore::class );
 
 		$maintenanceRunner->setQuiet();
 
@@ -104,7 +105,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 
 		$this->titleValidator->assertThatTitleIsKnown( $this->importedTitles );
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( SetupStore::class );
 
 		$maintenanceRunner->setMessageReporter(
 			$this->spyMessageReporter
@@ -120,7 +121,7 @@ class SetupStoreMaintenanceTest extends SMWIntegrationTestCase {
 	}
 
 	public function testUnknownBackendAbortsTheScript() {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\SetupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( SetupStore::class );
 
 		$maintenanceRunner->setOptions(
 			[

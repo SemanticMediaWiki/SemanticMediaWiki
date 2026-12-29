@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Localizer;
 
 use PHPUnit\Framework\TestCase;
+use SMW\Localizer\MessageLocalizer;
 use SMW\Localizer\MessageLocalizerTrait;
 
 /**
@@ -17,7 +18,7 @@ use SMW\Localizer\MessageLocalizerTrait;
 class MessageLocalizerTraitTest extends TestCase {
 
 	public function testMsg() {
-		$messageLocalizer = $this->getMockBuilder( '\SMW\Localizer\MessageLocalizer' )
+		$messageLocalizer = $this->getMockBuilder( MessageLocalizer::class )
 			->disableOriginalConstructor()
 			->getMock();
 

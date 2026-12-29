@@ -2,6 +2,11 @@
 
 namespace SMW\Tests\Utils\Runners;
 
+use SMW\Maintenance\RebuildConceptCache;
+use SMW\Maintenance\RebuildData;
+use SMW\Maintenance\RebuildPropertyStatistics;
+use SMW\Maintenance\SetupStore;
+
 /**
  * @license GPL-2.0-or-later
  * @since   2.1
@@ -38,16 +43,16 @@ class RunnerFactory {
 	public function newMaintenanceRunner( $maintenanceClass ) {
 		switch ( $maintenanceClass ) {
 			case 'rebuildPropertyStatistics':
-				$maintenanceClass = '\SMW\Maintenance\RebuildPropertyStatistics';
+				$maintenanceClass = RebuildPropertyStatistics::class;
 				break;
 			case 'rebuildData':
-				$maintenanceClass = '\SMW\Maintenance\RebuildData';
+				$maintenanceClass = RebuildData::class;
 				break;
 			case 'rebuildConceptCache':
-				$maintenanceClass = '\SMW\Maintenance\RebuildConceptCache';
+				$maintenanceClass = RebuildConceptCache::class;
 				break;
 			case 'setupStore':
-				$maintenanceClass = '\SMW\Maintenance\SetupStore';
+				$maintenanceClass = SetupStore::class;
 				break;
 		}
 

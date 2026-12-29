@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Importer;
 
+use Iterator;
 use PHPUnit\Framework\TestCase;
 use SMW\Importer\ContentIterator;
 use SMW\Importer\JsonContentIterator;
@@ -54,7 +55,7 @@ class JsonContentIteratorTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\Iterator',
+			Iterator::class,
 			$instance->getIterator()
 		);
 	}

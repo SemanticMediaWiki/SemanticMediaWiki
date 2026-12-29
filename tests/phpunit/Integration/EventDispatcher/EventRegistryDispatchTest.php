@@ -7,6 +7,7 @@ use SMW\EventDispatcher\DispatchContext;
 use SMW\EventDispatcher\EventDispatcherFactory;
 use SMW\EventDispatcher\EventListener;
 use SMW\EventDispatcher\EventListenerCollection;
+use stdClass;
 
 /**
  * @group onoi-event-dispatcher
@@ -19,7 +20,7 @@ use SMW\EventDispatcher\EventListenerCollection;
 class EventRegistryDispatchTest extends TestCase {
 
 	public function testDispatchSomeEventsFromCollectionOfListenersWithoutPropagationStop() {
-		$mockTester = $this->getMockBuilder( '\stdClass' )
+		$mockTester = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'doSomething', 'doSomethingElse' ] )
 			->getMock();
 
@@ -45,7 +46,7 @@ class EventRegistryDispatchTest extends TestCase {
 	}
 
 	public function testDispatchSomeEventsFromCollectionOfListenersWithPropagationStop() {
-		$mockTester = $this->getMockBuilder( '\stdClass' )
+		$mockTester = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'doSomething', 'doSomethingElse' ] )
 			->getMock();
 
@@ -72,7 +73,7 @@ class EventRegistryDispatchTest extends TestCase {
 	}
 
 	public function testDispatchSomeEventsThroughAdHocListener() {
-		$mockTester = $this->getMockBuilder( '\stdClass' )
+		$mockTester = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'doSomething' ] )
 			->getMock();
 

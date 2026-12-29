@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\Maintenance;
 
+use SMW\Maintenance\RunImport;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
@@ -35,7 +36,7 @@ class RunImportTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\RunImport'
+			RunImport::class
 		);
 
 		$maintenanceRunner->setMessageReporter(

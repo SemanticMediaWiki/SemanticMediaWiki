@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use Deserializers\Deserializer;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use Serializers\Serializer;
 use SMW\DataItems\WikiPage;
@@ -114,14 +115,14 @@ class SerializerFactoryTest extends TestCase {
 	public function testGetSerializerForUnregisteredSerializerThrowsException() {
 		$instance = new SerializerFactory( $this->store );
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->getSerializerFor( 'Foo' );
 	}
 
 	public function testGetDeserializerForUnregisteredSerializerThrowsException() {
 		$instance = new SerializerFactory( $this->store );
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->getDeserializerFor( [ 'Foo' ] );
 	}
 

@@ -14,6 +14,7 @@ use SMW\SQLStore\Lookup\ProximityPropertyValueLookup;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
+use stdClass;
 use Wikimedia\ObjectCache\BagOStuff;
 use Wikimedia\Rdbms\FakeResultWrapper;
 
@@ -97,7 +98,7 @@ class BrowseTest extends TestCase {
 	 * @dataProvider browseIdProvider
 	 */
 	public function testExecute( $id, $parameters = [] ) {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID' ] )
 			->getMock();

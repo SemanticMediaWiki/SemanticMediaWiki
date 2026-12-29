@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Connection;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\TransactionHandler;
 use Wikimedia\Rdbms\ILBFactory;
 
@@ -118,7 +119,7 @@ class TransactionHandlerTest extends TestCase {
 
 		$instance->markSectionTransaction( __METHOD__ );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->markSectionTransaction( 'Foo' );
 	}
 
@@ -127,7 +128,7 @@ class TransactionHandlerTest extends TestCase {
 			$this->loadBalancerFactory
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->detachSectionTransaction( __METHOD__ );
 	}
 

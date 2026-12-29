@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Exception\StoreNotFoundException;
 use SMW\SPARQLStore\SPARQLStore;
 use SMW\SQLStore\SQLStore;
@@ -62,7 +63,7 @@ class StoreFactoryTest extends TestCase {
 	}
 
 	public function testStoreWithInvalidClassThrowsException() {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		StoreFactory::getStore( 'foo' );
 	}
 

@@ -3,7 +3,9 @@
 namespace SMW\Tests\Unit\Listener\ChangeListener;
 
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use SMW\Listener\ChangeListener\CallableChangeListenerTrait;
+use SMW\Listener\ChangeListener\ChangeRecord;
 
 /**
  * @covers \SMW\Listener\ChangeListener\CallableChangeListenerTrait
@@ -30,7 +32,7 @@ class CallableChangeListenerTraitTest extends TestCase {
 	}
 
 	public function testTrigger() {
-		$logger = $this->getMockBuilder( '\Psr\Log\LoggerInterface' )
+		$logger = $this->getMockBuilder( LoggerInterface::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -50,7 +52,7 @@ class CallableChangeListenerTraitTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\SMW\Listener\ChangeListener\ChangeRecord',
+			ChangeRecord::class,
 			$this->changeRecord
 		);
 	}

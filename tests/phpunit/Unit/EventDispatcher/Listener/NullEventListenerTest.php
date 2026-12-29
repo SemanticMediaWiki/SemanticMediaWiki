@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\EventDispatcher\Listener;
 
 use PHPUnit\Framework\TestCase;
+use SMW\EventDispatcher\EventListener;
 use SMW\EventDispatcher\Listener\NullEventListener;
 
 /**
@@ -19,12 +20,12 @@ class NullEventListenerTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\EventListener',
+			EventListener::class,
 			new NullEventListener()
 		);
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\NullEventListener',
+			NullEventListener::class,
 			new NullEventListener()
 		);
 	}

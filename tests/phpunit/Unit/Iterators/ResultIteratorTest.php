@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Iterators;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Iterators\ResultIterator;
 use Wikimedia\Rdbms\ResultWrapper;
 
@@ -25,7 +26,7 @@ class ResultIteratorTest extends TestCase {
 	}
 
 	public function testInvalidConstructorArgumentThrowsException() {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance = new ResultIterator( 2 );
 	}
 

@@ -2,12 +2,14 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Connection;
 
+use Exception;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\Connection\ConnectionProvider;
 use SMW\Connection\ConnRef;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Connection\TransactionHandler;
+use Wikimedia\Rdbms\Database as MwDatabase;
 use Wikimedia\Rdbms\DBError;
 use Wikimedia\Rdbms\DeleteQueryBuilder;
 use Wikimedia\Rdbms\FakeResultWrapper;
@@ -54,7 +56,7 @@ class DatabaseTest extends TestCase {
 	}
 
 	public function testAddQuotesMethod() {
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'addQuotes' ] )
 			->getMockForAbstractClass();
@@ -91,7 +93,7 @@ class DatabaseTest extends TestCase {
 	 * @dataProvider dbTypeProvider
 	 */
 	public function testTableNameMethod( $type ) {
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'tableName' ] )
 			->getMockForAbstractClass();
@@ -132,7 +134,7 @@ class DatabaseTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$write = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$write = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'query' ] )
 			->getMockForAbstractClass();
@@ -167,7 +169,7 @@ class DatabaseTest extends TestCase {
 	}
 
 	public function testQueryThrowsException() {
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'query' ] )
 			->getMockForAbstractClass();
@@ -196,7 +198,7 @@ class DatabaseTest extends TestCase {
 			$this->transactionHandler
 		);
 
-		$this->expectException( 'Exception' );
+		$this->expectException( Exception::class );
 		$instance->query( 'Foo', __METHOD__ );
 	}
 
@@ -523,7 +525,7 @@ class DatabaseTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$read = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$read = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -548,7 +550,7 @@ class DatabaseTest extends TestCase {
 	}
 
 	public function testDoQueryWithAutoCommit() {
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getFlag', 'clearFlag', 'setFlag', 'query' ] )
 			->getMockForAbstractClass();

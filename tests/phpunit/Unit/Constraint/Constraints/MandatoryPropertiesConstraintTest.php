@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Constraint\Constraints;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\Constraints\MandatoryPropertiesConstraint;
 use SMW\DataItemFactory;
 use SMW\DataItems\WikiPage;
@@ -97,7 +98,7 @@ class MandatoryPropertiesConstraintTest extends TestCase {
 
 		$instance = new MandatoryPropertiesConstraint();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->checkConstraint( $constraint, 'Foo' );
 	}
 

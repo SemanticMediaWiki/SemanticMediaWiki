@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Query\Query;
 use SMW\SQLStore\QueryEngine\HierarchyTempTableBuilder;
@@ -90,7 +91,7 @@ class QuerySegmentListProcessorTest extends TestCase {
 			$hierarchyTempTableBuilder
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->process( 42 );
 	}
 

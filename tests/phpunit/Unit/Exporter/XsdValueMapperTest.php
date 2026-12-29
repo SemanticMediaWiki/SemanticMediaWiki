@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Exporter;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Boolean;
 use SMW\DataItems\Concept;
@@ -49,7 +50,7 @@ class XsdValueMapperTest extends TestCase {
 	 * @dataProvider unsupportedDataItemProvider
 	 */
 	public function testTryToMatchUnsupportedTypeThrowsException( $dataItem ) {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		XsdValueMapper::map( $dataItem );
 	}
 

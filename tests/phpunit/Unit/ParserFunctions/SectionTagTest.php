@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\ParserFunctions;
 
 use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\PPFrame;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\ParserFunctions\SectionTag;
@@ -22,7 +23,7 @@ class SectionTagTest extends TestCase {
 	private $parser;
 
 	protected function setUp(): void {
-		$this->frame = $this->getMockBuilder( '\PPFrame' )
+		$this->frame = $this->getMockBuilder( PPFrame::class )
 			->disableOriginalConstructor()
 			->getMock();
 

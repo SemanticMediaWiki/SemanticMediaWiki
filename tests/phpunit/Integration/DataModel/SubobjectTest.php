@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Integration\DataModel;
 
+use InvalidArgumentException;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,7 @@ class SubobjectTest extends TestCase {
 	public function testSetSemanticWithInvalidIdThrowsException() {
 		$instance = new Subobject( MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ ) );
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->setEmptyContainerForId( '' );
 	}
 

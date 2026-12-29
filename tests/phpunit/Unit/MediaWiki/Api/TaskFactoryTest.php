@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki\Api;
 
 use MediaWiki\HookContainer\HookContainer;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Api\TaskFactory;
 use SMW\MediaWiki\Api\Tasks\Task;
 use SMW\MediaWiki\JobFactory;
@@ -131,7 +132,7 @@ class TaskFactoryTest extends TestCase {
 	public function testNewByTypeOnUnknownTypeThrowsException() {
 		$instance = $this->newTaskFactory();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newByType( '__foo__' );
 	}
 

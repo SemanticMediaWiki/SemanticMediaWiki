@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\Elastic\Indexer\Attachment;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\ContainerSemanticData;
@@ -268,7 +269,7 @@ class FileAttachmentTest extends TestCase {
 			$this->bulk
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->indexAttachmentInfo( $attachmentAnnotator );
 	}
 
@@ -299,7 +300,7 @@ class FileAttachmentTest extends TestCase {
 			$this->bulk
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->indexAttachmentInfo( $attachmentAnnotator );
 	}
 
@@ -314,7 +315,7 @@ class FileAttachmentTest extends TestCase {
 			$this->bulk
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->createAttachment( $dataItem );
 	}
 

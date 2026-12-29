@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\SQLStore\QueryEngine\EngineOptions;
 
@@ -63,7 +64,7 @@ class EngineOptionsTest extends TestCase {
 	public function testUnregisteredKeyThrowsException() {
 		$instance = new EngineOptions();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'Foo' );
 	}
 

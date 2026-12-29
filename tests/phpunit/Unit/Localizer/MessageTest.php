@@ -6,6 +6,7 @@ use MediaWiki\Language\Language;
 use PHPUnit\Framework\TestCase;
 use SMW\Localizer\Message;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\Localizer\Message
@@ -77,7 +78,7 @@ class MessageTest extends TestCase {
 			->method( 'getCode' )
 			->willReturn( 'en' );
 
-		$instanceSpy = $this->getMockBuilder( '\stdClass' )
+		$instanceSpy = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'hasLanguage' ] )
 			->getMock();
 

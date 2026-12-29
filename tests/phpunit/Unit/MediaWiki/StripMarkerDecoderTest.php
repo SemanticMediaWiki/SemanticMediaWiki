@@ -19,7 +19,7 @@ use SMW\MediaWiki\StripMarkerDecoder;
 class StripMarkerDecoderTest extends TestCase {
 
 	public function testCanConstruct() {
-		$stripState = $this->getMockBuilder( '\StripState' )
+		$stripState = $this->getMockBuilder( StripState::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -30,7 +30,7 @@ class StripMarkerDecoderTest extends TestCase {
 	}
 
 	public function testIsSupported() {
-		$stripState = $this->getMockBuilder( '\StripState' )
+		$stripState = $this->getMockBuilder( StripState::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -46,7 +46,7 @@ class StripMarkerDecoderTest extends TestCase {
 	}
 
 	public function testDecodeWithoutStrip() {
-		$stripState = $this->getMockBuilder( '\StripState' )
+		$stripState = $this->getMockBuilder( StripState::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Connection;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Connection\Sequence;
 
@@ -35,7 +36,7 @@ class SequenceTest extends TestCase {
 	}
 
 	public function testConstructWithInvalidConnectionThrowsException() {
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		new Sequence( 'Foo' );
 	}
 

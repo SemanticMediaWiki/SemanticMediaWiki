@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SPARQLStore\QueryEngine;
 
+use Iterator;
 use PHPUnit\Framework\TestCase;
 use SMW\Exporter\Element\ExpLiteral;
 use SMW\SPARQLStore\QueryEngine\RepositoryResult;
@@ -24,7 +25,7 @@ class RepositoryResultTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\Iterator',
+			Iterator::class,
 			new RepositoryResult()
 		);
 	}

@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Page\ConceptPage;
 use SMW\MediaWiki\Page\PropertyPage;
 use SMW\MediaWiki\PageFactory;
@@ -48,7 +49,7 @@ class PageFactoryTest extends TestCase {
 
 		$instance = new PageFactory( $this->store );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newPageFromTitle( $title );
 	}
 

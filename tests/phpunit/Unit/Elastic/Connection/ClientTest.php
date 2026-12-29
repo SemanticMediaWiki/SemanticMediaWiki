@@ -2,6 +2,8 @@
 
 namespace SMW\Tests\Unit\Elastic\Connection;
 
+use Elasticsearch\Client as ElasticClient;
+use Elasticsearch\Namespaces\NodesNamespace;
 use PHPUnit\Framework\TestCase;
 use SMW\Elastic\Config;
 use SMW\Elastic\Connection\Client;
@@ -23,11 +25,11 @@ class ClientTest extends TestCase {
 	private $lockManager;
 
 	protected function setUp(): void {
-		if ( !class_exists( '\Elasticsearch\Client' ) ) {
+		if ( !class_exists( ElasticClient::class ) ) {
 			$this->markTestSkipped( "elasticsearch-php dependency is not available." );
 		}
 
-		$this->elasticClient = $this->getMockBuilder( '\Elasticsearch\Client' )
+		$this->elasticClient = $this->getMockBuilder( ElasticClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -175,7 +177,7 @@ class ClientTest extends TestCase {
 	}
 
 	private function nodesReportVersion( string $version ): void {
-		$nodes = $this->getMockBuilder( '\Elasticsearch\Namespaces\NodesNamespace' )
+		$nodes = $this->getMockBuilder( NodesNamespace::class )
 			->disableOriginalConstructor()
 			->getMock();
 

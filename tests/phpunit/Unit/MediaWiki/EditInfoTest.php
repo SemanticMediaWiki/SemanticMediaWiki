@@ -136,7 +136,7 @@ class EditInfoTest extends TestCase {
 			->method( 'getOutput' )
 			->willReturn( null );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->setConstructorArgs( [ $title ] )
 			->getMock();
 
@@ -161,7 +161,7 @@ class EditInfoTest extends TestCase {
 			->method( 'getOutput' )
 			->willReturn( $output );
 
-		$wikiPage = $this->getMockBuilder( '\WikiPage' )
+		$wikiPage = $this->getMockBuilder( WikiPage::class )
 			->setConstructorArgs( [ $title ] )
 			->getMock();
 
