@@ -123,6 +123,19 @@ class OutdatedPropertyRdfExportDBIntegrationTest extends SMWIntegrationTestCase 
 		);
 	}
 
+	public function testQueryResultIsExportedWithoutOutdatedPropertyThatAnInversePropertyPrints(): void {
+		$this->createPagesAndRemoveProperty( [
+			'Annotated page in printout' => '[[Has target::Page with inverse printout]]',
+			'Property:Outdated property' => '[[Has target::Page with inverse printout]]',
+			'Zebra page in printout' => '[[Has target::Page with inverse printout]]',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Page with inverse printout', 'Annotated page in printout', 'Zebra page in printout' ],
+			$this->getLabels( $this->queryAsRdf( '[[Page with inverse printout]]', '?-Has target' ) )
+		);
+	}
+
 	/**
 	 * Every test needs titles of its own, and its own data on the property's page: the entity table keeps its rows
 	 * between tests, so SMW would take the page for one that it has stored already.

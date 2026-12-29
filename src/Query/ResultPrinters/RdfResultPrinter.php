@@ -3,6 +3,7 @@
 namespace SMW\Query\ResultPrinters;
 
 use SMW\DataItems\Property;
+use SMW\DataTypeRegistry;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
 use SMW\Exporter\ExporterFactory;
@@ -134,6 +135,10 @@ class RdfResultPrinter extends FileExportPrinter {
 		while ( $row ) {
 			if ( !Exporter::isOutdatedProperty( reset( $row )->getResultSubject() ) ) {
 				$serializer->serializeExpData( $this->makeExportData( $exporter, $row ) );
+
+				foreach ( $this->makeInverseExportData( $exporter, $row ) as $expData ) {
+					$serializer->serializeExpData( $expData );
+				}
 			}
 
 			$row = $res->getNext();
@@ -167,12 +172,54 @@ class RdfResultPrinter extends FileExportPrinter {
 					break;
 			}
 
-			if ( $property !== null ) {
+			if ( $property !== null && !$property->isInverse() ) {
 				$exporter->addPropertyValues( $property, $resultarray->getContent(), $expData );
 			}
 		}
 
 		return $expData;
+	}
+
+	/**
+	 * Yields one page at a time, because a row can print more pages than fit in memory
+	 *
+	 * @return iterable<ExpData>
+	 */
+	private function makeInverseExportData( Exporter $exporter, array $row ): iterable {
+		$subject = reset( $row )->getResultSubject();
+
+		foreach ( $row as $resultarray ) {
+			$printRequest = $resultarray->getPrintRequest();
+
+			if ( $printRequest->getMode() !== PrintRequest::PRINT_PROP ) {
+				continue;
+			}
+
+			$property = $printRequest->getData()->getDataItem();
+
+			if ( !$property->isInverse() || $this->printsRecordField( $printRequest ) ) {
+				continue;
+			}
+
+			foreach ( $resultarray->getContent() as $page ) {
+				if ( Exporter::isOutdatedProperty( $page ) ) {
+					continue;
+				}
+
+				$expData = $exporter->makeExportDataForSubject( $page );
+				$exporter->addPropertyValues( $property, [ $subject ], $expData );
+
+				yield $expData;
+			}
+		}
+	}
+
+	/**
+	 * Such a printout has the values of a field instead of the pages that use the property
+	 */
+	private function printsRecordField( PrintRequest $printRequest ): bool {
+		return DataTypeRegistry::getInstance()->isRecordType( $printRequest->getTypeID() ) &&
+			( $printRequest->getParameter( 'index' ) !== false || $printRequest->getParameter( 'lang' ) !== false );
 	}
 
 }

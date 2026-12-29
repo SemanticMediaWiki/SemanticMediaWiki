@@ -5,6 +5,7 @@ namespace SMW\DataItems;
 use MediaWiki\Json\JsonDeserializer;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
+use MWUnknownContentModelException;
 use SMW\Exception\DataItemDeserializationException;
 use SMW\Exception\DataItemException;
 
@@ -179,7 +180,8 @@ class WikiPage extends DataItem {
 	}
 
 	/**
-	 * Returns the page content language
+	 * Returns the page content language, or false when it is unknown, as for a
+	 * page whose content model no extension registers any more
 	 *
 	 * @since 2.5
 	 */
@@ -189,7 +191,10 @@ class WikiPage extends DataItem {
 
 			$title = $this->getTitle();
 			if ( $title !== null ) {
-				$this->pageLanguage = $title->getPageLanguage()->getCode();
+				try {
+					$this->pageLanguage = $title->getPageLanguage()->getCode();
+				} catch ( MWUnknownContentModelException ) {
+				}
 			}
 		}
 

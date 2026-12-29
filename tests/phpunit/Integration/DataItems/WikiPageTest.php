@@ -51,6 +51,16 @@ class WikiPageTest extends AbstractDataItem {
 		$this->assertTrue( $newDi->equals( $di ) );
 	}
 
+	public function testPageWithUnregisteredContentModelHasNoPageLanguage() {
+		$this->setTemporaryHook( 'ContentHandlerDefaultModelFor', static function ( $title, &$model ): void {
+			$model = 'model-of-a-removed-extension';
+		} );
+
+		$this->assertFalse(
+			( new WikiPage( 'Page_with_unregistered_content_model', NS_MAIN ) )->getPageLanguage()
+		);
+	}
+
 	/**
 	 * @dataProvider sortKeyProvider
 	 */

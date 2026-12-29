@@ -322,6 +322,9 @@ class Exporter {
 
 			$prefixedSubjectUrl = Escaper::encodeUri( str_replace( ' ', '_', $prefixedSubjectTitle ) );
 
+			$label = $prefixedSubjectTitle;
+			$maintype_pe = $this->newExpNsResourceById( 'swivt', 'Subject' );
+
 			switch ( $subject->getNamespace() ) {
 				case NS_CATEGORY:
 				case SMW_NS_CONCEPT:
@@ -329,13 +332,13 @@ class Exporter {
 					$label = $pageTitle;
 					break;
 				case SMW_NS_PROPERTY:
-					$property = new Property( $subject->getDBKey() );
-					$maintype_pe = $this->newExpNsResourceById( 'owl', $this->getOWLPropertyType( $property ) );
-					$label = $pageTitle;
+					// "-" marks inverse properties, so a page such as "Property:-Foo" is no property
+					if ( !str_starts_with( $subject->getDBKey(), '-' ) ) {
+						$property = new Property( $subject->getDBKey() );
+						$maintype_pe = $this->newExpNsResourceById( 'owl', $this->getOWLPropertyType( $property ) );
+						$label = $pageTitle;
+					}
 					break;
-				default:
-					$label = $prefixedSubjectTitle;
-					$maintype_pe = $this->newExpNsResourceById( 'swivt', 'Subject' );
 			}
 
 			$expData->addPropertyObjectValue( $this->newExpNsResourceById( 'rdf', 'type' ), $maintype_pe );
