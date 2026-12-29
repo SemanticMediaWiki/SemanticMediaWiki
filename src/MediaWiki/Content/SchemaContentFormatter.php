@@ -3,8 +3,6 @@
 namespace SMW\MediaWiki\Content;
 
 use MediaWiki\MediaWikiServices;
-use Onoi\CodeHighlighter\Geshi;
-use Onoi\CodeHighlighter\Highlighter as CodeHighlighter;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Formatters\Infolink;
@@ -220,29 +218,10 @@ class SchemaContentFormatter {
 	}
 
 	private function schema_body( $text ) {
-		$codeHighlighter = null;
-
-		if ( class_exists( CodeHighlighter::class ) ) {
-			$codeHighlighter = new CodeHighlighter();
-
-			// `yaml` works well enough for both JSON and YAML
-			$codeHighlighter->setLanguage( 'yaml' );
-			// @phan-suppress-next-line PhanUndeclaredClassConstant
-			$codeHighlighter->addOption( Geshi::SET_OVERALL_CLASS, 'content-highlight' );
-		}
-
-		if ( $codeHighlighter !== null && $this->isYaml ) {
-			$text = $codeHighlighter->highlight( $text );
-		} elseif ( $codeHighlighter !== null ) {
-			// @phan-suppress-next-line PhanUndeclaredClassConstant
-			$codeHighlighter->addOption( Geshi::SET_STRINGS_STYLE, 'color: #000' );
-			$text = $codeHighlighter->highlight( $text );
+		if ( $this->isYaml ) {
+			$text = htmlspecialchars( $text );
 		} else {
-			if ( !$this->isYaml ) {
-				$text = json_encode( json_decode( $text ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
-			} else {
-				$text = htmlspecialchars( $text );
-			}
+			$text = json_encode( json_decode( $text ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 		}
 
 		$params = [
