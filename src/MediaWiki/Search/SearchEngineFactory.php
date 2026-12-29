@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki\Search;
 
 use MediaWiki\MediaWikiServices;
+use SearchDatabase;
 use SearchEngine;
 use SMW\Exception\ClassNotFoundException;
 use SMW\MediaWiki\Search\Exception\SearchDatabaseInvalidTypeException;
@@ -93,7 +94,7 @@ class SearchEngineFactory {
 			throw new SearchEngineInvalidTypeException( "$type is not a valid fallback search engine type." );
 		}
 
-		if ( $type !== 'SearchEngine' && !is_subclass_of( $type, 'SearchDatabase' ) ) {
+		if ( $type !== SearchEngine::class && !is_subclass_of( $type, SearchDatabase::class ) ) {
 			throw new SearchDatabaseInvalidTypeException( $type );
 		}
 
