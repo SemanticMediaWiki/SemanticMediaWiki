@@ -727,8 +727,8 @@ class ExportController {
 	 * This function checks whether some article fits into a given namespace
 	 * restriction. Restrictions are encoded as follows: a non-negative number
 	 * requires the namespace to be identical to the given number; "-1"
-	 * requires the namespace to be different from Category, Property, and
-	 * Type; "false" means "no restriction".
+	 * requires the namespace to be different from Category and Property;
+	 * "false" means "no restriction".
 	 *
 	 * @param $res mixed encoding the restriction as described above
 	 * @param $ns integer the namespace constant to be checked
