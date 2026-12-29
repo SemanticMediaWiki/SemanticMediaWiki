@@ -19,7 +19,6 @@ use SMW\NamespaceExaminer;
 use SMW\Query\Language\ConceptDescription;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
-use SMW\RequestOptions;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\StoreFactory;
 use SMW\Utils\PeriodicStatsFlusher;
@@ -229,36 +228,8 @@ class ExportController {
 					}
 				}
 
-				// also print elements of categories
-				if ( NS_CATEGORY === $diWikiPage->getNamespace() ) {
-					$options = new RequestOptions();
-					$options->limit = 100; // Categories can be large, always use limit
-					$instances = StoreFactory::getStore()->getPropertySubjects(
-						new Property( '_INST' ),
-						$diWikiPage,
-						$options
-					);
-					$pinst = new Property( '_INST' );
-
-					foreach ( $instances as $instance ) {
-						if ( $instance instanceof WikiPage &&
-							$this->queue->isNotDone( $instance )
-						) {
-							$semdata = $this->getSemanticData( $instance, true );
-
-							if ( !$semdata instanceof SemanticData ) {
-								continue;
-							}
-
-							$semdata->addPropertyObjectValue( $pinst, $diWikiPage );
-							$expData = Exporter::getInstance()->makeExportData( $semdata );
-							$this->serializer->serializeExpData( $expData );
-						}
-					}
-				} elseif (
-					// print concept members (slightly different code)
-					SMW_NS_CONCEPT === $diWikiPage->getNamespace()
-				) {
+				// also print concept members, which are not among the incoming properties
+				if ( SMW_NS_CONCEPT === $diWikiPage->getNamespace() ) {
 					$desc = new ConceptDescription( $diWikiPage );
 					$desc->addPrintRequest( new PrintRequest( PrintRequest::PRINT_THIS, '' ) );
 					$query = new Query( $desc );

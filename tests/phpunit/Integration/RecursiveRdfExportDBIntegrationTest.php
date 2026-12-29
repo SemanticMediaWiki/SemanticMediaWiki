@@ -124,6 +124,32 @@ class RecursiveRdfExportDBIntegrationTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testRecursiveExportListsPagesOfTheSameCategoryOnce(): void {
+		$this->createPages( [
+			'Trumpet' => '[[Has target::Trombone]] [[Category:Brass]]',
+			'Trombone' => '[[Category:Brass]]',
+			'Category:Brass' => 'No links',
+		] );
+
+		$this->assertSame(
+			[ 'Trumpet', 'Trombone' ],
+			$this->getExportedSubjects( 'Trumpet', recursion: 1, backlinks: true )
+		);
+	}
+
+	public function testExportOfCategoryListsEachMemberOnce(): void {
+		$this->createPages( [
+			'Oak' => '[[Category:Trees]]',
+			'Birch' => '[[Category:Trees]]',
+			'Category:Trees' => 'No links',
+		] );
+
+		$this->assertEqualsCanonicalizing(
+			[ 'Oak', 'Birch' ],
+			$this->getExportedSubjects( 'Category:Trees', recursion: 0, backlinks: true )
+		);
+	}
+
 	/**
 	 * @dataProvider provideConceptQueriesThatNamePages
 	 */
