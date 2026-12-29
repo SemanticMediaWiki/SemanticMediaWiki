@@ -108,9 +108,7 @@ class SchemaContentHandler extends JsonContentHandler {
 	public function preSaveTransform( Content $content, PreSaveTransformParams $pstParams ): Content {
 		'@phan-var SchemaContent $content';
 		return $content->preSaveTransform(
-			// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 			$pstParams->getPage(),
-			// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 			$pstParams->getUser(),
 			$pstParams->getParserOptions()
 		);
