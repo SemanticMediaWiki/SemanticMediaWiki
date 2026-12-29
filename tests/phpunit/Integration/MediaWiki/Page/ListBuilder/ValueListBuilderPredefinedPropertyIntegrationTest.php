@@ -51,12 +51,16 @@ class ValueListBuilderPredefinedPropertyIntegrationTest extends SMWIntegrationTe
 
 	public function testPropertyOfRemovedExtensionIsListedWithItsTextAndTheLanguage(): void {
 		$this->editPage( $this->property->getDiWikiPage()->getTitle(), '[[Has type::Monolingual text]]' );
-		$this->store( new WikiPage( 'Annotated_page', NS_MAIN ), 'Text of annotated page@en' );
+		$this->store( new WikiPage( 'Annotated_page', NS_MAIN ), 'Text of annotated page@en', 'Second text@en' );
 		$this->storePropertyOfRemovedExtension( 'Text of removed property@en' );
 		$this->store( new WikiPage( 'Modification_date', SMW_NS_PROPERTY ), 'Text of predefined property@en' );
 
 		$this->assertEqualsCanonicalizing(
-			[ 'Text of annotated page (en)', 'Text of removed property (en)', 'Text of predefined property (en)' ],
+			[
+				'Text of annotated page (en), Second text (en)',
+				'Text of removed property (en)',
+				'Text of predefined property (en)'
+			],
 			$this->getListedValues()
 		);
 	}
