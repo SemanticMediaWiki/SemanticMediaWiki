@@ -62,6 +62,9 @@
     </exclude>
   </groups>
   <php>
+    <!-- The cycle collector takes about half the CPU time of the integration
+         tests. Without it they use more memory. -->
+    <ini name="zend.enable_gc" value="0"/>
     <var name="smwgMainCacheType" value="hash"/>
     <var name="wgUseFileCache" value="false"/>
     <var name="smwgSparqlDefaultGraph" value="http://example.org/phpunit-testrun"/>
