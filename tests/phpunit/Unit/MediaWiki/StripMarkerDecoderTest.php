@@ -74,11 +74,11 @@ class StripMarkerDecoderTest extends TestCase {
 
 	public function testContentOfATagIsEscaped() {
 		$stripState = new StripState();
-		$stripState->addGeneral( $this->newMarker( 'pre' ), "<pre>[[Foo]] {{Bar}}\n'''a=b''' c:d</pre>" );
+		$stripState->addGeneral( $this->newMarker( 'pre' ), "<pre>[[Foo]] {{Bar}}\n'''a=b''' c:d|e</pre>" );
 
 		$this->assertSame(
 			'&lt;pre&gt;&#x005B;&#x005B;Foo]] &#x007B;&#x007B;Bar}}<br />' .
-			'&#x0027;&#x0027;&#x0027;a&#x003D;b&#x0027;&#x0027;&#x0027; c&#58;d&lt;/pre&gt;',
+			'&#x0027;&#x0027;&#x0027;a&#x003D;b&#x0027;&#x0027;&#x0027; c&#58;d&#124;e&lt;/pre&gt;',
 			$this->decode( $stripState, $this->newMarker( 'pre' ) )
 		);
 	}

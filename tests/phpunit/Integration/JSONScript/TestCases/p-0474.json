@@ -24,6 +24,10 @@
 			"contents": "{{#subobject: |Has description=[https://example.org Site 3] and <nowiki>[[tag 3]]</nowiki> }}"
 		},
 		{
+			"page": "Example/P0474/4",
+			"contents": "{{#set: Has description=[[Example/P0474|page 4]] and <nowiki>tag|4</nowiki> }}"
+		},
+		{
 			"page": "Example/P0474/Q.1",
 			"contents": "{{#ask: [[Has description::+]] |?Has description |format=template |named args=yes |template=P0474 description |link=none }}"
 		}
@@ -41,7 +45,8 @@
 					"<b>Bold 2</b> and ",
 					"tag 2]]</div>",
 					">Site 3</a> and ",
-					"tag 3]]</div>"
+					"tag 3]]</div>",
+					">page 4</a> and tag&#124;4</div>"
 				]
 			}
 		}
