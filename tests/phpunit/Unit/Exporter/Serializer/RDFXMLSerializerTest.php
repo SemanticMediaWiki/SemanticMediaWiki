@@ -72,4 +72,33 @@ class RDFXMLSerializerTest extends TestCase {
 		);
 	}
 
+	public function testClassDeclarationEscapesUri() {
+		$rdfType = new ExpNsResource( 'type', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'rdf' );
+
+		$expData = new ExpData(
+			new ExpNsResource( 'Foo', 'http://example.org/id/', 'wiki' )
+		);
+
+		$expData->addPropertyObjectValue(
+			$rdfType,
+			new ExpNsResource( 'Subject', 'http://semantic-mediawiki.org/swivt/1.0#', 'swivt' )
+		);
+
+		$expData->addPropertyObjectValue(
+			$rdfType,
+			new ExpNsResource( 'Person', 'http://example.net/onto?v=1&ns=', 'onto' )
+		);
+
+		$instance = new RDFXMLSerializer();
+
+		$instance->startSerialization();
+		$instance->serializeExpData( $expData );
+		$instance->finishSerialization();
+
+		$this->assertStringContainsString(
+			'<owl:Class rdf:about="http://example.net/onto?v=1&amp;ns=Person" />',
+			$instance->flushContent()
+		);
+	}
+
 }
