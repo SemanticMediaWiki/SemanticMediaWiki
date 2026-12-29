@@ -2,6 +2,7 @@
 
 namespace SMW\Query;
 
+use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
 use ParamProcessor\Definition\StringParam;
 use ParamProcessor\IParam;
@@ -162,12 +163,37 @@ class ResultFormat extends StringParam {
 		// Make sure the format value is valid.
 		$value = self::getValidFormatName( $value );
 
-		// Add the formats parameters to the parameter list.
-		$definitions = QueryProcessor::getResultPrinter( $value )->getParamDefinitions(
-			$definitions
+		// A format can add parameters without a key, so key them all by name.
+		$formatDefinitions = self::getCleanDefinitions(
+			QueryProcessor::getResultPrinter( $value )->getParamDefinitions( $definitions )
 		);
 
+		$this->warnAboutReplacedParameters( $value, $definitions, $formatDefinitions );
+
+		$definitions = $formatDefinitions;
+
 		return $value;
+	}
+
+	private function warnAboutReplacedParameters( string $format, array $inherited, array $formatDefinitions ): void {
+		$replaced = [];
+
+		foreach ( $formatDefinitions as $name => $definition ) {
+			// Formats replace limit to change its default.
+			if ( $name !== 'limit' && isset( $inherited[$name] ) && $inherited[$name] !== $definition ) {
+				$replaced[] = $name;
+			}
+		}
+
+		if ( $replaced !== [] ) {
+			LoggerFactory::getInstance( 'smw' )->warning(
+				'Result format "{format}" replaced inherited query parameter definitions: {parameters}',
+				[
+					'format' => $format,
+					'parameters' => implode( ', ', $replaced ),
+				]
+			);
+		}
 	}
 
 }

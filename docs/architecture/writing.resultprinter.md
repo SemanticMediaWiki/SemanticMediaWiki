@@ -110,6 +110,8 @@ The `ResultPrinter::getParamDefinitions` function returns the allowed parameters
 	}
 </pre>
 
+Do not add a parameter with the name of one that SMW itself uses: `format`, `source`, `limit`, `offset`, `cursor`, `link`, `sort`, `order`, `headers`, `mainlabel`, `intro`, `outro`, `searchlabel`, `default`, `import-annotation` or `@control`. It replaces SMW's definition and can break queries, so SMW logs a warning to the `smw` log channel. To change the default limit, adjust the inherited definition: `$definitions['limit']->setDefault( 100 );`
+
 ### Building an output
 
 This is an example from the [`DsvResultPrinter.php`](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/src/Query/ResultPrinters/DsvResultPrinter.php).
