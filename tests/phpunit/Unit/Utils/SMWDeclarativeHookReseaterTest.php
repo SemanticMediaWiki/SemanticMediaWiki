@@ -48,17 +48,19 @@ class SMWDeclarativeHookReseaterTest extends TestCase {
 	}
 
 	public function testReseatDeclarativeHandlersRebuildsSmwHandlers(): void {
-		$beforeIds = $this->snapshotSmwHandlerObjectIds( 'ParserFirstCallInit' );
+		// HookContainer creates its handlers on first use
+		$this->reseater->reseatDeclarativeHandlers();
+		$before = $this->getSmwHandlers( 'ParserFirstCallInit' );
 
 		$this->reseater->reseatDeclarativeHandlers();
 
-		$afterIds = $this->snapshotSmwHandlerObjectIds( 'ParserFirstCallInit' );
+		$after = $this->getSmwHandlers( 'ParserFirstCallInit' );
 
-		$this->assertNotEmpty( $beforeIds, 'SMW must have a ParserFirstCallInit handler before reseat' );
-		$this->assertNotEmpty( $afterIds, 'SMW must have a ParserFirstCallInit handler after reseat' );
-		$this->assertNotEquals(
-			$beforeIds,
-			$afterIds,
+		$this->assertCount( 1, $before, 'SMW must have a ParserFirstCallInit handler before reseat' );
+		$this->assertCount( 1, $after, 'SMW must have a ParserFirstCallInit handler after reseat' );
+		$this->assertNotSame(
+			$before[0],
+			$after[0],
 			'reseatDeclarativeHandlers must replace handler instances with fresh ones'
 		);
 	}
@@ -102,19 +104,19 @@ class SMWDeclarativeHookReseaterTest extends TestCase {
 	}
 
 	/**
-	 * @return int[]
+	 * @return object[]
 	 */
-	private function snapshotSmwHandlerObjectIds( string $hook ): array {
+	private function getSmwHandlers( string $hook ): array {
 		$prop = new ReflectionProperty( HookContainer::class, 'handlers' );
 		$all = $prop->getValue( $this->hookContainer );
-		$ids = [];
+		$handlers = [];
 		foreach ( $all[$hook] ?? [] as $entry ) {
 			$cb = $entry['callback'] ?? null;
 			if ( is_array( $cb ) && is_object( $cb[0] ) && str_starts_with( $cb[0]::class, 'SMW\\' ) ) {
-				$ids[] = spl_object_id( $cb[0] );
+				$handlers[] = $cb[0];
 			}
 		}
-		return $ids;
+		return $handlers;
 	}
 
 }

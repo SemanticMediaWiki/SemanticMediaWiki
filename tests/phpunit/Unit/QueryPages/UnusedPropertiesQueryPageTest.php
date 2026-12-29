@@ -2,6 +2,8 @@
 
 namespace SMW\Tests\Unit\QueryPages;
 
+use MediaWiki\Context\RequestContext;
+use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use Skin;
 use SMW\DataItemFactory;
@@ -287,6 +289,10 @@ class UnusedPropertiesQueryPageTest extends TestCase {
 			$this->store,
 			$this->settings
 		);
+
+		$context = new RequestContext();
+		$context->setTitle( Title::makeTitle( NS_SPECIAL, 'UnusedProperties' ) );
+		$instance->setContext( $context );
 
 		// Call doQuery to properly initialize selectOptions and call getResults internally
 		$instance->doQuery( 0, 50 );

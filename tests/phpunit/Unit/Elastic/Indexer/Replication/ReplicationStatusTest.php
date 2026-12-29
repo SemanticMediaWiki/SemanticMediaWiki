@@ -7,6 +7,8 @@ use RuntimeException;
 use SMW\DataItems\Time;
 use SMW\Elastic\Connection\Client;
 use SMW\Elastic\Indexer\Replication\ReplicationStatus;
+use SMW\SQLStore\EntityStore\EntityIdManager;
+use SMW\TypesRegistry;
 
 /**
  * @covers \SMW\Elastic\Indexer\Replication\ReplicationStatus
@@ -25,6 +27,9 @@ class ReplicationStatusTest extends TestCase {
 		$this->connection = $this->getMockBuilder( Client::class )
 			->disableOriginalConstructor()
 			->getMock();
+
+		// Outside of tests, constructing an EntityIdManager sets these
+		EntityIdManager::$special_ids = TypesRegistry::getFixedProperties( 'id' );
 	}
 
 	public function testCanConstruct() {
