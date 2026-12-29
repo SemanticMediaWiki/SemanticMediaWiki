@@ -3,9 +3,10 @@
 namespace SMW\MediaWiki\Content;
 
 use MediaWiki\Content\JsonContent;
+use MediaWiki\Page\PageReference;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Title\Title;
-use MediaWiki\User\User;
+use MediaWiki\User\UserIdentity;
 use RuntimeException;
 use SMW\Exception\JSONParseException;
 use SMW\Schema\SchemaFactory;
@@ -109,7 +110,7 @@ class SchemaContent extends JsonContent {
 	 *
 	 * {@inheritDoc}
 	 */
-	public function preSaveTransform( Title $title, User $user, ParserOptions $popts ): static {
+	public function preSaveTransform( PageReference $page, UserIdentity $user, ParserOptions $popts ): static {
 		// FIXME: WikiPage::doUserEditContent invokes PST before validation. As such, native data
 		// may be invalid (though PST result is discarded later in that case).
 		if ( !$this->isValid() ) {

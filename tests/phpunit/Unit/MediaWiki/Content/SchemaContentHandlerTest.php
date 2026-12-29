@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Content;
 
 use MediaWiki\Content\JsonContentHandler;
+use MediaWiki\Content\Transform\PreSaveTransformParamsValue;
 use MediaWiki\Content\ValidationParams;
 use MediaWiki\Page\PageIdentity;
 use MediaWiki\Page\PageIdentityValue;
@@ -10,6 +11,7 @@ use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
+use MediaWiki\User\UserIdentityValue;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Content\SchemaContent;
 use SMW\MediaWiki\Content\SchemaContentHandler;
@@ -93,6 +95,21 @@ class SchemaContentHandlerTest extends TestCase {
 			Status::class,
 			$instance->validateSave( $schemaContent, $validationParams )
 		);
+	}
+
+	public function testPreSaveTransformFormatsJsonForAnyPageAndUserIdentity() {
+		$handler = new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store );
+
+		$content = $handler->preSaveTransform(
+			new SchemaContent( '{"Foo":42}' ),
+			new PreSaveTransformParamsValue(
+				new PageIdentityValue( 0, 1, 'Foo', PageIdentity::LOCAL ),
+				new UserIdentityValue( 1, 'Bar' ),
+				$this->createMock( ParserOptions::class )
+			)
+		);
+
+		$this->assertSame( "{\n    \"Foo\": 42\n}", $content->getText() );
 	}
 
 	public function testValidateSave_InvalidJSON() {
