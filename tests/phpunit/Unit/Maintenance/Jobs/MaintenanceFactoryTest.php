@@ -96,7 +96,7 @@ class MaintenanceFactoryTest extends TestCase {
 		$instance = new MaintenanceFactory();
 
 		$this->assertInstanceOf(
-			'\SMW\Maintenance\rebuildPropertyStatistics',
+			'\SMW\Maintenance\RebuildPropertyStatistics',
 			$instance->newRebuildPropertyStatistics()
 		);
 	}

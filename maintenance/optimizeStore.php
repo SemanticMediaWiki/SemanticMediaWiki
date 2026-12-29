@@ -31,7 +31,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  * @license GPL-2.0-or-later
  * @since 7.1.0
  */
-class optimizeStore extends Maintenance {
+class OptimizeStore extends Maintenance {
 
 	protected ?MessageReporter $messageReporter = null;
 
@@ -238,6 +238,6 @@ class optimizeStore extends Maintenance {
 }
 
 // @codeCoverageIgnoreStart
-$maintClass = optimizeStore::class;
+$maintClass = OptimizeStore::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

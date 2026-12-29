@@ -31,7 +31,7 @@ class RebuildConceptCacheTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildConceptCache'
+			'\SMW\Maintenance\RebuildConceptCache'
 		);
 
 		$maintenanceRunner->setQuiet();

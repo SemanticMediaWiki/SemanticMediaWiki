@@ -3,14 +3,14 @@
 namespace SMW\Tests\Unit\Maintenance;
 
 use PHPUnit\Framework\TestCase;
-use SMW\Maintenance\optimizeStore;
+use SMW\Maintenance\OptimizeStore;
 use SMW\SPARQLStore\SPARQLStore;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
 
 /**
- * @covers \SMW\Maintenance\optimizeStore
+ * @covers \SMW\Maintenance\OptimizeStore
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -35,8 +35,8 @@ class OptimizeStoreTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			optimizeStore::class,
-			new optimizeStore()
+			OptimizeStore::class,
+			new OptimizeStore()
 		);
 	}
 
@@ -46,7 +46,7 @@ class OptimizeStoreTest extends TestCase {
 		$store->expects( $this->once() )
 			->method( 'optimize' );
 
-		$instance = new optimizeStore();
+		$instance = new OptimizeStore();
 		$instance->setStore( $store );
 		$instance->setMessageReporter( $this->spyMessageReporter );
 
@@ -64,7 +64,7 @@ class OptimizeStoreTest extends TestCase {
 		$store = $this->createMock( SPARQLStore::class );
 		$store->baseStore = $sqlStore;
 
-		$instance = new optimizeStore();
+		$instance = new OptimizeStore();
 		$instance->setStore( $store );
 		$instance->setMessageReporter( $this->spyMessageReporter );
 
@@ -76,7 +76,7 @@ class OptimizeStoreTest extends TestCase {
 	public function testExecuteSkipsNonSqlStore() {
 		$store = $this->createMock( Store::class );
 
-		$instance = new optimizeStore();
+		$instance = new OptimizeStore();
 		$instance->setStore( $store );
 		$instance->setMessageReporter( $this->spyMessageReporter );
 

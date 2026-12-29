@@ -36,7 +36,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  *
  * @author mwjames
  */
-class rebuildElasticMissingDocuments extends Maintenance {
+class RebuildElasticMissingDocuments extends Maintenance {
 
 	/**
 	 * Entities whose documents are read in one request
@@ -443,6 +443,6 @@ class rebuildElasticMissingDocuments extends Maintenance {
 }
 
 // @codeCoverageIgnoreStart
-$maintClass = rebuildElasticMissingDocuments::class;
+$maintClass = RebuildElasticMissingDocuments::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

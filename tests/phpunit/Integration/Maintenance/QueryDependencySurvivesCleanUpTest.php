@@ -121,7 +121,7 @@ class QueryDependencySurvivesCleanUpTest extends SMWIntegrationTestCase {
 		$id = $this->getStore()->getObjectIds()->getId( $entity );
 
 		$runner = UtilityFactory::getInstance()->newRunnerFactory()->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildData'
+			'\SMW\Maintenance\RebuildData'
 		);
 		$runner->setOptions( [ 's' => $id, 'e' => $id, 'skip-properties' => true, 'skip-dispose' => true ] );
 		$runner->setQuiet();

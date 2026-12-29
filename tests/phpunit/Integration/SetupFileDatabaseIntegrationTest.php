@@ -58,7 +58,7 @@ class SetupFileDatabaseIntegrationTest extends SMWIntegrationTestCase {
 
 	public function testLegacyFileFallbackPreservesSurvivorKeysAcrossInstallWrites(): void {
 		// Regression guard for the smoke-discovered data-loss bug:
-		// `HashField::check` -> `populateHashField::setComplete(true)` ->
+		// `HashField::check` -> `PopulateHashField::setComplete(true)` ->
 		// `removeIncompleteTask` fires during install and used to write a
 		// fresh `incomplete_tasks: []` on a legacy upgrade, shadowing the
 		// user's real tasks. The option-B fix in `loadSchema` hydrates

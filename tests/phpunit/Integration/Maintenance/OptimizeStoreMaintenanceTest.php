@@ -27,7 +27,7 @@ class OptimizeStoreMaintenanceTest extends SMWIntegrationTestCase {
 	}
 
 	public function testOptimizeStore() {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\optimizeStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\OptimizeStore' );
 
 		$maintenanceRunner->setMessageReporter(
 			$this->spyMessageReporter
@@ -52,7 +52,7 @@ class OptimizeStoreMaintenanceTest extends SMWIntegrationTestCase {
 			->caller( __METHOD__ )
 			->fetchField();
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\optimizeStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\OptimizeStore' );
 
 		$maintenanceRunner->setMessageReporter(
 			$this->spyMessageReporter

@@ -33,7 +33,7 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  * @license GPL-2.0-or-later
  * @since 7.5.0
  */
-class keepPortugueseUriTypes extends Maintenance {
+class KeepPortugueseUriTypes extends Maintenance {
 
 	/**
 	 * The Portuguese datatype names that changed meaning, in lowercase, with the type each one had before
@@ -223,6 +223,6 @@ class keepPortugueseUriTypes extends Maintenance {
 }
 
 // @codeCoverageIgnoreStart
-$maintClass = keepPortugueseUriTypes::class;
+$maintClass = KeepPortugueseUriTypes::class;
 require_once RUN_MAINTENANCE_IF_MAIN;
 // @codeCoverageIgnoreEnd

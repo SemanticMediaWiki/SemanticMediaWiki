@@ -39,7 +39,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 		$this->editPage( 'Apple', 'A fruit' );
 
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\dumpRDF'
+			'\SMW\Maintenance\DumpRDF'
 		);
 
 		$maintenanceRunner->setOptions( [ 'individuals' => true ] )->setQuiet()->run();
@@ -54,7 +54,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\dumpRDF'
+			'\SMW\Maintenance\DumpRDF'
 		);
 
 		$maintenanceRunner->setMessageReporter(
@@ -97,7 +97,7 @@ class DumpRDFTest extends SMWIntegrationTestCase {
 	 */
 	private function getDumpedPages( array $options ): array {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\dumpRDF'
+			'\SMW\Maintenance\DumpRDF'
 		);
 
 		$maintenanceRunner->setOptions( $options )->setQuiet()->run();

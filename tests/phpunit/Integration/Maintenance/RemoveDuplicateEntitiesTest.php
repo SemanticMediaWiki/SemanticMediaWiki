@@ -31,7 +31,7 @@ class RemoveDuplicateEntitiesTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\removeDuplicateEntities'
+			'\SMW\Maintenance\RemoveDuplicateEntities'
 		);
 
 		$maintenanceRunner->setQuiet();

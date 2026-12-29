@@ -38,16 +38,16 @@ class RunnerFactory {
 	public function newMaintenanceRunner( $maintenanceClass ) {
 		switch ( $maintenanceClass ) {
 			case 'rebuildPropertyStatistics':
-				$maintenanceClass = '\SMW\Maintenance\rebuildPropertyStatistics';
+				$maintenanceClass = '\SMW\Maintenance\RebuildPropertyStatistics';
 				break;
 			case 'rebuildData':
-				$maintenanceClass = '\SMW\Maintenance\rebuildData';
+				$maintenanceClass = '\SMW\Maintenance\RebuildData';
 				break;
 			case 'rebuildConceptCache':
-				$maintenanceClass = '\SMW\Maintenance\rebuildConceptCache';
+				$maintenanceClass = '\SMW\Maintenance\RebuildConceptCache';
 				break;
 			case 'setupStore':
-				$maintenanceClass = '\SMW\Maintenance\setupStore';
+				$maintenanceClass = '\SMW\Maintenance\SetupStore';
 				break;
 		}
 

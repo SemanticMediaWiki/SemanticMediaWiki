@@ -3,7 +3,7 @@
 namespace SMW\SQLStore\TableBuilder\Examiner;
 
 use Onoi\MessageReporter\MessageReporterAwareTrait;
-use SMW\Maintenance\updateEntityCollation;
+use SMW\Maintenance\UpdateEntityCollation;
 use SMW\SetupFile;
 use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;

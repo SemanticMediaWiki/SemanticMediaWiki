@@ -4,7 +4,7 @@ namespace SMW\SQLStore\TableBuilder\Examiner;
 
 use Onoi\MessageReporter\MessageReporterAwareTrait;
 use RuntimeException;
-use SMW\Maintenance\populateHashField;
+use SMW\Maintenance\PopulateHashField;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;
@@ -35,7 +35,7 @@ class HashField {
 	/**
 	 * @var ?PopulateHashField
 	 */
-	private ?populateHashField $populateHashField;
+	private ?PopulateHashField $populateHashField;
 
 	/**
 	 * @since 3.1

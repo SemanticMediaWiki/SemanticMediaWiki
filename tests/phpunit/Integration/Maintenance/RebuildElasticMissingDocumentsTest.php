@@ -43,7 +43,7 @@ class RebuildElasticMissingDocumentsTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildElasticMissingDocuments'
+			'\SMW\Maintenance\RebuildElasticMissingDocuments'
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

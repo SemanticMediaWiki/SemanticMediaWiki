@@ -31,7 +31,7 @@ class PopulateHashFieldTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\populateHashField'
+			'\SMW\Maintenance\PopulateHashField'
 		);
 
 		$maintenanceRunner->setQuiet();

@@ -44,7 +44,7 @@ class RebuildElasticIndexTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\rebuildElasticIndex'
+			'\SMW\Maintenance\RebuildElasticIndex'
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

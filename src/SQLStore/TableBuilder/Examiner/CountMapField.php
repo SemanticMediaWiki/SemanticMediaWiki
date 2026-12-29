@@ -3,7 +3,7 @@
 namespace SMW\SQLStore\TableBuilder\Examiner;
 
 use Onoi\MessageReporter\MessageReporterAwareTrait;
-use SMW\Maintenance\updateEntityCountMap;
+use SMW\Maintenance\UpdateEntityCountMap;
 use SMW\SetupFile;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder;
