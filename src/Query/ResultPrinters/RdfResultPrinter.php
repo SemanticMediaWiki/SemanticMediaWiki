@@ -206,7 +206,7 @@ class RdfResultPrinter extends FileExportPrinter {
 				}
 
 				$expData = $exporter->makeExportDataForSubject( $page );
-				$exporter->addPropertyValues( new Property( $property->getKey() ), [ $subject ], $expData );
+				$exporter->addPropertyValues( $property, [ $subject ], $expData );
 
 				yield $expData;
 			}
