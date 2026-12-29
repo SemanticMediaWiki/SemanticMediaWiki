@@ -35,6 +35,8 @@ class DeepRedirectTargetResolver {
 	 * @throws RuntimeException
 	 */
 	public function findRedirectTargetFor( Title $title ): ?Title {
+		$this->recursiveResolverTracker = [];
+
 		return $this->doResolveRedirectTarget( $title );
 	}
 
