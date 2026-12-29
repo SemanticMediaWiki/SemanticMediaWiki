@@ -12,7 +12,6 @@ use SMW\Tests\Utils\SpyLogger;
  * Needs MediaWiki's test case to replace the logger and to register a format.
  *
  * @covers \SMW\Query\ResultFormat
- * @covers \SMW\Query\Processor\DefaultParamDefinition
  * @group semantic-mediawiki
  *
  * @license GPL-2.0-or-later
@@ -29,7 +28,7 @@ class ResultFormatOverriddenParametersTest extends MediaWikiIntegrationTestCase 
 			}
 		};
 
-		$this->assertSame( [ 'chart: cursor' ], $this->getWarnings( $printer ) );
+		$this->assertSame( [ 'Result format "chart" replaced inherited query parameter definitions: cursor' ], $this->getWarnings( $printer ) );
 	}
 
 	public function testWarnsAboutFormatThatReplacesQueryParameterWithoutUsingItsKey() {
@@ -42,7 +41,7 @@ class ResultFormatOverriddenParametersTest extends MediaWikiIntegrationTestCase 
 			}
 		};
 
-		$this->assertSame( [ 'chart: cursor' ], $this->getWarnings( $printer ) );
+		$this->assertSame( [ 'Result format "chart" replaced inherited query parameter definitions: cursor' ], $this->getWarnings( $printer ) );
 	}
 
 	public function testDoesNotWarnAboutFormatThatReplacesLimitToChangeItsDefault() {
@@ -59,7 +58,7 @@ class ResultFormatOverriddenParametersTest extends MediaWikiIntegrationTestCase 
 	}
 
 	/**
-	 * @return string[] Format and parameters that each warning names
+	 * @return string[] Warnings as they read in the log
 	 */
 	private function getWarnings( TableResultPrinter $printer ): array {
 		$logger = new SpyLogger();
@@ -70,9 +69,9 @@ class ResultFormatOverriddenParametersTest extends MediaWikiIntegrationTestCase 
 
 		$warnings = [];
 
-		foreach ( $logger->getLogs() as [ $level, , $context ] ) {
+		foreach ( $logger->getLogs() as [ $level, $message, $context ] ) {
 			if ( $level === LogLevel::WARNING ) {
-				$warnings[] = $context['format'] . ': ' . $context['parameters'];
+				$warnings[] = strtr( $message, [ '{format}' => $context['format'], '{parameters}' => $context['parameters'] ] );
 			}
 		}
 
