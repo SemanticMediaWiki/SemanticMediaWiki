@@ -47,6 +47,17 @@ class ExporterTest extends TestCase {
 		);
 	}
 
+	public function testPageInPropertyNamespaceThatIsNoPropertyIsLabelledWithItsNamespace() {
+		$exporter = Exporter::getInstance();
+
+		$expData = $exporter->makeExportDataForSubject( new WikiPage( '-Foo', SMW_NS_PROPERTY ) );
+
+		$this->assertSame(
+			'Property:-Foo',
+			$expData->getValues( $exporter->newExpNsResourceById( 'rdfs', 'label' ) )[0]->getLexicalForm()
+		);
+	}
+
 	/**
 	 * @dataProvider dataItemExpElementProvider
 	 */

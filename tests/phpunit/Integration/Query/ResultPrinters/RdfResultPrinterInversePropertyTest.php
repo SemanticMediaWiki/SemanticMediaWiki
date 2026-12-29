@@ -9,8 +9,8 @@ use SMW\Tests\TestEnvironment;
 
 /**
  * Needs stored pages, because the store looks up what an inverse property
- * prints. JSONScript only compares strings, which do not show the page that a
- * statement belongs to.
+ * prints. Not a JSONScript test, because tying a statement to its page there
+ * takes a regular expression over the XML.
  *
  * @covers \SMW\Query\ResultPrinters\RdfResultPrinter
  * @group semantic-mediawiki
@@ -53,18 +53,6 @@ class RdfResultPrinterInversePropertyTest extends SMWIntegrationTestCase {
 
 		$this->assertSame( [ 'Vienna -> Austria' ], $this->getStatements( $rdf, 'property:Has_country' ) );
 		$this->assertSame( [ 'Vienna -> Austria' ], $this->getStatements( $rdf, 'property:Has_region' ) );
-	}
-
-	public function testPageInPropertyNamespaceThatIsNoPropertyIsExported() {
-		$this->editPage( 'Property:-Has capital', '[[Has country::Portugal]]' );
-		$this->editPage( 'Portugal', 'A country' );
-
-		$rdf = $this->export( '[[Portugal]]', '?-Has country' );
-
-		$this->assertSame(
-			[ 'Property-3A-2DHas_capital -> Portugal' ],
-			$this->getStatements( $rdf, 'property:Has_country' )
-		);
 	}
 
 	public function testRecordFieldThatAnInversePropertyPrintsIsNotExported() {
