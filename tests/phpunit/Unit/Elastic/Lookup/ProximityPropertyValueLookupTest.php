@@ -9,6 +9,7 @@ use SMW\Elastic\Connection\Client;
 use SMW\Elastic\Lookup\ProximityPropertyValueLookup;
 use SMW\RequestOptions;
 use SMW\SQLStore\SQLStore;
+use stdClass;
 
 /**
  * @covers \SMW\Elastic\Lookup\ProximityPropertyValueLookup
@@ -31,7 +32,7 @@ class ProximityPropertyValueLookupTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->idTable = $this->getMockBuilder( '\stdClass' )
+		$this->idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID' ] )
 			->getMock();

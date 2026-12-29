@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Deferred\TransactionalCallableUpdate;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\MediaWiki\Deferred\TransactionalCallableUpdate
@@ -55,7 +56,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdate() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -101,7 +102,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 			$this->connection
 		);
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -127,7 +128,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdateMarkedAsPendingRunsLikeAnyOther() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -153,7 +154,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 	}
 
 	public function testUpdateWithDisabledDeferredUpdate() {
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -210,7 +211,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 
 		$this->testEnvironment->clearPendingDeferredUpdates();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -245,7 +246,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 
 		$this->testEnvironment->clearPendingDeferredUpdates();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -281,7 +282,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 
 		$this->testEnvironment->clearPendingDeferredUpdates();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();
@@ -317,7 +318,7 @@ class TransactionalCallableUpdateTest extends TestCase {
 
 		$this->testEnvironment->clearPendingDeferredUpdates();
 
-		$test = $this->getMockBuilder( '\stdClass' )
+		$test = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doTest' ] )
 			->getMock();

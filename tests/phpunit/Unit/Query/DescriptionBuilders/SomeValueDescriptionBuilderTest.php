@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query\DescriptionBuilders;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataValues\DataValue;
 use SMW\Query\DescriptionBuilders\SomeValueDescriptionBuilder;
@@ -128,7 +129,7 @@ class SomeValueDescriptionBuilderTest extends TestCase {
 
 		$instance = new SomeValueDescriptionBuilder();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->newDescription( $dataValue, [] );
 	}
 

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Elastic\Indexer\Replication;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Elastic\Indexer\Replication\ReplicationError;
 
@@ -40,7 +41,7 @@ class ReplicationErrorTest extends TestCase {
 			ReplicationError::TYPE_EXCEPTION
 		);
 
-		$this->expectException( '\InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'Foo' );
 	}
 

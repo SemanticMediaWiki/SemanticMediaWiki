@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SQLStore\QueryEngine\ConditionBuilder;
 use SMW\SQLStore\QueryEngine\OrderCondition;
 use SMW\SQLStore\QueryEngine\QuerySegment;
@@ -73,7 +74,7 @@ class OrderConditionTest extends TestCase {
 			]
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->addConditions( $this->conditionBuilder, 42 );
 
 		$querySegment->reset();

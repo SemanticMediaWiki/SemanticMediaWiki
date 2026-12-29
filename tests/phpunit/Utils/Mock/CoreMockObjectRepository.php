@@ -25,6 +25,7 @@ use SMW\Query\Result\ResultArray;
 use SMW\SQLStore\PropertyTableDefinition;
 use SMW\Store;
 use SMW\Store\CacheableResultCollector;
+use stdClass;
 
 /**
  * @codeCoverageIgnore
@@ -427,7 +428,7 @@ class CoreMockObjectRepository extends TestCase implements MockObjectRepository 
 
 		$methods = array_unique( array_merge( $requiredAbstractMethods, $this->builder->getInvokedMethods() ) );
 
-		$idTable = $this->getMockBuilder( 'stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getIdTable' ] )
 			->getMock();

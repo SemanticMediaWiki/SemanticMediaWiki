@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\ParserFunctions;
 
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOutput;
+use MediaWiki\Parser\PPFrame;
 use PHPUnit\Framework\TestCase;
 use SMW\ParserData;
 use SMW\ParserFunctions\DeclareParserFunction;
@@ -56,7 +57,7 @@ class DeclareParserFunctionTest extends TestCase {
 			new ParserOutput()
 		);
 
-		$ppframe = $this->getMockBuilder( '\PPFrame' )
+		$ppframe = $this->getMockBuilder( PPFrame::class )
 			->disableOriginalConstructor()
 			->getMock();
 

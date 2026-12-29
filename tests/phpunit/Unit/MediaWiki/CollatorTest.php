@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use Collation;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Collator;
 
@@ -24,7 +25,7 @@ class CollatorTest extends TestCase {
 	}
 
 	public function testIsIdentical() {
-		$collation = $this->getMockBuilder( '\Collation' )
+		$collation = $this->getMockBuilder( Collation::class )
 			->disableOriginalConstructor()
 			->getMock();
 

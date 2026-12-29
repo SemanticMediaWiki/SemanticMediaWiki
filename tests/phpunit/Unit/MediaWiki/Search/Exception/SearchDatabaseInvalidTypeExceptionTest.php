@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Search\Exception;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Search\Exception\SearchDatabaseInvalidTypeException;
 
 /**
@@ -25,7 +26,7 @@ class SearchDatabaseInvalidTypeExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\RuntimeException',
+			RuntimeException::class,
 			$instance
 		);
 	}

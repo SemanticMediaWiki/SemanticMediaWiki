@@ -3,7 +3,10 @@
 namespace SMW\Tests\Unit\EventDispatcher\Listener;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use SMW\EventDispatcher\EventListener;
 use SMW\EventDispatcher\Listener\GenericCallbackEventListener;
+use stdClass;
 
 /**
  * @covers \SMW\EventDispatcher\Listener\GenericCallbackEventListener
@@ -19,12 +22,12 @@ class GenericCallbackEventListenerTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\EventListener',
+			EventListener::class,
 			new GenericCallbackEventListener()
 		);
 
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\Listener\GenericCallbackEventListener',
+			GenericCallbackEventListener::class,
 			new GenericCallbackEventListener()
 		);
 	}
@@ -32,14 +35,14 @@ class GenericCallbackEventListenerTest extends TestCase {
 	public function testTryRegisterNonCallbackThrowsException() {
 		$instance = new GenericCallbackEventListener();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->registerCallback( 'foo' );
 	}
 
 	public function testRegisterClosure() {
 		$instance = new GenericCallbackEventListener();
 
-		$testClass = $this->getMockBuilder( '\stdClass' )
+		$testClass = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runTest' ] )
 			->getMock();
@@ -56,7 +59,7 @@ class GenericCallbackEventListenerTest extends TestCase {
 	}
 
 	public function testRegisterClosureViaConstrutor() {
-		$testClass = $this->getMockBuilder( '\stdClass' )
+		$testClass = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runTest' ] )
 			->getMock();
@@ -73,7 +76,7 @@ class GenericCallbackEventListenerTest extends TestCase {
 	}
 
 	public function testRegisterExecutableCallbackViaConstrutor() {
-		$mockTester = $this->getMockBuilder( '\stdClass' )
+		$mockTester = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runTest' ] )
 			->getMock();

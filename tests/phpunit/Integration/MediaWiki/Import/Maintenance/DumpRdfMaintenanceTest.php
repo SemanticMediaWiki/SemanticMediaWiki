@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\MediaWiki\Import\Maintenance;
 
 use SMW\Listener\EventListener\EventHandler;
+use SMW\Maintenance\DumpRDF;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\UtilityFactory;
@@ -78,7 +79,7 @@ class DumpRdfMaintenanceTest extends SMWIntegrationTestCase {
 
 		$this->titleValidator->assertThatTitleIsKnown( $this->importedTitles );
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\DumpRDF' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( DumpRDF::class );
 		$maintenanceRunner->setQuiet();
 
 		$this->doExportForDefaultOptions( $maintenanceRunner );

@@ -5,6 +5,7 @@ namespace SMW\Tests;
 use SMW\DataValueFactory;
 use SMW\Elastic\ElasticStore;
 use SMW\Listener\EventListener\EventHandler;
+use SMW\Maintenance\SetupStore;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SPARQLStore\TurtleTriplesBuilder;
 use SMW\Tests\Utils\JSONScript\ApiTestCaseProcessor;
@@ -282,7 +283,7 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 			$this->createPagesFrom( $pageList );
 		}
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( 'setupStore' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( SetupStore::class );
 		$maintenanceRunner->setQuiet();
 		$maintenanceRunner->run();
 	}

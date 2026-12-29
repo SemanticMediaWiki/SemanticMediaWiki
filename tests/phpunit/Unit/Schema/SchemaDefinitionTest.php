@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Schema;
 
+use JsonSerializable;
 use PHPUnit\Framework\TestCase;
 use SMW\Schema\Schema;
 use SMW\Schema\SchemaDefinition;
@@ -31,7 +32,7 @@ class SchemaDefinitionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\JsonSerializable',
+			JsonSerializable::class,
 			$instance
 		);
 	}

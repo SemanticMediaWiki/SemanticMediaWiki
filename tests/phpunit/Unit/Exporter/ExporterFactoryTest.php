@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Exporter;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Export\ExportController;
 use SMW\Export\Exporter;
@@ -66,7 +67,7 @@ class ExporterFactoryTest extends TestCase {
 	public function testSerializerByInvalidType_ThrowsException() {
 		$instance = new ExporterFactory();
 
-		$this->expectException( '\InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->newSerializerByType( 'foo' );
 	}
 

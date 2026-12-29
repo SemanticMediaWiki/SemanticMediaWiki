@@ -4,6 +4,9 @@ namespace SMW\Tests\Unit\MediaWiki\Search;
 
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use SearchDatabase;
+use SearchEngine;
+use SearchSuggestionSet;
 use SMW\MediaWiki\Search\ExtendedSearch;
 use SMW\MediaWiki\Search\ExtendedSearchEngine;
 use SMW\Tests\TestEnvironment;
@@ -44,14 +47,14 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testGetDefaultFallbackSearchEngineForNullFallbackSearchType() {
-		$searchEngine = 'SearchDatabase';
+		$searchEngine = SearchDatabase::class;
 
-		if ( class_exists( 'SearchEngine' ) ) {
+		if ( class_exists( SearchEngine::class ) ) {
 
-			$reflection = new ReflectionClass( 'SearchEngine' );
+			$reflection = new ReflectionClass( SearchEngine::class );
 
 			if ( $reflection->isInstantiable() ) {
-				$searchEngine = 'SearchEngine';
+				$searchEngine = SearchEngine::class;
 			}
 		}
 
@@ -71,13 +74,13 @@ class ExtendedSearchEngineTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'SearchEngine',
+			SearchEngine::class,
 			$searchEngine->getFallbackSearchEngine()
 		);
 	}
 
 	public function testSetGetFallbackSearchEngine() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -94,7 +97,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testSupports() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -115,7 +118,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testNormalizeText() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -137,7 +140,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testUpdate() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -157,7 +160,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testUpdateTitle() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -176,11 +179,11 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testDelete() {
-		if ( !method_exists( 'SearchEngine', 'delete' ) ) {
+		if ( !method_exists( SearchEngine::class, 'delete' ) ) {
 			$this->markTestSkipped( 'SearchEngine::delete() is undefined. Probably not yet present in the tested MW version.' );
 		}
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -199,11 +202,11 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testSetFeatureData() {
-		if ( !method_exists( 'SearchEngine', 'delete' ) ) {
+		if ( !method_exists( SearchEngine::class, 'delete' ) ) {
 			$this->markTestSkipped( 'SearchEngine::delete() is undefined. Probably not yet present in the tested MW version.' );
 		}
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -242,7 +245,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testSetLimitOffset() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -272,7 +275,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testSetNamespaces() {
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -294,11 +297,11 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testSetShowSuggestion() {
-		if ( !method_exists( 'SearchEngine', 'setShowSuggestion' ) ) {
+		if ( !method_exists( SearchEngine::class, 'setShowSuggestion' ) ) {
 			$this->markTestSkipped( 'SearchEngine::setShowSuggestion() is undefined. Probably not yet present in the tested MW version.' );
 		}
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -319,7 +322,7 @@ class ExtendedSearchEngineTest extends TestCase {
 	}
 
 	public function testCompletionSearch_OnEligiblePrefix() {
-		$searchSuggestionSet = $this->getMockBuilder( '\SearchSuggestionSet' )
+		$searchSuggestionSet = $this->getMockBuilder( SearchSuggestionSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -336,7 +339,7 @@ class ExtendedSearchEngineTest extends TestCase {
 			->with( 'in:Foo' )
 			->willReturn( $searchSuggestionSet );
 
-		$fallbackSearchEngine = $this->getMockBuilder( 'SearchEngine' )
+		$fallbackSearchEngine = $this->getMockBuilder( SearchEngine::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -348,13 +351,13 @@ class ExtendedSearchEngineTest extends TestCase {
 		$searchEngine->setFallbackSearchEngine( $fallbackSearchEngine );
 
 		$this->assertInstanceof(
-			'\SearchSuggestionSet',
+			SearchSuggestionSet::class,
 			$searchEngine->completionSearch( 'in:Foo' )
 		);
 	}
 
 	public function testCompletionSearch_NoRelevantPrefix() {
-		$searchSuggestionSet = $this->getMockBuilder( '\SearchSuggestionSet' )
+		$searchSuggestionSet = $this->getMockBuilder( SearchSuggestionSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -378,13 +381,13 @@ class ExtendedSearchEngineTest extends TestCase {
 		$searchEngine->setShowSuggestion( true );
 
 		$this->assertInstanceof(
-			'\SearchSuggestionSet',
+			SearchSuggestionSet::class,
 			$searchEngine->completionSearch( 'Foo' )
 		);
 	}
 
 	public function testCompletionSearchWithVariants() {
-		$searchSuggestionSet = $this->getMockBuilder( '\SearchSuggestionSet' )
+		$searchSuggestionSet = $this->getMockBuilder( SearchSuggestionSet::class )
 			->disableOriginalConstructor()
 			->getMock();
 

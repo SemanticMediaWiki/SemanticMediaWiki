@@ -4,6 +4,7 @@ namespace SMW\Tests\Utils\JSONScript;
 
 use MediaWikiIntegrationTestCase;
 use SMW\Exporter\ExporterFactory;
+use SMW\Maintenance\DumpRDF;
 use SMW\Store;
 use SMW\Tests\Utils\Runners\RunnerFactory;
 use SMW\Tests\Utils\Validators\StringValidator;
@@ -75,7 +76,7 @@ class RdfTestCaseProcessor extends MediaWikiIntegrationTestCase {
 	}
 
 	private function assertDumpRdfOutputForCase( $case ) {
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\DumpRDF' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( DumpRDF::class );
 		$maintenanceRunner->setQuiet();
 
 		$maintenanceRunner->setOptions( $case['dumpRDF']['parameters'] );

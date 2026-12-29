@@ -6,6 +6,7 @@ use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\JobFactory;
+use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\Jobs\DeferredConstraintCheckUpdateJob;
 use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\Tests\TestEnvironment;
@@ -30,7 +31,7 @@ class DeferredConstraintCheckUpdateJobTest extends TestCase {
 
 		$this->testEnvironment = new TestEnvironment();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

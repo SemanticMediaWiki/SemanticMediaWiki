@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItemFactory;
 use SMW\DataItems\Property;
 use SMW\DataValues\ReferenceValue;
@@ -196,7 +197,7 @@ class ReferenceValueFormatterTest extends TestCase {
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new ReferenceValueFormatter();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( ReferenceValueFormatter::VALUE );
 	}
 

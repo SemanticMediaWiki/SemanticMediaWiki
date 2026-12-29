@@ -2,10 +2,12 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Content;
 
+use MediaWiki\Content\JsonContentHandler;
 use MediaWiki\Content\ValidationParams;
 use MediaWiki\Page\PageIdentity;
 use MediaWiki\Page\PageIdentityValue;
 use MediaWiki\Parser\ParserOptions;
+use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +39,7 @@ class SchemaContentHandlerTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceof(
-			'\JsonContentHandler',
+			JsonContentHandler::class,
 			new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store )
 		);
 	}
@@ -88,7 +90,7 @@ class SchemaContentHandlerTest extends TestCase {
 		$validationParams = new ValidationParams( $page, 0 );
 
 		$this->assertInstanceof(
-			'\Status',
+			Status::class,
 			$instance->validateSave( $schemaContent, $validationParams )
 		);
 	}

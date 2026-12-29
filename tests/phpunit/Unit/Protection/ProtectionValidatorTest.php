@@ -10,6 +10,7 @@ use SMW\DataItemFactory;
 use SMW\EntityCache;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\Listener\ChangeListener\ChangeRecord;
+use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\PageCreator;
 use SMW\MediaWiki\PermissionManager;
 use SMW\Protection\ProtectionValidator;
@@ -64,7 +65,7 @@ class ProtectionValidatorTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

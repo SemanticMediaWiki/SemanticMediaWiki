@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
+use Article;
 use IContextSource;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +52,7 @@ class ArticleFromTitleTest extends TestCase {
 			->method( 'getNamespace' )
 			->willReturn( $namespace );
 
-		$article = $this->getMockBuilder( '\Article' )
+		$article = $this->getMockBuilder( Article::class )
 			->disableOriginalConstructor()
 			->getMock();
 

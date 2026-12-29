@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\DataTypeRegistry;
 use SMW\PropertyAliasFinder;
@@ -202,7 +203,7 @@ class PropertyRegistryTest extends TestCase {
 
 		$instance->registerProperty( '_TYPE', '__typ', 'Has type', true, true );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->registerProperty( '_TYPE', '__typ', 'Has type', true, false );
 	}
 

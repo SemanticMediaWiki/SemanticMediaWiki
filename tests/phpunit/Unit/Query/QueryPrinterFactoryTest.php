@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Query\Exception\ResultFormatNotFoundException;
 use SMW\Query\QueryPrinterFactory;
@@ -144,7 +145,7 @@ class QueryPrinterFactoryTest extends TestCase {
 	public function testGetCanonicalNameThrowsException() {
 		$factory = new QueryPrinterFactory();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$factory->getCanonicalName( 9001 );
 	}
 
@@ -154,7 +155,7 @@ class QueryPrinterFactoryTest extends TestCase {
 	public function testRegisterFormatThrowsException( $formatName, $class ) {
 		$factory = new QueryPrinterFactory();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$factory->registerFormat( $formatName, $class );
 	}
 
@@ -176,7 +177,7 @@ class QueryPrinterFactoryTest extends TestCase {
 	public function testRegisterAliasesThrowsException( $formatName, array $aliases ) {
 		$factory = new QueryPrinterFactory();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$factory->registerAliases( $formatName, $aliases );
 	}
 

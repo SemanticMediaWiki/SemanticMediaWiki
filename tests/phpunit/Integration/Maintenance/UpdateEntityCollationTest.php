@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\Maintenance;
 
 use MediaWiki\HookContainer\HookContainer;
 use SMW\DataItems\Property;
+use SMW\Maintenance\UpdateEntityCollation;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\SMWIntegrationTestCase;
 
@@ -92,7 +93,7 @@ class UpdateEntityCollationTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\UpdateEntityCollation'
+			UpdateEntityCollation::class
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

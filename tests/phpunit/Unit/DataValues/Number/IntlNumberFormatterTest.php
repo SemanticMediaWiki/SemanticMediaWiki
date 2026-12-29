@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\DataValues\Number;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataValues\Number\IntlNumberFormatter;
 
@@ -129,7 +130,7 @@ class IntlNumberFormatterTest extends TestCase {
 	public function testTryTogetSeparatorByLanguageOnInvalidTypeThrowsException() {
 		$instance = new IntlNumberFormatter( 10000000 );
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->getSeparatorByLanguage( 'Foo' );
 	}
 

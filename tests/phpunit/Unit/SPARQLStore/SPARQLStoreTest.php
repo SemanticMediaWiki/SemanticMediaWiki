@@ -28,6 +28,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Status;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\SPARQLStore\SPARQLStore
@@ -308,7 +309,7 @@ class SPARQLStoreTest extends TestCase {
 			->method( 'getDescription' )
 			->willReturn( $description );
 
-		$idLookup = $this->getMockBuilder( '\stdClass' )
+		$idLookup = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'warmUpCache' ] )
 			->getMock();

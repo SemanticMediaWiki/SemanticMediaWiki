@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki;
 
 use MediaWiki\MediaWikiServices;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Elastic\Jobs\FileIngestJob;
 use SMW\Elastic\Jobs\IndexerRecoveryJob;
 use SMW\MediaWiki\JobFactory;
@@ -65,7 +66,7 @@ class JobFactoryTest extends TestCase {
 	public function testNewByTypeOnUnknownJobThrowsException() {
 		$instance = new JobFactory();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newByType( 'Foo', MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ ) );
 	}
 

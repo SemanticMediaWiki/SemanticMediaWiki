@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\EntityStore;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Connection\ConnectionManager;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Property;
@@ -122,7 +123,7 @@ class SemanticDataLookupTest extends TestCase {
 			$this->store
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->newStubSemanticData( 'Foo' );
 	}
 
@@ -322,7 +323,7 @@ class SemanticDataLookupTest extends TestCase {
 		$row->prop = 'FOO';
 		$row->v0 = '1001';
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID' ] )
 			->getMock();
@@ -526,7 +527,7 @@ class SemanticDataLookupTest extends TestCase {
 			$this->store
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getSemanticData( 42, null, $propertyTable );
 	}
 

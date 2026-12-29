@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Constraint\Constraints;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\Constraints\SingleValueConstraint;
 use SMW\DataItemFactory;
 use SMW\DataItems\WikiPage;
@@ -101,7 +102,7 @@ class SingleValueConstraintTest extends TestCase {
 
 		$instance = new SingleValueConstraint();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->checkConstraint( $constraint, 'Foo' );
 	}
 

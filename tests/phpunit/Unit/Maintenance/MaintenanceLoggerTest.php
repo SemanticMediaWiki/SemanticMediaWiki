@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Maintenance;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Maintenance\MaintenanceLogger;
 
 /**
@@ -27,7 +28,7 @@ class MaintenanceLoggerTest extends TestCase {
 		$instance = new MaintenanceLogger( 'Foo' );
 		$instance->setMaxNameChars( 2 );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->log( 'bar' );
 	}
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Exception;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Exception\SettingNotFoundException;
 
 /**
@@ -25,7 +26,7 @@ class SettingNotFoundExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\RuntimeException',
+			RuntimeException::class,
 			$instance
 		);
 	}

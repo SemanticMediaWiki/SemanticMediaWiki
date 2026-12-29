@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\Maintenance;
 
 use MediaWiki\Title\Title;
 use SMW\DataItems\WikiPage;
+use SMW\Maintenance\RebuildData;
 use SMW\RequestOptions;
 use SMW\Services\ServicesFactory;
 use SMW\SQLStore\SQLStore;
@@ -121,7 +122,7 @@ class QueryDependencySurvivesCleanUpTest extends SMWIntegrationTestCase {
 		$id = $this->getStore()->getObjectIds()->getId( $entity );
 
 		$runner = UtilityFactory::getInstance()->newRunnerFactory()->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildData'
+			RebuildData::class
 		);
 		$runner->setOptions( [ 's' => $id, 'e' => $id, 'skip-properties' => true, 'skip-dispose' => true ] );
 		$runner->setQuiet();

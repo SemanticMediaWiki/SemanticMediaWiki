@@ -7,6 +7,7 @@ use MediaWiki\Page\RedirectLookup;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleValue;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Number;
@@ -197,7 +198,7 @@ class ConditionBuilderTest extends TestCase {
 		$instance = new ConditionBuilder( $this->descriptionInterpreterFactory );
 		$instance->setSortKeys( [ 'Foo', 'ASC' ] );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConditionFrom( $description );
 	}
 

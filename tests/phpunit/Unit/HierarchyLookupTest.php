@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -405,7 +406,7 @@ class HierarchyLookupTest extends TestCase {
 			$this->cache
 		);
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 
 		$instance->getConsecutiveHierarchyList( new WikiPage( __METHOD__, NS_MAIN ) );
 	}

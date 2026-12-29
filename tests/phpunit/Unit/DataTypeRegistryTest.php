@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit;
 
+use Closure;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\DataItem;
 use SMW\DataTypeRegistry;
@@ -75,7 +76,7 @@ class DataTypeRegistryTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\Closure',
+			Closure::class,
 			$this->dataTypeRegistry->getDataTypeClassById( '_foo' )
 		);
 	}

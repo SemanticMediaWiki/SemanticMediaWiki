@@ -5,6 +5,7 @@ namespace SMW\Tests\Integration\Maintenance;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\Maintenance\UpdateEntityCountMap;
 use SMW\SQLStore\EntityStore\FieldList;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\SMWIntegrationTestCase;
@@ -61,7 +62,7 @@ class UpdateEntityCountMapTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\UpdateEntityCountMap'
+			UpdateEntityCountMap::class
 		);
 
 		$maintenanceRunner->setOptions( $options );

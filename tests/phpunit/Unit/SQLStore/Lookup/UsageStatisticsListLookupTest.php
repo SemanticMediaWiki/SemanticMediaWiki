@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\Lookup;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\Lookup\UsageStatisticsListLookup;
 use SMW\SQLStore\PropertyStatisticsStore;
@@ -93,7 +94,7 @@ class UsageStatisticsListLookupTest extends TestCase {
 			$this->propertyStatisticsStore
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->fetchList();
 	}
 
@@ -153,7 +154,7 @@ class UsageStatisticsListLookupTest extends TestCase {
 			->method( 'getName' )
 			->willReturn( 'smw_fpt_mdat' );
 
-		$objectIdFetcher = $this->getMockBuilder( '\stdClass' )
+		$objectIdFetcher = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID' ] )
 			->getMock();

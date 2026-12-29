@@ -3,8 +3,10 @@
 namespace SMW\Tests\Unit\Parser;
 
 use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\ParserOutput;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Parser\RecursiveTextProcessor;
 use SMW\ParserData;
 
@@ -30,7 +32,7 @@ class RecursiveTextProcessorTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->parserOptions = $this->getMockBuilder( '\ParserOptions' )
+		$this->parserOptions = $this->getMockBuilder( ParserOptions::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -300,7 +302,7 @@ class RecursiveTextProcessorTest extends TestCase {
 			$this->parser
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->transcludeAnnotation( false );
 	}
 

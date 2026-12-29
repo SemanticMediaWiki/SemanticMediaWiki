@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
+use Elasticsearch\Client as ElasticClient;
 use PHPUnit\Framework\TestCase;
 use SMW\Elastic\Config;
 use SMW\Elastic\Connection\Client;
@@ -24,7 +25,7 @@ class SoftwareInfoTest extends TestCase {
 	private const CIRRUS_SEARCH_ENTRY = '[https://www.elastic.co/elasticsearch Elasticsearch]';
 
 	protected function setUp(): void {
-		if ( !class_exists( '\Elasticsearch\Client' ) ) {
+		if ( !class_exists( ElasticClient::class ) ) {
 			$this->markTestSkipped( "elasticsearch-php dependency is not available." );
 		}
 	}
@@ -55,7 +56,7 @@ class SoftwareInfoTest extends TestCase {
 	}
 
 	private function newElasticsearchConnection(): Client {
-		$elasticClient = $this->getMockBuilder( '\Elasticsearch\Client' )
+		$elasticClient = $this->getMockBuilder( ElasticClient::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Connection;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Connection\ConnectionProvider;
 use SMW\Connection\ConnRef;
 
@@ -57,14 +58,14 @@ class ConnRefTest extends TestCase {
 			]
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection( 'Foo' );
 	}
 
 	public function testNoMatchableKeyThrowsException() {
 		$instance = new ConnRef( [] );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection( 'Foo' );
 	}
 

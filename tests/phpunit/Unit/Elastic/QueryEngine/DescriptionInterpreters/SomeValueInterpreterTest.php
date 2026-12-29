@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Elastic\QueryEngine\DescriptionInterpreters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItemFactory;
 use SMW\DataItems\Uri;
 use SMW\Elastic\QueryEngine\ConditionBuilder;
@@ -59,7 +60,7 @@ class SomeValueInterpreterTest extends TestCase {
 			$this->dataItemFactory->newDIWikiPage( 'Foo' )
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->interpretDescription( $description, $options );
 	}
 
@@ -76,7 +77,7 @@ class SomeValueInterpreterTest extends TestCase {
 			$this->dataItemFactory->newDIWikiPage( 'Foo' )
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->interpretDescription( $description, $options );
 	}
 

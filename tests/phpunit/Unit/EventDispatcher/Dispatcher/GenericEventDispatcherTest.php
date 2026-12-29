@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\EventDispatcher\Dispatcher;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\EventDispatcher\DispatchContext;
 use SMW\EventDispatcher\Dispatcher\GenericEventDispatcher;
 use SMW\EventDispatcher\EventDispatcher;
@@ -43,7 +45,7 @@ class GenericEventDispatcherTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->addListener( new stdClass, $eventListener );
 	}
 
@@ -252,7 +254,7 @@ class GenericEventDispatcherTest extends TestCase {
 			->method( 'getCollection' )
 			->willReturn( false );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->addListenerCollection( $eventListenerCollection );
 	}
 

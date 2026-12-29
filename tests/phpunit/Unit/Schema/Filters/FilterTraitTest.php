@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\Schema\Filters;
 use PHPUnit\Framework\TestCase;
 use SMW\Schema\Compartment;
 use SMW\Schema\Filters\FilterTrait;
+use SMW\Schema\SchemaFilter;
 
 /**
  * @covers \SMW\Schema\Filters\FilterTrait
@@ -45,11 +46,11 @@ class FilterTraitTest extends TestCase {
 	}
 
 	public function testSetNodeFilter() {
-		$compartment = $this->getMockBuilder( '\SMW\Schema\Compartment' )
+		$compartment = $this->getMockBuilder( Compartment::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$schemaFilter = $this->getMockBuilder( '\SMW\Schema\SchemaFilter' )
+		$schemaFilter = $this->getMockBuilder( SchemaFilter::class )
 			->disableOriginalConstructor()
 			->getMock();
 

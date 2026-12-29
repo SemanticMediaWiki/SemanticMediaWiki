@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Iterators;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Iterators\ChunkedIterator;
 use TypeError;
@@ -57,7 +58,7 @@ class ChunkedIteratorTest extends TestCase {
 	}
 
 	public function testInvalidChunkSizeArgumentThrowsException() {
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance = new ChunkedIterator( [], -1 );
 	}
 

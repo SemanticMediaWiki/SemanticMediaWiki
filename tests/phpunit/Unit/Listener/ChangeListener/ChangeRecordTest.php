@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Listener\ChangeListener;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Listener\ChangeListener\ChangeRecord;
 
 /**
@@ -94,7 +95,7 @@ class ChangeRecordTest extends TestCase {
 	public function testGetOnNonExistingKey_ThrowsException() {
 		$changeRecord = new ChangeRecord();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$changeRecord->get( 'foo' );
 	}
 

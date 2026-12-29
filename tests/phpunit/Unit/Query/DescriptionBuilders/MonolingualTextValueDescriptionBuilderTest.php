@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query\DescriptionBuilders;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataValueFactory;
 use SMW\DataValues\MonolingualTextValue;
@@ -47,7 +48,7 @@ class MonolingualTextValueDescriptionBuilderTest extends TestCase {
 
 		$instance = new MonolingualTextValueDescriptionBuilder();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->newDescription( $recordValue, [] );
 	}
 

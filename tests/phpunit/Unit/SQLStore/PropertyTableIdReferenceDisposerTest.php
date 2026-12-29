@@ -41,7 +41,7 @@ class PropertyTableIdReferenceDisposerTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemById' ] )
 			->getMock();
 
@@ -493,7 +493,7 @@ class PropertyTableIdReferenceDisposerTest extends TestCase {
 	}
 
 	public function testCleanUpOnTransactionIdleAvoidOnSubobject() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemById' ] )
 			->getMock();
 
@@ -559,7 +559,7 @@ class PropertyTableIdReferenceDisposerTest extends TestCase {
 			$this->markTestSkipped( 'PHPUnit\Framework\MockObject\Builder\InvocationMocker::withConsecutive requires PHPUnit 5.7+.' );
 		}
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemById' ] )
 			->getMock();
 
@@ -614,7 +614,7 @@ class PropertyTableIdReferenceDisposerTest extends TestCase {
 	}
 
 	public function testCleanUpTableEntriesByIdList_NonRedirect() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemById' ] )
 			->getMock();
 
@@ -672,7 +672,7 @@ class PropertyTableIdReferenceDisposerTest extends TestCase {
 	}
 
 	public function testCleanUpTableEntriesByIdList_ExcludesRedirectFromIdTable() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getDataItemById' ] )
 			->getMock();
 

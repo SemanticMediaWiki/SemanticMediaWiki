@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki;
 
+use File;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
@@ -147,7 +148,7 @@ class RevisionGuardTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$file = $this->getMockBuilder( '\File' )
+		$file = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -162,7 +163,7 @@ class RevisionGuardTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\File',
+			File::class,
 			$instance->getFile( $title, $file )
 		);
 	}

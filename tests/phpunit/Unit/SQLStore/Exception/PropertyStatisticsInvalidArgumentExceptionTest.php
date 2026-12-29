@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SQLStore\Exception;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\SQLStore\Exception\PropertyStatisticsInvalidArgumentException;
 
@@ -25,7 +26,7 @@ class PropertyStatisticsInvalidArgumentExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\InvalidArgumentException',
+			InvalidArgumentException::class,
 			$instance
 		);
 	}

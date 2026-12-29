@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Hooks;
 
+use File;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
@@ -18,6 +19,7 @@ use SMW\Property\AnnotatorFactory;
 use SMW\Property\Annotators\NullPropertyAnnotator;
 use SMW\Property\Annotators\PredefinedPropertyAnnotator;
 use SMW\Tests\TestEnvironment;
+use WikiFilePage;
 
 /**
  * @covers \SMW\MediaWiki\Hooks\FileUpload
@@ -83,7 +85,7 @@ class FileUploadTest extends TestCase {
 			->method( 'isSemanticEnabled' )
 			->willReturn( true );
 
-		$file = $this->getMockBuilder( '\File' )
+		$file = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -91,7 +93,7 @@ class FileUploadTest extends TestCase {
 			->method( 'getTitle' )
 			->willReturn( $title );
 
-		$wikiFilePage = $this->getMockBuilder( '\WikiFilePage' )
+		$wikiFilePage = $this->getMockBuilder( WikiFilePage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -159,7 +161,7 @@ class FileUploadTest extends TestCase {
 			->method( 'isSemanticEnabled' )
 			->willReturn( false );
 
-		$file = $this->getMockBuilder( 'File' )
+		$file = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -20,6 +20,7 @@ use SMW\Elastic\Indexer\Replication\ReplicationError;
 use SMW\Elastic\Installer;
 use SMW\Localizer\MessageLocalizer;
 use SMW\MediaWiki\Connection\Database;
+use SMW\MediaWiki\JobQueue;
 use SMW\Options;
 use SMW\SetupFile;
 use SMW\SQLStore\SQLStore;
@@ -29,6 +30,7 @@ use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
 use stdClass;
 use Wikimedia\ObjectCache\HashBagOStuff;
+use Wikimedia\Rdbms\Database as MwDatabase;
 
 /**
  * @covers \SMW\Elastic\ElasticStore
@@ -124,7 +126,7 @@ class ElasticStoreTest extends TestCase {
 			->method( 'newReplaceQueryBuilder' )
 			->willReturnCallback( fn () => $this->createMockReplaceQueryBuilder() );
 
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -231,7 +233,7 @@ class ElasticStoreTest extends TestCase {
 			->method( 'tableName' )
 			->willReturnArgument( 0 );
 
-		$database = $this->getMockBuilder( '\Wikimedia\Rdbms\Database' )
+		$database = $this->getMockBuilder( MwDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -300,7 +302,7 @@ class ElasticStoreTest extends TestCase {
 			return WikiPage::newFromTitle( $job->getTitle() )->equals( $subject );
 		};
 
-		$jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

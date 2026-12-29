@@ -7,7 +7,10 @@ use MWHttpRequest;
 use PHPUnit\Framework\TestCase;
 use SMW\SPARQLStore\QueryEngine\RepositoryResult;
 use SMW\SPARQLStore\RepositoryClient;
+use SMW\SPARQLStore\RepositoryConnectors\FourstoreRepositoryConnector;
+use SMW\SPARQLStore\RepositoryConnectors\FusekiRepositoryConnector;
 use SMW\SPARQLStore\RepositoryConnectors\GenericRepositoryConnector;
+use SMW\SPARQLStore\RepositoryConnectors\VirtuosoRepositoryConnector;
 use SMW\Tests\Utils\Fixtures\Results\FakeRawResultProvider;
 use StatusValue;
 
@@ -137,10 +140,10 @@ class ElementaryRepositoryConnectorTest extends TestCase {
 		foreach ( $this->getRepositoryConnectors() as $repositoryConnector ) {
 
 			switch ( $repositoryConnector ) {
-				case 'SMW\SPARQLStore\RepositoryConnectors\FusekiRepositoryConnector':
+				case FusekiRepositoryConnector::class:
 					$expectedPostField = '&default-graph-uri=' . $encodedDefaultGraph . '&output=xml';
 					break;
-				case 'SMW\SPARQLStore\RepositoryConnectors\FourstoreRepositoryConnector':
+				case FourstoreRepositoryConnector::class:
 					$expectedPostField = "&restricted=1" . '&default-graph-uri=' . $encodedDefaultGraph;
 					break;
 				default:
@@ -160,7 +163,7 @@ class ElementaryRepositoryConnectorTest extends TestCase {
 		foreach ( $this->getRepositoryConnectors() as $repositoryConnector ) {
 
 			switch ( $repositoryConnector ) {
-				case 'SMW\SPARQLStore\RepositoryConnectors\VirtuosoRepositoryConnector':
+				case VirtuosoRepositoryConnector::class:
 					$expectedPostField = 'query=';
 					break;
 				default:

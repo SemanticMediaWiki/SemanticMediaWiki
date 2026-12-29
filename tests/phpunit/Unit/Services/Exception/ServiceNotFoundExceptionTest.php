@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Services\Exception;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\Services\Exception\ServiceNotFoundException;
 
@@ -25,7 +26,7 @@ class ServiceNotFoundExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\InvalidArgumentException',
+			InvalidArgumentException::class,
 			$instance
 		);
 	}

@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\Listener\ChangeListener\ChangeListeners;
 use MediaWiki\HookContainer\HookContainer;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\MediaWiki\Connection\Database;
@@ -156,7 +157,7 @@ class PropertyChangeListenerTest extends TestCase {
 	public function testMissedLoadListenersThrowsException() {
 		$instance = new PropertyChangeListener( $this->store );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->recordChange( 42, [] );
 	}
 

@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\Iterators;
 
 use Countable;
 use Iterator;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SeekableIterator;
 use SMW\Iterators\SeekableIteratorTrait;
@@ -160,7 +161,7 @@ class SeekableIteratorTraitTest extends TestCase {
 	public function testInvalidSeekPositionThrowsException() {
 		$instance = $this->newSeekableIterator();
 
-		$this->expectException( 'OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->seek( 'foo' );
 	}
 

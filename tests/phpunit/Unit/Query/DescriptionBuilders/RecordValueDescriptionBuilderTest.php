@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query\DescriptionBuilders;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Property;
 use SMW\DataValues\RecordValue;
@@ -95,7 +96,7 @@ class RecordValueDescriptionBuilderTest extends TestCase {
 
 		$instance = new RecordValueDescriptionBuilder();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->newDescription( $recordValue, [] );
 	}
 

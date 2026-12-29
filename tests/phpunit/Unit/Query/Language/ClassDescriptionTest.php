@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Query\Language;
 
+use Exception;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\Localizer\Localizer;
@@ -39,7 +40,7 @@ class ClassDescriptionTest extends TestCase {
 	}
 
 	public function testConstructThrowsException() {
-		$this->expectException( 'Exception' );
+		$this->expectException( Exception::class );
 
 		new ClassDescription( new stdClass );
 	}

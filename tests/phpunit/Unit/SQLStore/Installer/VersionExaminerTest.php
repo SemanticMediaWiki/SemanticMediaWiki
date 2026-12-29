@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\Installer;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SetupFile;
 use SMW\SQLStore\Installer\VersionExaminer;
 use SMW\Tests\TestEnvironment;
@@ -87,7 +88,7 @@ class VersionExaminerTest extends TestCase {
 			$connection
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		$requirements = $instance->defineDatabaseRequirements(
 			[ 'foobar' => 2 ]

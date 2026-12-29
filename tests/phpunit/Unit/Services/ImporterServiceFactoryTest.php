@@ -2,12 +2,15 @@
 
 namespace SMW\Tests\Unit\Services;
 
+use ImportSource;
+use ImportStringSource;
 use PHPUnit\Framework\TestCase;
 use SMW\Importer\ContentIterator;
 use SMW\Importer\Importer;
 use SMW\Importer\JsonContentIterator;
 use SMW\Services\ImporterServiceFactory;
 use SMW\Services\ServicesContainer;
+use WikiImporter;
 
 /**
  * @covers \SMW\Services\ImporterServiceFactory
@@ -25,11 +28,11 @@ class ImporterServiceFactoryTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$importStringSource = $this->getMockBuilder( '\ImportStringSource' )
+		$importStringSource = $this->getMockBuilder( ImportStringSource::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$wikiImporter = $this->getMockBuilder( '\WikiImporter' )
+		$wikiImporter = $this->getMockBuilder( WikiImporter::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -62,13 +65,13 @@ class ImporterServiceFactoryTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\ImportStringSource',
+			ImportStringSource::class,
 			$instance->newImportStringSource( 'Foo' )
 		);
 	}
 
 	public function testCanConstructWikiImporter() {
-		$importSource = $this->getMockBuilder( '\ImportSource' )
+		$importSource = $this->getMockBuilder( ImportSource::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -77,7 +80,7 @@ class ImporterServiceFactoryTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\WikiImporter',
+			WikiImporter::class,
 			$instance->newWikiImporter( $importSource )
 		);
 	}

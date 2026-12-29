@@ -12,6 +12,7 @@ use SMW\DataModel\SemanticData;
 use SMW\DependencyValidator;
 use SMW\DependencyValidatorFactory;
 use SMW\MediaWiki\Hooks\ArticleViewHeader;
+use SMW\MediaWiki\JobQueue;
 use SMW\NamespaceExaminer;
 use SMW\Settings;
 use SMW\SQLStore\EntityStore\EntityIdManager;
@@ -58,7 +59,7 @@ class ArticleViewHeaderTest extends TestCase {
 		$this->dependencyValidatorFactory = $this->createMock( DependencyValidatorFactory::class );
 		$this->dependencyValidatorFactory->method( 'newDependencyValidator' )->willReturn( $this->dependencyValidator );
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

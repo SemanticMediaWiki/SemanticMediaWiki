@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\Maintenance;
 
 use SMW\Elastic\ElasticStore;
+use SMW\Maintenance\RebuildElasticMissingDocuments;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
@@ -43,7 +44,7 @@ class RebuildElasticMissingDocumentsTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildElasticMissingDocuments'
+			RebuildElasticMissingDocuments::class
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

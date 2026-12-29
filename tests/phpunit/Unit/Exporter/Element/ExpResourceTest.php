@@ -2,7 +2,9 @@
 
 namespace SMW\Tests\Unit\Exporter\Element;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 use SMW\Exporter\Element\ExpElement;
@@ -75,7 +77,7 @@ class ExpResourceTest extends TestCase {
 	 * @dataProvider invalidConstructorProvider
 	 */
 	public function testInvalidConstructorThrowsException( $uri, $dataItem ) {
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 
 		$instance = new ExpResource(
 			$uri,
@@ -87,7 +89,7 @@ class ExpResourceTest extends TestCase {
 	 * @dataProvider serializationMissingElementProvider
 	 */
 	public function testDeserializiationForMissingElementThrowsException( $serialization ) {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		ExpElement::newFromSerialization(
 			$serialization

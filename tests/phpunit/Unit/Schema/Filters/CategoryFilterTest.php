@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Schema\Filters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Schema\Compartment;
 use SMW\Schema\CompartmentIterator;
 use SMW\Schema\Filters\CategoryFilter;
@@ -79,7 +80,7 @@ class CategoryFilterTest extends TestCase {
 
 		$instance = new CategoryFilter( $callback );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->filter( $compartment );
 	}
 

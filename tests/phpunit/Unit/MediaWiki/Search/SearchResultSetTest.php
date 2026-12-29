@@ -4,6 +4,8 @@ namespace SMW\Tests\Unit\MediaWiki\Search;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use SearchResult;
+use SearchSuggestionSet;
 use SMW\DataItems\WikiPage;
 use SMW\MediaWiki\Search\SearchResultSet;
 use SMW\Query\Excerpts;
@@ -82,9 +84,9 @@ class SearchResultSetTest extends TestCase {
 	}
 
 	public function testNext() {
-		$this->assertInstanceOf( 'SearchResult', $this->resultSet->next() );
-		$this->assertInstanceOf( 'SearchResult', $this->resultSet->next() );
-		$this->assertInstanceOf( 'SearchResult', $this->resultSet->next() );
+		$this->assertInstanceOf( SearchResult::class, $this->resultSet->next() );
+		$this->assertInstanceOf( SearchResult::class, $this->resultSet->next() );
+		$this->assertInstanceOf( SearchResult::class, $this->resultSet->next() );
 		$this->assertFalse( $this->resultSet->next() );
 	}
 
@@ -103,7 +105,7 @@ class SearchResultSetTest extends TestCase {
 
 		foreach ( $res as $searchResult ) {
 			$this->assertInstanceOf(
-				'SearchResult',
+				SearchResult::class,
 				 $searchResult
 			);
 		}
@@ -227,7 +229,7 @@ class SearchResultSetTest extends TestCase {
 		$resultSet = new SearchResultSet( $queryResult, 42 );
 
 		$this->assertInstanceOf(
-			'\SearchSuggestionSet',
+			SearchSuggestionSet::class,
 			$resultSet->newSearchSuggestionSet()
 		);
 	}

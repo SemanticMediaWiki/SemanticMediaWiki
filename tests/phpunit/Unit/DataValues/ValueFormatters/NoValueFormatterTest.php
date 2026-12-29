@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\ValueFormatters\NoValueFormatter;
@@ -71,7 +72,7 @@ class NoValueFormatterTest extends TestCase {
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new NoValueFormatter();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( NoValueFormatter::VALUE );
 	}
 

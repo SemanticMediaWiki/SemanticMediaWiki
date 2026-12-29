@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit;
 
 use ArrayIterator;
+use Iterator;
 use PHPUnit\Framework\TestCase;
 use SMW\Exception\FileNotFoundException;
 use SMW\IteratorFactory;
@@ -52,7 +53,7 @@ class IteratorFactoryTest extends TestCase {
 	public function testCanConstructChunkedIterator() {
 		$instance = new IteratorFactory();
 
-		$iterator = $this->getMockBuilder( '\Iterator' )
+		$iterator = $this->getMockBuilder( Iterator::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Schema;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use SMW\Schema\Compartment;
 use SMW\Schema\CompartmentIterator;
@@ -93,7 +94,7 @@ class CompartmentIteratorTest extends TestCase {
 	public function testSeekOnInvalidPositionThrowsException() {
 		$instance = new CompartmentIterator();
 
-		$this->expectException( '\OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->seek( 0 );
 	}
 
@@ -107,7 +108,7 @@ class CompartmentIteratorTest extends TestCase {
 			$data
 		);
 
-		$this->expectException( '\OutOfBoundsException' );
+		$this->expectException( OutOfBoundsException::class );
 		$instance->seek( 'bar' );
 	}
 

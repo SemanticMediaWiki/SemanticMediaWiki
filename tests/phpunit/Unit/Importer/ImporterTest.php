@@ -10,6 +10,7 @@ use SMW\Importer\Importer;
 use SMW\Importer\JsonContentIterator;
 use SMW\Importer\JsonImportContentsFileDirReader;
 use SMW\Tests\TestEnvironment;
+use WikiPage;
 
 /**
  * @covers \SMW\Importer\Importer
@@ -79,7 +80,7 @@ class ImporterTest extends TestCase {
 		$importContents->setName( 'Foo' );
 		$importContents->setVersion( 1 );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

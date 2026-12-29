@@ -110,7 +110,7 @@ class SomePropertyInterpreterTest extends TestCase {
 	}
 
 	public function testinterpretDescriptionForNonIdSubject() {
-		$proptable = $this->getMockBuilder( '\stdClass' )
+		$proptable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'usesIdSubject' ] )
 			->getMock();
 
@@ -165,7 +165,7 @@ class SomePropertyInterpreterTest extends TestCase {
 			->method( 'findPropertyValueType' )
 			->willReturn( '_txt' );
 
-		$proptable = $this->getMockBuilder( '\stdClass' )
+		$proptable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'usesIdSubject' ] )
 			->getMock();
 
@@ -282,7 +282,7 @@ class SomePropertyInterpreterTest extends TestCase {
 		DataItemHandler $dataItemHandler,
 		stdClass $expected
 	): void {
-		$objectIds = $this->getMockBuilder( '\stdClass' )
+		$objectIds = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPropertyID', 'getSMWPageID' ] )
 			->getMock();
 

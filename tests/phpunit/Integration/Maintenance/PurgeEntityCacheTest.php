@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\Maintenance;
 
 use SMW\DataItems\WikiPage;
 use SMW\EntityCache;
+use SMW\Maintenance\PurgeEntityCache;
 use SMW\Services\ServicesFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
@@ -63,7 +64,7 @@ class PurgeEntityCacheTest extends SMWIntegrationTestCase {
 
 	private function runScript( array $options = [] ): void {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\PurgeEntityCache'
+			PurgeEntityCache::class
 		);
 
 		$maintenanceRunner->setOptions( $options );

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Schema;
 
 use PHPUnit\Framework\TestCase;
+use SMW\MediaWiki\JobQueue;
 use SMW\Schema\Exception\SchemaTypeNotFoundException;
 use SMW\Schema\SchemaDefinition;
 use SMW\Schema\SchemaFactory;
@@ -31,7 +32,7 @@ class SchemaFactoryTest extends TestCase {
 
 		$this->testEnvironment = new TestEnvironment();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

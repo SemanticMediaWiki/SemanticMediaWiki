@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Elastic\Indexer;
 
+use File;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -102,7 +103,7 @@ class FileIndexerTest extends TestCase {
 	private function indexFile(): WikiPage {
 		$url = 'http://example.org/Foo.txt';
 
-		$file = $this->getMockBuilder( '\File' )
+		$file = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 

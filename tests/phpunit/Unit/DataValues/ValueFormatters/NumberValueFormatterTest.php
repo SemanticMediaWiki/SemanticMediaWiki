@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataValues\NumberValue;
 use SMW\DataValues\TemperatureValue;
 use SMW\DataValues\ValueFormatters\NumberValueFormatter;
@@ -135,7 +136,7 @@ class NumberValueFormatterTest extends TestCase {
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new NumberValueFormatter();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( NumberValueFormatter::VALUE );
 	}
 

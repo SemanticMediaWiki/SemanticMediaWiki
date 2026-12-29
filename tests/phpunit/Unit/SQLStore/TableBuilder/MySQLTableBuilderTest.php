@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\TableBuilder;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SQLStore\TableBuilder\MySQLTableBuilder;
 use SMW\SQLStore\TableBuilder\Table;
 use Wikimedia\Rdbms\Database;
@@ -57,7 +58,7 @@ class MySQLTableBuilderTest extends TestCase {
 			->method( 'getType' )
 			->willReturn( 'sqlite' );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		MySQLTableBuilder::factory( $connection );
 	}
 

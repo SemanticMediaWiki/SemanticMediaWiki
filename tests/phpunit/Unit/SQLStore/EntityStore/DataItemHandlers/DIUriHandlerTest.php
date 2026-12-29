@@ -186,7 +186,7 @@ class DIUriHandlerTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\SMWDIUri',
+			Uri::class,
 			$instance->dataItemFromDBKeys( $dbKeys )
 		);
 	}

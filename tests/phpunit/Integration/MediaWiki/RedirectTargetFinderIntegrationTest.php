@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\MediaWiki;
 
 use MediaWiki\MediaWikiServices;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -238,7 +239,7 @@ class RedirectTargetFinderIntegrationTest extends SMWIntegrationTestCase {
 		// Resolver will raise an exception as actions can not act on
 		// a circular redirect oppose to a possible annotation created by the
 		// store
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$deepRedirectTargetResolver->findRedirectTargetFor( $source );
 
 		$this->deletePoolOfPages = [

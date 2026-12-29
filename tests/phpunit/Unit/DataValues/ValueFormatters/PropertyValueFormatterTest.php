@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\DataItemFactory;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
@@ -462,7 +463,7 @@ class PropertyValueFormatterTest extends TestCase {
 			$this->propertyLabelFinder
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->format( PropertyValueFormatter::VALUE );
 	}
 

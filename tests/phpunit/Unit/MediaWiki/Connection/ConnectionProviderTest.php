@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Connection;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\ConnectionProvider;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Tests\TestEnvironment;
@@ -131,7 +132,7 @@ class ConnectionProviderTest extends TestCase {
 
 		$instance->setLocalConnectionConf( $conf );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection();
 	}
 

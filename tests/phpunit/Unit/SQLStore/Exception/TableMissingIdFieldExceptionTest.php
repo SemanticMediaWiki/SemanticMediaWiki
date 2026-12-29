@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\Exception;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\SQLStore\Exception\TableMissingIdFieldException;
 
 /**
@@ -25,7 +26,7 @@ class TableMissingIdFieldExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\RuntimeException',
+			RuntimeException::class,
 			$instance
 		);
 	}

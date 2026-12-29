@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Services;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Services\Exception\ServiceNotFoundException;
 use SMW\Services\ServicesContainer;
 use stdClass;
@@ -26,7 +27,7 @@ class ServicesContainerTest extends TestCase {
 	}
 
 	public function testGet() {
-		$mock = $this->getMockBuilder( '\stdClass' )
+		$mock = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runService' ] )
 			->getMock();
@@ -54,13 +55,13 @@ class ServicesContainerTest extends TestCase {
 		);
 
 		$this->assertInstanceOf(
-			'\stdClass',
+			stdClass::class,
 			$instance->get( 'test' )
 		);
 	}
 
 	public function testGet_MultipleArgs() {
-		$fake = $this->getMockBuilder( '\stdClass' )
+		$fake = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runService' ] )
 			->getMock();
@@ -79,7 +80,7 @@ class ServicesContainerTest extends TestCase {
 	}
 
 	public function testAdd() {
-		$fake = $this->getMockBuilder( '\stdClass' )
+		$fake = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runService' ] )
 			->getMock();
@@ -94,7 +95,7 @@ class ServicesContainerTest extends TestCase {
 	}
 
 	public function testAddClosure() {
-		$fake = $this->getMockBuilder( '\stdClass' )
+		$fake = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'runService' ] )
 			->getMock();
@@ -126,7 +127,7 @@ class ServicesContainerTest extends TestCase {
 			]
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->get( 'test' );
 	}
 

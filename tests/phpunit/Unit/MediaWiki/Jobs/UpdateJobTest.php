@@ -23,6 +23,7 @@ use SMW\Settings;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 use Wikimedia\Rdbms\IDBAccessObject;
 
 /**
@@ -96,7 +97,7 @@ class UpdateJobTest extends TestCase {
 	}
 
 	private function newStoreWithIdTable(): SQLStore {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev' ] )
 			->getMock();
 
@@ -296,7 +297,7 @@ class UpdateJobTest extends TestCase {
 			->method( 'getOutput' )
 			->willReturn( new ParserOutput );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev' ] )
 			->getMock();
 

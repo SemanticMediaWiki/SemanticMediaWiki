@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\MediaWiki;
 use MediaWiki\Page\RedirectLookup;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\DeepRedirectTargetResolver;
 use SMW\Tests\Utils\Mock\MockTitle;
 
@@ -78,7 +79,7 @@ class DeepRedirectTargetResolverTest extends TestCase {
 			->method( 'isRedirect' )
 			->willReturn( false );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->findRedirectTargetFor( $title );
 	}
 
@@ -100,7 +101,7 @@ class DeepRedirectTargetResolverTest extends TestCase {
 			->method( 'isRedirect' )
 			->willReturn( true );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->findRedirectTargetFor( $title );
 	}
 

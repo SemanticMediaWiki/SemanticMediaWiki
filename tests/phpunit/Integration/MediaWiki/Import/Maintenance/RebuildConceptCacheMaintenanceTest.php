@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\MediaWiki\Import\Maintenance;
 
 use MediaWiki\MediaWikiServices;
 use SMW\DataItems\Concept;
+use SMW\Maintenance\RebuildConceptCache;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\UtilityFactory;
 
@@ -77,7 +78,7 @@ class RebuildConceptCacheMaintenanceTest extends SMWIntegrationTestCase {
 		$conceptPage = $this->createConceptPage( 'Lorem ipsum concept', '[[Category:Lorem ipsum]]' );
 		$this->importedTitles[] = $conceptPage;
 
-		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( '\SMW\Maintenance\RebuildConceptCache' );
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner( RebuildConceptCache::class );
 		$maintenanceRunner->setQuiet();
 
 		$maintenanceRunner

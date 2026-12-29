@@ -218,7 +218,7 @@ class QueryEngineTest extends TestCase {
 		$query = new Query( $description );
 		$query->setSortKeys( $sortKeys );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getQueryResult( $query );
 	}
 

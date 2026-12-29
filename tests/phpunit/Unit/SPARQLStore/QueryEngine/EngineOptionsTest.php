@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SPARQLStore\QueryEngine;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\SPARQLStore\QueryEngine\EngineOptions;
 
@@ -52,7 +53,7 @@ class EngineOptionsTest extends TestCase {
 	public function testUnregisteredKeyThrowsException() {
 		$instance = new EngineOptions();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'Foo' );
 	}
 

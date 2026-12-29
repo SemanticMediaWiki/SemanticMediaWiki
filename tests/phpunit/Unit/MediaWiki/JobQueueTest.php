@@ -3,6 +3,9 @@
 namespace SMW\Tests\Unit\MediaWiki;
 
 use Exception;
+use Job;
+use JobQueue as MwJobQueue;
+use JobQueueGroup;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\JobQueue;
 
@@ -20,7 +23,7 @@ class JobQueueTest extends TestCase {
 	private $jobQueueGroup;
 
 	protected function setUp(): void {
-		$this->jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$this->jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->getMock();
 	}
@@ -33,7 +36,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testRunFromQueue() {
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
@@ -53,7 +56,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testPop() {
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
@@ -73,7 +76,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testAck() {
-		$job = $this->getMockBuilder( '\Job' )
+		$job = $this->getMockBuilder( Job::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getType', 'run' ] )
 			->getMock();
@@ -82,7 +85,7 @@ class JobQueueTest extends TestCase {
 			->method( 'getType' )
 			->willReturn( 'FakeJob' );
 
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
@@ -102,7 +105,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testDeleteWithDisabledCache() {
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'assertNotReadOnly', 'doDelete', 'doFlushCaches' ] )
 			->getMockForAbstractClass();
@@ -129,7 +132,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testPush() {
-		$fakeJob = $this->getMockBuilder( '\Job' )
+		$fakeJob = $this->getMockBuilder( Job::class )
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
@@ -141,7 +144,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testLazyPush() {
-		$fakeJob = $this->getMockBuilder( '\Job' )
+		$fakeJob = $this->getMockBuilder( Job::class )
 			->disableOriginalConstructor()
 			->getMockForAbstractClass();
 
@@ -161,7 +164,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testGetQueueSize() {
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doGetSize', 'doFlushCaches' ] )
 			->getMockForAbstractClass();
@@ -184,7 +187,7 @@ class JobQueueTest extends TestCase {
 	}
 
 	public function testHasPendingJob() {
-		$jobQueue = $this->getMockBuilder( '\JobQueue' )
+		$jobQueue = $this->getMockBuilder( MwJobQueue::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'doGetSize' ] )
 			->getMockForAbstractClass();

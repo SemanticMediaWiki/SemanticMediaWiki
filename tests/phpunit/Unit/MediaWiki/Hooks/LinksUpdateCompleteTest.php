@@ -21,6 +21,7 @@ use SMW\Settings;
 use SMW\SiteReadiness;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\MediaWiki\Hooks\LinksUpdateComplete
@@ -101,7 +102,7 @@ class LinksUpdateCompleteTest extends TestCase {
 		$parserOutput = new ParserOutput();
 		$parserOutput->setTitleText( $title->getPrefixedText() );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev' ] )
 			->getMock();
 
@@ -132,7 +133,7 @@ class LinksUpdateCompleteTest extends TestCase {
 	}
 
 	public function testLinksUpdateOfADeletedPageLeavesTheStoredDataAlone() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev', 'initCache' ] )
 			->getMock();
 		$idTable->method( 'exists' )->willReturn( true );
@@ -170,7 +171,7 @@ class LinksUpdateCompleteTest extends TestCase {
 	}
 
 	private function registerStoreWithEmptyIdTable(): void {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev' ] )
 			->getMock();
 		$idTable->method( 'exists' )->willReturn( false );

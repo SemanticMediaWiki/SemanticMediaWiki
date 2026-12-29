@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki\Template;
 
 use MediaWiki\Parser\Parser;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Template\Template;
 use SMW\MediaWiki\Template\TemplateExpander;
 
@@ -54,7 +55,7 @@ class TemplateExpanderTest extends TestCase {
 			'Foo'
 		);
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->expand( '' );
 	}
 

@@ -17,6 +17,7 @@ use SMW\Elastic\Connection\Client;
 use SMW\Elastic\Indexer\Bulk;
 use SMW\Elastic\Indexer\Document;
 use SMW\Elastic\Indexer\Indexer;
+use SMW\MediaWiki\JobQueue;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 
@@ -72,7 +73,7 @@ class IndexerTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Constraint\Constraints;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Constraint\Constraints\NonNegativeIntegerConstraint;
 use SMW\DataItemFactory;
 use SMW\DataValues\DataValue;
@@ -90,7 +91,7 @@ class NonNegativeIntegerConstraintTest extends TestCase {
 
 		$instance = new NonNegativeIntegerConstraint();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->checkConstraint( $constraint, 'Foo' );
 	}
 

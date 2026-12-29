@@ -69,7 +69,7 @@ class PValueLookupTest extends TestCase {
 				);
 			} );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();
@@ -152,7 +152,7 @@ class PValueLookupTest extends TestCase {
 				);
 			} );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();
@@ -225,7 +225,7 @@ class PValueLookupTest extends TestCase {
 				);
 			} );
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->disableOriginalConstructor()
 			->setMethods( [ 'getSMWPropertyID', 'isFixedPropertyTable' ] )
 			->getMock();

@@ -2,11 +2,13 @@
 
 namespace SMW\Tests\Unit\Importer\ContentCreators;
 
+use ImportStreamSource;
 use Onoi\MessageReporter\MessageReporter;
 use PHPUnit\Framework\TestCase;
 use SMW\Importer\ContentCreators\XmlContentCreator;
 use SMW\Importer\ImportContents;
 use SMW\Services\ImporterServiceFactory;
+use WikiImporter;
 
 /**
  * @covers \SMW\Importer\ContentCreators\XmlContentCreator
@@ -26,11 +28,11 @@ class XmlContentCreatorTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$importStreamSource = $this->getMockBuilder( '\ImportStreamSource' )
+		$importStreamSource = $this->getMockBuilder( ImportStreamSource::class )
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->wikiImporter = $this->getMockBuilder( '\WikiImporter' )
+		$this->wikiImporter = $this->getMockBuilder( WikiImporter::class )
 			->disableOriginalConstructor()
 			->getMock();
 

@@ -16,6 +16,7 @@ use SMW\MediaWiki\RevisionGuard;
 use SMW\ParserData;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
+use stdClass;
 
 /**
  * @covers \SMW\ParserData
@@ -300,7 +301,7 @@ class ParserDataTest extends TestCase {
 	}
 
 	public function testUpdateStore() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'exists', 'findAssociatedRev' ] )
 			->getMock();
 

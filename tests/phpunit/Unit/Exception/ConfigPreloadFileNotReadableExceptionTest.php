@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Exception;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Exception\ConfigPreloadFileNotReadableException;
 
 /**
@@ -25,7 +26,7 @@ class ConfigPreloadFileNotReadableExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\RuntimeException',
+			RuntimeException::class,
 			$instance
 		);
 	}

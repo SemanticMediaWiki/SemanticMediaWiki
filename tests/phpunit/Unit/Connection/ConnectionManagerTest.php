@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Connection;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Connection\ConnectionManager;
 use SMW\Connection\ConnectionProvider;
 use SMW\MediaWiki\Connection\Database;
@@ -52,7 +53,7 @@ class ConnectionManagerTest extends TestCase {
 	public function testUnregisteredConnectionTypeThrowsException() {
 		$instance = new ConnectionManager();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getConnection( 'mw.master' );
 	}
 

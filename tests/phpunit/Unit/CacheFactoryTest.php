@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit;
 
 use MediaWiki\WikiMap\WikiMap;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\CacheFactory;
 use SMW\Query\Cache\QueryResultStore;
 
@@ -92,7 +93,7 @@ class CacheFactoryTest extends TestCase {
 	public function testIncompleteCacheOptionsThrowsException() {
 		$instance = new CacheFactory( 'hash' );
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		$cacheOptions = $instance->newCacheOptions( [
 			'useCache' => true

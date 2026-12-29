@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\SPARQLStore\RepositoryConnectors;
 
+use Exception;
 use MediaWiki\Http\HttpRequestFactory;
 use MWHttpRequest;
 use PHPUnit\Framework\TestCase;
@@ -126,7 +127,7 @@ class RepositoryConnectorsExceptionTest extends TestCase {
 			$httpRequestFactory
 		);
 
-		$this->expectException( 'Exception' );
+		$this->expectException( Exception::class );
 		$instance->doHttpPost( '' );
 	}
 

@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit;
 
 use MediaWiki\HookContainer\HookContainer;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Exception\SettingNotFoundException;
 use SMW\Exception\SettingsAlreadyLoadedException;
 use SMW\Listener\ChangeListener\ChangeListener;
@@ -311,7 +312,7 @@ class SettingsTest extends TestCase {
 	public function testMungOnUnknownTypeThrowsException() {
 		$instance = Settings::newFromArray( [ 'Foo' => 123 ] );
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->mung( 'Foo', 456 );
 	}
 

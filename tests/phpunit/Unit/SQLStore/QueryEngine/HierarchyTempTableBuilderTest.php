@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\QueryEngine\HierarchyTempTableBuilder;
 use SMW\SQLStore\TableBuilder\TemporaryTableBuilder;
@@ -66,7 +67,7 @@ class HierarchyTempTableBuilderTest extends TestCase {
 			$this->temporaryTableBuilder
 		);
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->getTableDefinitionByType( 'foo' );
 	}
 

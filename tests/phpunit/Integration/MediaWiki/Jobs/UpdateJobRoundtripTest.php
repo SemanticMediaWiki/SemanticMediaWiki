@@ -157,7 +157,7 @@ class UpdateJobRoundtripTest extends SMWIntegrationTestCase {
 
 		$this->job = $job;
 
-		$this->assertInstanceOf( 'Job', $job );
+		$this->assertInstanceOf( Job::class, $job );
 		$this->assertTrue( $job->run() );
 	}
 

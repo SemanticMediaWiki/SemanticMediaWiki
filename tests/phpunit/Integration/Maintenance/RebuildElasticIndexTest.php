@@ -3,6 +3,7 @@
 namespace SMW\Tests\Integration\Maintenance;
 
 use SMW\Elastic\ElasticStore;
+use SMW\Maintenance\RebuildElasticIndex;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
@@ -44,7 +45,7 @@ class RebuildElasticIndexTest extends SMWIntegrationTestCase {
 
 	public function testRun() {
 		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
-			'\SMW\Maintenance\RebuildElasticIndex'
+			RebuildElasticIndex::class
 		);
 
 		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );

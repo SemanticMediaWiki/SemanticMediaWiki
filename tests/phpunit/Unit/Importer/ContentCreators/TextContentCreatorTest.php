@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use SMW\Importer\ContentCreators\TextContentCreator;
 use SMW\Importer\ImportContents;
 use SMW\MediaWiki\Connection\Database;
+use WikiPage;
 
 /**
  * @covers \SMW\Importer\ContentCreators\TextContentCreator
@@ -99,7 +100,7 @@ class TextContentCreatorTest extends TestCase {
 			->method( 'getContentModel' )
 			->willReturn( CONTENT_MODEL_TEXT );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -164,7 +165,7 @@ class TextContentCreatorTest extends TestCase {
 			->method( 'getContentModel' )
 			->willReturn( CONTENT_MODEL_TEXT );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -214,7 +215,7 @@ class TextContentCreatorTest extends TestCase {
 			->method( 'exists' )
 			->willReturn( true );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -287,7 +288,7 @@ class TextContentCreatorTest extends TestCase {
 			->method( 'getContentModel' )
 			->willReturn( CONTENT_MODEL_TEXT );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -357,7 +358,7 @@ class TextContentCreatorTest extends TestCase {
 			->method( 'getContentModel' )
 			->willReturn( CONTENT_MODEL_TEXT );
 
-		$page = $this->getMockBuilder( '\WikiPage' )
+		$page = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 

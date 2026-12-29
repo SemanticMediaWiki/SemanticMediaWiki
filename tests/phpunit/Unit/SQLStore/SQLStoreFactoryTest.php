@@ -9,6 +9,7 @@ use SMW\DataItems\WikiPage;
 use SMW\Listener\ChangeListener\ChangeListeners\PropertyChangeListener;
 use SMW\Lookup\CachedListLookup;
 use SMW\Lookup\ListLookup;
+use SMW\MediaWiki\Connection\Database as SMWDatabase;
 use SMW\MediaWiki\Deferred\CallableUpdate;
 use SMW\MediaWiki\Deferred\TransactionalCallableUpdate;
 use SMW\QueryEngine;
@@ -334,7 +335,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyStatisticsStore() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -389,7 +390,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructSequenceMapFinder() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -423,7 +424,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructIdChanger() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -440,7 +441,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructReferenceChangeUpdater() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -568,7 +569,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyTableIdReferenceDisposer() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -585,7 +586,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyTableHashes() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -642,7 +643,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyTypeFinder() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -686,7 +687,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyTableUpdater() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -703,7 +704,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructPropertyTableInfoFetcher() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -756,7 +757,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructEntityIdFinder() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -777,7 +778,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructRedirectUpdater() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -830,7 +831,7 @@ class SQLStoreFactoryTest extends TestCase {
 	}
 
 	public function testCanConstructAuxiliaryFields() {
-		$connection = $this->getMockBuilder( '\SMW\MediaWiki\Connection\Database' )
+		$connection = $this->getMockBuilder( SMWDatabase::class )
 			->disableOriginalConstructor()
 			->getMock();
 

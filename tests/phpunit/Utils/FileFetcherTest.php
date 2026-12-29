@@ -3,6 +3,7 @@
 namespace SMW\Tests\Utils;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Utils\FileFetcher;
 
 /**
@@ -28,7 +29,7 @@ class FileFetcherTest extends TestCase {
 	public function testFindByExtensionThrowsException() {
 		$instance = new FileFetcher();
 
-		$this->expectException( '\RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->findByExtension( 'foo' );
 	}
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Schema\Exception;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Schema\Exception\SchemaTypeNotFoundException;
 
 /**
@@ -25,7 +26,7 @@ class SchemaTypeNotFoundExceptionTest extends TestCase {
 		);
 
 		$this->assertInstanceof(
-			'\RuntimeException',
+			RuntimeException::class,
 			$instance
 		);
 	}

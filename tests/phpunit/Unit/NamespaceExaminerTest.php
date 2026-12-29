@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit;
 
+use InvalidArgumentException;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
@@ -89,7 +90,7 @@ class NamespaceExaminerTest extends TestCase {
 	public function testNoNumberNamespaceThrowsException() {
 		$instance = new NamespaceExaminer( [ NS_MAIN => true ] );
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->isSemanticEnabled( 'ichi' );
 	}
 

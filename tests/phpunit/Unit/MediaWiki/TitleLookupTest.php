@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\MediaWiki;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\TitleLookup;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
@@ -236,7 +237,7 @@ class TitleLookupTest extends TestCase {
 	}
 
 	public function testSelectAllOnMissingNamespaceThrowsException() {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		$database = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()
@@ -247,7 +248,7 @@ class TitleLookupTest extends TestCase {
 	}
 
 	public function testSelectByRangeOnMissingNamespaceThrowsException() {
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 
 		$database = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()

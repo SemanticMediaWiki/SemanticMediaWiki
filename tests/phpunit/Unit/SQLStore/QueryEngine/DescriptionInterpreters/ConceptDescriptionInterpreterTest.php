@@ -82,7 +82,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 			->with( 'concept-42' )
 			->willReturn( true );
 
-		$objectIds = $this->getMockBuilder( '\stdClass' )
+		$objectIds = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPageID' ] )
 			->getMock();
 
@@ -114,7 +114,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 	 * @dataProvider descriptionProvider
 	 */
 	public function testInterpretDescription( $description, $concept, $expected ) {
-		$objectIds = $this->getMockBuilder( '\stdClass' )
+		$objectIds = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getSMWPageID' ] )
 			->getMock();
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Elastic;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Elastic\Config;
 use SMW\Elastic\ElasticStore;
 
@@ -122,7 +123,7 @@ class ConfigTest extends TestCase {
 	public function testReadfile_InaccessibleFileThrowsException() {
 		$instance = new Config();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->readFile( 'Foo' );
 	}
 

@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\Iterators;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Iterators\AppendIterator;
 
 /**
@@ -39,7 +40,7 @@ class AppendIteratorTest extends TestCase {
 	public function testAddOnNonIterableThrowsException() {
 		$instance = new AppendIterator();
 
-		$this->expectException( 'RuntimeException' );
+		$this->expectException( RuntimeException::class );
 		$instance->add( 'Foo' );
 	}
 

@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Property;
 
+use JobQueueGroup;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
@@ -106,7 +107,7 @@ class ChangePropagationNotifierTest extends TestCase {
 
 		$expectedToRun = $expected['job'] ? $this->atLeastOnce() : $this->never();
 
-		$jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -197,7 +198,7 @@ class ChangePropagationNotifierTest extends TestCase {
 
 		$capturedJob = null;
 
-		$jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'lazyPush' ] )
 			->getMock();
@@ -249,7 +250,7 @@ class ChangePropagationNotifierTest extends TestCase {
 
 		$capturedJob = null;
 
-		$jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'lazyPush' ] )
 			->getMock();
@@ -309,7 +310,7 @@ class ChangePropagationNotifierTest extends TestCase {
 
 		$capturedJob = null;
 
-		$jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'lazyPush' ] )
 			->getMock();
@@ -367,7 +368,7 @@ class ChangePropagationNotifierTest extends TestCase {
 
 		$capturedJob = null;
 
-		$jobQueueGroup = $this->getMockBuilder( '\JobQueueGroup' )
+		$jobQueueGroup = $this->getMockBuilder( JobQueueGroup::class )
 			->disableOriginalConstructor()
 			->onlyMethods( [ 'lazyPush' ] )
 			->getMock();

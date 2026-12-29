@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\EventDispatcher;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use SMW\EventDispatcher\DispatchContext;
 use stdClass;
@@ -20,7 +21,7 @@ class DispatchContextTest extends TestCase {
 
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
-			'\SMW\EventDispatcher\DispatchContext',
+			DispatchContext::class,
 			new DispatchContext()
 		);
 	}
@@ -81,7 +82,7 @@ class DispatchContextTest extends TestCase {
 	public function testUnknownKeyThrowsException() {
 		$instance = new DispatchContext();
 
-		$this->expectException( 'InvalidArgumentException' );
+		$this->expectException( InvalidArgumentException::class );
 		$instance->get( 'FOO' );
 	}
 

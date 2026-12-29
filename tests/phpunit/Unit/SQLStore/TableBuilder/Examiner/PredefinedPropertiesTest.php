@@ -9,6 +9,7 @@ use SMW\SQLStore\TableBuilder\Examiner\PredefinedProperties;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
+use stdClass;
 
 /**
  * @covers \SMW\SQLStore\TableBuilder\Examiner\PredefinedProperties
@@ -53,7 +54,7 @@ class PredefinedPropertiesTest extends TestCase {
 			'smw_touched' => ''
 		];
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getPropertyInterwiki', 'moveSMWPageID', 'getPropertyTableHashes' ] )
 			->getMock();
 
@@ -122,7 +123,7 @@ class PredefinedPropertiesTest extends TestCase {
 			'smw_touched' => ''
 		];
 
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'moveSMWPageID', 'getPropertyInterwiki' ] )
 			->getMock();
 
@@ -178,7 +179,7 @@ class PredefinedPropertiesTest extends TestCase {
 	}
 
 	public function testCheckOnInvalidProperty() {
-		$idTable = $this->getMockBuilder( '\stdClass' )
+		$idTable = $this->getMockBuilder( stdClass::class )
 			->setMethods( [ 'getPropertyInterwiki', 'moveSMWPageID' ] )
 			->getMock();
 

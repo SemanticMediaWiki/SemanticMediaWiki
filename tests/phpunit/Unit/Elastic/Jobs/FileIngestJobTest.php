@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Elastic\Jobs;
 
+use File;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -13,6 +14,7 @@ use SMW\Elastic\Indexer\FileIndexer;
 use SMW\Elastic\Indexer\Indexer;
 use SMW\Elastic\Jobs\FileIngestJob;
 use SMW\MediaWiki\JobFactory;
+use SMW\MediaWiki\JobQueue;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Tests\TestEnvironment;
@@ -65,7 +67,7 @@ class FileIngestJobTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 
-		$this->jobQueue = $this->getMockBuilder( '\SMW\MediaWiki\JobQueue' )
+		$this->jobQueue = $this->getMockBuilder( JobQueue::class )
 			->disableOriginalConstructor()
 			->getMock();
 
@@ -128,7 +130,7 @@ class FileIngestJobTest extends TestCase {
 	}
 
 	public function testRunFileIndexer() {
-		$file = $this->getMockBuilder( '\File' )
+		$file = $this->getMockBuilder( File::class )
 			->disableOriginalConstructor()
 			->getMock();
 
