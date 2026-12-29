@@ -19,7 +19,6 @@ class AdminLinks {
 	 * @since 7.0.0
 	 */
 	public function onAdminLinks(
-		// @phan-suppress-next-line PhanUndeclaredTypeParameter
 		ALTree $admin_links_tree
 	): bool {
 		$data_structure_section = new ALSection( wfMessage( 'smw_adminlinks_datastructure' )->text() );

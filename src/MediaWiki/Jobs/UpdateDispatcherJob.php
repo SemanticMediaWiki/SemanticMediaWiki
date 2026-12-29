@@ -126,7 +126,6 @@ class UpdateDispatcherJob extends Job {
 			if ( $title === null ) {
 				continue;
 			}
-			/** @var Job $job */
 			$job = $jobFactory->newJob(
 				'smw.updateDispatcher',
 				[
@@ -141,6 +140,7 @@ class UpdateDispatcherJob extends Job {
 					'check_exists' => true
 				]
 			);
+			'@phan-var Job $job';
 
 			$job->insert();
 		}

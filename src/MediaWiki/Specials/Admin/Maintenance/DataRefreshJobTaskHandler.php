@@ -8,6 +8,7 @@ use MediaWiki\SpecialPage\SpecialPage;
 use SMW\MediaWiki\Job;
 use SMW\MediaWiki\JobFactory;
 use SMW\MediaWiki\JobQueue;
+use SMW\MediaWiki\Jobs\RefreshJob;
 use SMW\MediaWiki\Renderer\HtmlFormRenderer;
 use SMW\MediaWiki\Specials\Admin\ActionableTask;
 use SMW\MediaWiki\Specials\Admin\OutputFormatter;
@@ -71,14 +72,17 @@ class DataRefreshJobTaskHandler extends TaskHandler implements ActionableTask {
 			->addHeader( 'h3', $this->msg( 'smw_smwadmin_datarefresh' ) )
 			->addParagraph( $this->msg( 'smw_smwadmin_datarefreshdocu' ) );
 
+		$refreshJob = $this->getRefreshJob();
+
 		if ( !$this->hasFeature( SMW_ADM_REFRESH ) ) {
 			$this->htmlFormRenderer->addParagraph( $this->msg( 'smw-admin-feature-disabled' ) );
-		} elseif ( $this->getRefreshJob() !== null ) {
+		} elseif ( $refreshJob !== null ) {
+			'@phan-var RefreshJob $refreshJob';
 			$this->htmlFormRenderer
 				->setMethod( 'post' )
 				->addHiddenField( 'action', 'refreshstore' )
 				->addParagraph( $this->msg( 'smw_smwadmin_datarefreshprogress' ) )
-				->addParagraph( $this->getProgressBar( $this->getRefreshJob()->getProgress() ) )
+				->addParagraph( $this->getProgressBar( $refreshJob->getProgress() ) )
 				->addLineBreak()
 				->addSubmitButton(
 					$this->msg( 'smw_smwadmin_datarefreshstop' ),

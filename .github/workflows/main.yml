@@ -18,12 +18,10 @@ env:
   PHP_EXTENSIONS: pcntl
 
 jobs:
-  # Static analysis. phpcs, phan and minus-x are version-independent: phan
-  # targets PHP 8.1 via .phan/config.php and the phpcs ruleset has no
-  # PHPCompatibility/testVersion, so the full set (composer analyze:ci) runs
-  # once on the primary version. parallel-lint parses with the host PHP, so it
-  # IS version-dependent and runs on every supported PHP version (lint only on
-  # the non-primary legs).
+  # Static analysis. phan checks SMW against the classes of the installed
+  # MediaWiki and parallel-lint parses with the host PHP, so both run on every
+  # supported version. phpcs and minus-x give the same result everywhere and run
+  # only as part of the full set (composer analyze:ci) on the primary version.
   static-analysis:
     name: Static analysis (MW ${{ matrix.mw }}, PHP ${{ matrix.php }}, ${{ matrix.db }})
     runs-on: ubuntu-latest
@@ -70,6 +68,7 @@ jobs:
             docker exec -w /var/www/html/extensions/SemanticMediaWiki "$CID" composer analyze:ci
           else
             docker exec -w /var/www/html/extensions/SemanticMediaWiki "$CID" composer lint
+            docker exec -w /var/www/html/extensions/SemanticMediaWiki "$CID" composer phan
           fi
 
   # Unit and integration tests per PHP/MediaWiki version. Unit and integration

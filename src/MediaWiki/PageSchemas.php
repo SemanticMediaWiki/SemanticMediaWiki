@@ -149,6 +149,7 @@ class PageSchemas extends PSExtensionHandler {
 		global $wgRequest;
 
 		$fieldNum = -1;
+		$xml = '';
 		$xmlPerField = [];
 		foreach ( $wgRequest->getValues() as $var => $val ) {
 			if ( substr( $var, 0, 18 ) == 'smw_property_name_' ) {

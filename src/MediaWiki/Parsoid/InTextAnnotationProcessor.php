@@ -1110,6 +1110,7 @@ class InTextAnnotationProcessor extends DOMProcessor {
 
 		if ( $this->expander === null ) {
 			$this->expander = MediaWikiServices::getInstance()->getParserFactory()->create();
+			'@phan-var \MediaWiki\Parser\Parsoid\Config\PageConfig $pageConfig';
 			$this->expander->startExternalParse( $title, $pageConfig->getParserOptions(), Parser::OT_HTML, true, $pageConfig->getRevisionId() );
 		}
 

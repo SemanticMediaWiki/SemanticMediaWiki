@@ -218,7 +218,7 @@ class RedirectStore {
 		}
 
 		foreach ( $jobs as $job ) {
-			/** @var Job $job */
+			'@phan-var Job $job';
 			if ( $immediateMode ) {
 				$job->run();
 			} else {

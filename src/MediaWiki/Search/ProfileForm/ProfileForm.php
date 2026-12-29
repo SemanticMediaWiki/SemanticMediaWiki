@@ -143,6 +143,7 @@ class ProfileForm {
 		$this->specialSearch->setExtraParam( 'smw-form', $request->getVal( 'smw-form' ) );
 
 		$searchEngine = $this->specialSearch->getSearchEngine();
+		'@phan-var ExtendedSearchEngine $searchEngine';
 
 		$queryLink = $searchEngine->getQueryLink();
 		if ( $queryLink instanceof Infolink ) {
@@ -298,6 +299,7 @@ class ProfileForm {
 	}
 
 	private function findErrors( $searchEngine ): string {
+		'@phan-var ExtendedSearchEngine $searchEngine';
 		$errors = $searchEngine->getErrors();
 		if ( $errors === [] ) {
 			return '';

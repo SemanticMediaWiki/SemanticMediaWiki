@@ -206,11 +206,11 @@ abstract class Job extends MediaWikiJob {
 		// Re-enqueue through MediaWiki's JobFactory so service dependencies
 		// declared in the JobClasses ObjectFactory spec are wired in. The
 		// resolved class is always an `SMW\MediaWiki\Job` subclass.
-		/** @var self $job */
 		$job = MediaWikiServices::getInstance()->getJobFactory()->newJob(
 			$this->command,
 			[ 'namespace' => $this->title->getNamespace(), 'title' => $this->title->getDBkey() ] + $params
 		);
+		'@phan-var self $job';
 		$job->insert();
 
 		return true;
