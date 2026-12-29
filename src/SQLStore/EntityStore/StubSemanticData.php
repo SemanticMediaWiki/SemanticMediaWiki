@@ -386,7 +386,7 @@ class StubSemanticData extends SemanticData {
 
 			try {
 				$dataItem = $diHandler->dataItemFromDBKeys( $dbkeys );
-			} catch ( DataItemHandlerException ) {
+			} catch ( DataItemException | DataItemHandlerException ) {
 				continue;
 			}
 

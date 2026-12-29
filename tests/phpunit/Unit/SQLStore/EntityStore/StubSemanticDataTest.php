@@ -7,6 +7,7 @@ use SMW\DataItems\Property;
 use SMW\DataItems\Time;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\SQLStore\EntityStore\DataItemHandlers\DITimeHandler;
 use SMW\SQLStore\EntityStore\StubSemanticData;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
@@ -150,6 +151,21 @@ class StubSemanticDataTest extends TestCase {
 		];
 
 		return $provider;
+	}
+
+	public function testValueThatDoesNotFitTheTypeOfItsPropertyIsLeftOut(): void {
+		$this->store->method( 'getDataItemHandlerForDIType' )
+			->willReturn( new DITimeHandler( $this->store ) );
+
+		$instance = new StubSemanticData( WikiPage::newFromText( 'Foo' ), $this->store );
+		$instance->addPropertyStubValue( '_MDAT', '1/2001/1/1' );
+		$instance->addPropertyStubValue( '_MDAT', '42' );
+		$instance->addPropertyStubValue( '_MDAT', '1/2003/3/3' );
+
+		$this->assertEquals(
+			[ new Time( Time::CM_GREGORIAN, 2001, 1, 1 ), new Time( Time::CM_GREGORIAN, 2003, 3, 3 ) ],
+			array_values( $instance->getPropertyValues( new Property( '_MDAT' ) ) )
+		);
 	}
 
 }
