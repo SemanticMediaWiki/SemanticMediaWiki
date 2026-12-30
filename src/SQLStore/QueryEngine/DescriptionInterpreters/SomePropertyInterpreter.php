@@ -95,8 +95,7 @@ class SomePropertyInterpreter implements DescriptionInterpreter {
 	 * @note This method does not support sortkey (_SKEY) property queries,
 	 * since they do not have a normal property table. This should not be a
 	 * problem since comparators on sortkeys are supported indirectly when
-	 * using comparators on wikipages. There is no reason to create any
-	 * query with _SKEY ad users cannot do so either (no user label).
+	 * using comparators on wikipages.
 	 *
 	 * @since 1.8
 	 */
@@ -106,7 +105,7 @@ class SomePropertyInterpreter implements DescriptionInterpreter {
 
 		$tableid = $this->store->findPropertyTableID( $property );
 
-		if ( $tableid === '' ) { // Give up
+		if ( $tableid === null || $tableid === '' ) { // Give up
 			$query->type = QuerySegment::Q_NOQUERY;
 			return;
 		}

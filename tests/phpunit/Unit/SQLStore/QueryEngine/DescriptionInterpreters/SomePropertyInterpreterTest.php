@@ -78,10 +78,13 @@ class SomePropertyInterpreterTest extends TestCase {
 		);
 	}
 
-	public function testinterpretDescriptionForUnknownTablePropertyId() {
+	/**
+	 * @dataProvider missingTableIdProvider
+	 */
+	public function testinterpretDescriptionForUnknownTablePropertyId( ?string $tableId ) {
 		$this->store->expects( $this->once() )
 			->method( 'findPropertyTableID' )
-			->willReturn( '' );
+			->willReturn( $tableId );
 
 		$description = $this->descriptionFactory->newSomeProperty(
 			$this->dataItemFactory->newDIProperty( 'Foo' ),
@@ -107,6 +110,11 @@ class SomePropertyInterpreterTest extends TestCase {
 			$expected,
 			$instance->interpretDescription( $description )
 		);
+	}
+
+	public static function missingTableIdProvider(): iterable {
+		yield 'type without a table' => [ '' ];
+		yield 'property that is never stored in a table' => [ null ];
 	}
 
 	public function testinterpretDescriptionForNonIdSubject() {
