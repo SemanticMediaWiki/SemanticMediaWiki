@@ -143,18 +143,42 @@ class RedirectUpdater {
 			false
 		);
 
-		if ( $tid != 0 || $this->equalitySupport->is( SMW_EQ_NONE ) ) { // General move method: should always be correct
-			$this->moveAsRedirect( $source, $target, $sid, $tid, $options );
-		} elseif ( $idTable->isRedirect( $source ) ) {
-			$this->changeRedirectTarget( $source, $target );
-		} else { // Easy case: target not used anywhere yet, just hijack its title for our current id
+		$redirectsAreResolved = $this->equalitySupport->not( SMW_EQ_NONE );
+
+		if ( $redirectsAreResolved && $tid == 0 && !$idTable->isRedirect( $source ) ) {
+			// Easy case: target not used anywhere yet, just hijack its title for our current id
 			$this->updateTarget( $source, $target, $sid );
+		} elseif (
+			$redirectsAreResolved &&
+			( $tid == 0 || ( $this->isResolvedRedirect( $source, $sid ) && !$this->storesPreviousDataFirst( $source ) ) )
+		) {
+			$this->changeRedirectTarget( $source, $target );
+		} else { // General move method: should always be correct
+			$this->moveAsRedirect( $source, $target, $sid, $tid, $options );
 		}
 	}
 
 	/**
+	 * A redirect that was stored without equality support has no redirect marker, and pages refer to it unresolved
+	 */
+	private function isResolvedRedirect( WikiPage $page, int $id ): bool {
+		$idTable = $this->store->getObjectIds();
+		$redirectIds = $idTable->findIdsByTitle( $page->getDBkey(), $page->getNamespace(), SMW_SQL3_SMWREDIIW );
+
+		return $idTable->isRedirect( $page ) && in_array( $id, $redirectIds );
+	}
+
+	/**
+	 * An edit of a property or category stores the previous data again and leaves the change to jobs. The target
+	 * looks unchanged then, and the general move queues the pages that refer to the redirect all the same.
+	 */
+	private function storesPreviousDataFirst( WikiPage $redirect ): bool {
+		return in_array( $redirect->getNamespace(), [ SMW_NS_PROPERTY, NS_CATEGORY ], true );
+	}
+
+	/**
 	 * A redirect has no data to move, but the pages that refer to it are stored with its old target. The store
-	 * update queues them.
+	 * update queues them, and its transaction keeps their jobs from running before the new target is stored.
 	 */
 	private function changeRedirectTarget( WikiPage $source, WikiPage $target ): void {
 		$semanticData = new SemanticData( $source );
@@ -410,6 +434,9 @@ class RedirectUpdater {
 					$source->getDBkey(),
 					$source->getNamespace()
 				);
+
+				// Pages with a query that names the redirect are rendered again
+				$this->propertyTableUpdater->addChangedSubject( $sid );
 			}
 		}
 

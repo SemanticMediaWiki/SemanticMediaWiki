@@ -202,6 +202,28 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$this->assertMatchesRegularExpression( '/Dependent item Unredirect(?! target)/', $this->viewAt( 3, $dashboard ) );
 	}
 
+	/**
+	 * @dataProvider newRedirectTargetProvider
+	 */
+	public function testViewAfterARedirectGetsANewTargetListsTheNewTarget( string $name, string $newTarget ): void {
+		$this->editAt( 0, $this->getNonexistingTestPage( "Dependent item $name old" ), 'Text.' );
+		$this->editAt( 0, $this->getNonexistingTestPage( "Dependent item $name known" ), 'Text.' );
+		[ $item, $dashboard ] = $this->createDashboardListing(
+			$name,
+			"#REDIRECT [[Dependent item $name old]]",
+			"{{#ask: [[Dependent item $name]] |link=none }}"
+		);
+
+		$this->editAt( 2, $item, "#REDIRECT [[$newTarget]]" );
+
+		$this->assertStringContainsString( $newTarget, $this->viewAt( 3, $dashboard ) );
+	}
+
+	public static function newRedirectTargetProvider(): iterable {
+		yield 'page with stored data' => [ 'Retarget', 'Dependent item Retarget known' ];
+		yield 'page without stored data' => [ 'Retarget2', 'Dependent item Retarget2 new' ];
+	}
+
 	public function testViewAfterAListedPageMovesListsItsNewTitle(): void {
 		[ $item, $dashboard ] = $this->createDashboardListing(
 			'Move',
