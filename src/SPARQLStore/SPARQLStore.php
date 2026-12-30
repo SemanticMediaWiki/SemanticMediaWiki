@@ -74,6 +74,18 @@ class SPARQLStore extends Store {
 	}
 
 	/**
+	 * The base store does the redirect updates and reads its own options for them.
+	 *
+	 * @see Store::setOption()
+	 * @since 7.5.3
+	 */
+	public function setOption( $key, $value ) {
+		$this->baseStore->setOption( $key, $value );
+
+		return parent::setOption( $key, $value );
+	}
+
+	/**
 	 * @see Store::getSemanticData()
 	 * @since 1.8
 	 */

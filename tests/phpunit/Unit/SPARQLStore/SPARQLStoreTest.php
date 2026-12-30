@@ -63,6 +63,17 @@ class SPARQLStoreTest extends TestCase {
 		);
 	}
 
+	public function testBaseStoreGetsTheOptions() {
+		$baseStore = $this->getMockBuilder( Store::class )
+			->disableOriginalConstructor()
+			->getMockForAbstractClass();
+
+		$instance = new SPARQLStore( $baseStore );
+		$instance->setOption( 'smwgEnableUpdateJobs', true );
+
+		$this->assertTrue( $baseStore->getOption( 'smwgEnableUpdateJobs' ) );
+	}
+
 	public function testGetSemanticDataOnMockBaseStore() {
 		$subject = WikiPage::newFromTitle( MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ ) );
 

@@ -6,6 +6,7 @@ use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\DataModel\SemanticData;
 use SMW\Listener\ChangeListener\ChangeRecord;
 use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -142,12 +143,24 @@ class RedirectUpdater {
 			false
 		);
 
-		// Easy case: target not used anywhere yet, just hijack its title for our current id
-		if ( ( $tid == 0 ) && $this->equalitySupport->not( SMW_EQ_NONE ) ) {
-			$this->updateTarget( $source, $target, $sid );
-		} else { // General move method: should always be correct
+		if ( $tid != 0 || $this->equalitySupport->is( SMW_EQ_NONE ) ) { // General move method: should always be correct
 			$this->moveAsRedirect( $source, $target, $sid, $tid, $options );
+		} elseif ( $idTable->isRedirect( $source ) ) {
+			$this->changeRedirectTarget( $source, $target );
+		} else { // Easy case: target not used anywhere yet, just hijack its title for our current id
+			$this->updateTarget( $source, $target, $sid );
 		}
+	}
+
+	/**
+	 * A redirect has no data to move, but the pages that refer to it are stored with its old target. The store
+	 * update queues them.
+	 */
+	private function changeRedirectTarget( WikiPage $source, WikiPage $target ): void {
+		$semanticData = new SemanticData( $source );
+		$semanticData->addPropertyObjectValue( new Property( '_REDI' ), $target );
+
+		$this->store->updateData( $semanticData );
 	}
 
 	/**
@@ -389,6 +402,15 @@ class RedirectUpdater {
 				$source->getDBkey(),
 				$source->getNamespace()
 			);
+
+			// Pages that redirected to each other leave references to the redirect itself
+			if ( $new_tid != 0 && $sid != 0 ) {
+				$idTable->updateRedirect(
+					$sid,
+					$source->getDBkey(),
+					$source->getNamespace()
+				);
+			}
 		}
 
 		// Write the new redirect data
