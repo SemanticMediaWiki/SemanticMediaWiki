@@ -38,26 +38,32 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * {@inheritDoc}
 	 */
 	public function format( $type, $linker = null ) {
-		if ( !$this->dataValue instanceof TimeValue ) {
-			throw new RuntimeException( "The formatter is missing a valid TimeValue object" );
-		}
+		$timeValue = $this->getTimeValue();
 
 		if (
-			$this->dataValue->isValid() &&
+			$timeValue->isValid() &&
 			( $type === self::WIKI_SHORT || $type === self::HTML_SHORT ) ) {
-			$caption = ( $this->dataValue->getCaption() !== false ) ? $this->dataValue->getCaption() : $this->getPreferredCaption( $type === self::HTML_SHORT );
+			$caption = ( $timeValue->getCaption() !== false ) ? $timeValue->getCaption() : $this->getPreferredCaption( $type === self::HTML_SHORT );
 			return $type === self::HTML_SHORT ? $this->wrapInTimeElement( $caption ) : $caption;
 		}
 
 		if (
-			$this->dataValue->isValid() &&
+			$timeValue->isValid() &&
 			( $type === self::WIKI_LONG || $type === self::HTML_LONG ) ) {
 			$caption = $this->getPreferredCaption( $type === self::HTML_LONG );
 			return $type === self::HTML_LONG ? $this->wrapInTimeElement( $caption ) : $caption;
 		}
 
 		// #1074
-		return $this->dataValue->getCaption() !== false ? $this->dataValue->getCaption() : '';
+		return $timeValue->getCaption() !== false ? $timeValue->getCaption() : '';
+	}
+
+	private function getTimeValue(): TimeValue {
+		if ( !$this->dataValue instanceof TimeValue ) {
+			throw new RuntimeException( "The formatter is missing a valid TimeValue object" );
+		}
+
+		return $this->dataValue;
 	}
 
 	/**
@@ -151,15 +157,17 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * ISO 8601 dates are Gregorian. A Julian date without a day keeps its year
 	 * and month, which converting their first day would change before AD 200,
 	 * as the year 100 begins on 30 December 99 in the Gregorian calendar.
+	 * Neither is a date before 10000 BC converted.
 	 */
 	private function getGregorianDataItem(): Time {
-		$dataItem = $this->dataValue->getDataItem();
+		$timeValue = $this->getTimeValue();
+		$dataItem = $timeValue->getDataItem();
 
 		if ( $dataItem instanceof Time && $dataItem->getPrecision() < Time::PREC_YMD ) {
 			return $dataItem;
 		}
 
-		return $this->dataValue->getDataItemForCalendarModel( Time::CM_GREGORIAN );
+		return $timeValue->getDataItemForCalendarModel( Time::CM_GREGORIAN ) ?? $dataItem;
 	}
 
 	/**
@@ -276,10 +284,7 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @return string
 	 */
 	public function getTimeString( $default = '00:00:00' ) {
-		/**
-		 * @var Time $dataItem
-		 */
-		$dataItem = $this->dataValue->getDataItemForCalendarModel( Time::CM_GREGORIAN );
+		$dataItem = $this->getGregorianDataItem();
 
 		if ( $dataItem->getPrecision() < Time::PREC_YMDT ) {
 			return $default;
@@ -424,15 +429,16 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @return string|float a number for the formats that ask for one
 	 */
 	protected function getPreferredCaption( bool $asHtml ) {
-		$dataItem = $this->dataValue->getDataItem();
+		$timeValue = $this->getTimeValue();
+		$dataItem = $timeValue->getDataItem();
 
 		if ( !$dataItem instanceof Time ) {
 			return '';
 		}
 
-		$format = strtoupper( $this->dataValue->getOutputFormat() );
+		$format = strtoupper( $timeValue->getOutputFormat() );
 
-		if ( $format == 'ISO' || $this->dataValue->getOutputFormat() == '-' ) {
+		if ( $format == 'ISO' || $timeValue->getOutputFormat() == '-' ) {
 			return $this->getISO8601Date();
 		} elseif ( $format == 'ISO-P' ) {
 			return $this->getPartialISO8601Date();
@@ -456,9 +462,9 @@ class TimeValueFormatter extends DataValueFormatter {
 		}
 
 		if ( strpos( $format, '-F[' ) !== false ) {
-			return $this->getCaptionFromFreeFormat( $this->dataValue->getDataItemForCalendarModel( $model ), $asHtml );
+			return $this->getCaptionFromFreeFormat( $timeValue->getDataItemForCalendarModel( $model ), $asHtml );
 		} elseif ( strpos( $format, 'LOCL' ) !== false ) {
-			return $this->getLocalizedFormat( $this->dataValue->getDataItemForCalendarModel( $model ) );
+			return $this->getLocalizedFormat( $timeValue->getDataItemForCalendarModel( $model ) );
 		} elseif ( $dataItem->getYear() > TimeValue::PREHISTORY && $dataItem->getPrecision() >= Time::PREC_YM ) {
 			// Do not convert between Gregorian and Julian if only
 			// year is given (years largely overlap in history, but
@@ -466,7 +472,7 @@ class TimeValueFormatter extends DataValueFormatter {
 			// would change in conversion).
 			// Also do not convert calendars in prehistory: not
 			// meaningful (getDataItemForCalendarModel may return null).
-			return $this->getCaptionFromDataItem( $this->dataValue->getDataItemForCalendarModel( $model ) );
+			return $this->getCaptionFromDataItem( $timeValue->getDataItemForCalendarModel( $model ) );
 		}
 
 		return $this->getCaptionFromDataItem( $dataItem );

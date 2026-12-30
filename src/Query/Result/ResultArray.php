@@ -3,12 +3,11 @@
 namespace SMW\Query\Result;
 
 use SMW\DataItems\DataItem;
-use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
+use SMW\DataValues\AbstractMultiValue;
 use SMW\DataValues\DataValue;
-use SMW\DataValues\RecordValue;
 use SMW\Query\PrintRequest;
 use SMW\Query\QueryResult;
 use SMW\Query\QueryToken;
@@ -216,9 +215,6 @@ class ResultArray {
 			DataTypeRegistry::getInstance()->isRecordType( $this->printRequest->getTypeID() ) &&
 			$this->printRequest->getParameter( 'index' ) !== false ) {
 
-			/**
-			 * @var RecordValue $recordValue
-			 */
 			$recordValue = DataValueFactory::getInstance()->newDataValueByItem(
 				$dataItem,
 				$diProperty,
@@ -226,13 +222,9 @@ class ResultArray {
 				$contextPage
 			);
 
-			$diProperty = $recordValue->getPropertyDataItemByIndex(
-				$this->printRequest->getParameter( 'index' )
-			);
-
-			if ( !( $diProperty instanceof Property ) ) {
-				$diProperty = null;
-			}
+			$diProperty = $recordValue instanceof AbstractMultiValue
+				? $recordValue->getPropertyDataItemByIndex( $this->printRequest->getParameter( 'index' ) )
+				: null;
 		}
 
 		$dataValue = DataValueFactory::getInstance()->newDataValueByItem(

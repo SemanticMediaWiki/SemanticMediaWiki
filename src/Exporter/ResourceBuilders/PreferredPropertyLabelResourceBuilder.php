@@ -5,6 +5,7 @@ namespace SMW\Exporter\ResourceBuilders;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataValueFactory;
+use SMW\DataValues\MonolingualTextValue;
 use SMW\Export\ExpData;
 use SMW\Exporter\Element\ExpLiteral;
 
@@ -40,7 +41,7 @@ class PreferredPropertyLabelResourceBuilder extends PropertyValueResourceBuilder
 			$property
 		);
 
-		$list = $dataValue->toArray();
+		$list = $dataValue instanceof MonolingualTextValue ? $dataValue->toArray() : [];
 
 		if ( !isset( $list['_TEXT'] ) || !isset( $list['_LCODE'] ) ) {
 			return;

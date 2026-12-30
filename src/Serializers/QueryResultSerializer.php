@@ -9,9 +9,13 @@ use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\GeoCoord;
 use SMW\DataItems\Number;
+use SMW\DataItems\Property;
 use SMW\DataItems\Time;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
+use SMW\DataValues\AbstractMultiValue;
+use SMW\DataValues\NumberValue;
+use SMW\DataValues\WikiPageValue;
 use SMW\Query\PrintRequest;
 use SMW\Query\QueryResult;
 use SMW\Query\Result\ResultArray;
@@ -93,7 +97,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 					// the semantic data the loop below relies on.
 					$container = $recordValue->getDataItem();
 
-					if ( !$container instanceof Container ) {
+					if ( !$recordValue instanceof AbstractMultiValue || !$container instanceof Container ) {
 						$result = [];
 						break;
 					}
@@ -113,12 +117,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 						foreach ( $container->getSemanticData()->getPropertyValues( $property ) as $value ) {
 
 							if ( $property->findPropertyValueType() === '_qty' ) {
-								$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $value, $property );
-
-								$recordDiValues[$label]['item'][] = [
-									'value' => $dataValue->getNumber(),
-									'unit' => $dataValue->getUnit()
-								];
+								$recordDiValues[$label]['item'][] = self::getQuantitySerialization( $value, $property );
 							} else {
 								$recordDiValues[$label]['item'][] = self::getSerialization( $value );
 							}
@@ -137,7 +136,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 						'fullurl' => $title->getFullUrl(),
 						'namespace' => $title->getNamespace(),
 						'exists' => strval( $title->isKnown() ),
-						'displaytitle' => $wikiPageValue->getDisplayTitle()
+						'displaytitle' => $wikiPageValue instanceof WikiPageValue ? $wikiPageValue->getDisplayTitle() : ''
 					];
 				}
 				break;
@@ -149,12 +148,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 				// we will not be able to determine the unit
 				// (unit is part of the datavalue object)
 				if ( $printRequest !== null && $printRequest->getTypeID() === '_qty' ) {
-					$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $dataItem, $printRequest->getProperty() );
-
-					$result = [
-						'value' => $dataValue->getNumber(),
-						'unit' => $dataValue->getUnit()
-					];
+					$result = self::getQuantitySerialization( $dataItem, $printRequest->getProperty() );
 				} else {
 					$result = $dataItem->getNumber();
 				}
@@ -174,6 +168,19 @@ class QueryResultSerializer implements DispatchableSerializer {
 		}
 
 		return $result;
+	}
+
+	private static function getQuantitySerialization( DataItem $dataItem, ?Property $property ): array {
+		$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $dataItem, $property );
+
+		if ( !$dataValue instanceof NumberValue ) {
+			return [ 'value' => null, 'unit' => '' ];
+		}
+
+		return [
+			'value' => $dataValue->getNumber(),
+			'unit' => $dataValue->getUnit()
+		];
 	}
 
 	/**

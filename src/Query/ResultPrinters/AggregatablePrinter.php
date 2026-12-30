@@ -4,6 +4,7 @@ namespace SMW\Query\ResultPrinters;
 
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Number;
+use SMW\DataValues\WikiPageValue;
 use SMW\Query\QueryResult;
 
 /**
@@ -174,8 +175,9 @@ abstract class AggregatablePrinter extends ResultPrinter {
 				while ( $dataValue !== false ) {
 
 					// Get the HTML for the tag content. Pages are linked, other stuff is just plaintext.
-					if ( $dataValue->getTypeID() == '_wpg' ) {
-						$value = $dataValue->getTitle()->getText();
+					if ( $dataValue instanceof WikiPageValue && $dataValue->getTypeID() === '_wpg' && $dataValue->isValid() ) {
+						// The label is plain text, as Title::getText() gave it before
+						$value = str_replace( [ '<', '>' ], [ '&lt;', '&gt;' ], $dataValue->getText() );
 					} else {
 						$value = $dataValue->getShortText( $outputMode, $this->getLinker( false ) );
 					}

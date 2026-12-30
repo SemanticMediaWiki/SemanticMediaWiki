@@ -277,6 +277,8 @@ class PropertyValue extends DataValue {
 	 * Return a wiki page value that can be used for displaying this
 	 * property, or null if no such wiki page exists (for predefined
 	 * properties without any label).
+	 *
+	 * @return ?WikiPageValue
 	 */
 	public function getWikiPageValue(): ?DataValue {
 		// @phan-suppress-next-line MediaWikiNoIssetIfDefined
@@ -284,22 +286,27 @@ class PropertyValue extends DataValue {
 			return $this->m_wikipage;
 		}
 
-		if ( $this->m_dataitem === null ) {
+		if ( !$this->m_dataitem instanceof Property ) {
 			return null;
 		}
 
 		$diWikiPage = $this->m_dataitem->getCanonicalDiWikiPage();
 
-		if ( $diWikiPage !== null ) {
-			// @phan-suppress-next-line PhanTypeMismatchProperty
-			$this->m_wikipage = DataValueFactory::getInstance()->newDataValueByItem( $diWikiPage, null, $this->m_caption );
-			$this->m_wikipage->setOutputFormat( $this->m_outformat );
-			$this->m_wikipage->setLinkAttributes( $this->linkAttributes );
-			$this->m_wikipage->copyOptions( $this->getOptions() );
-			$this->addError( $this->m_wikipage->getErrors() );
-		} else { // should rarely happen ($value is only changed if the input $value really was a label for a predefined prop)
+		// should rarely be null ($value is only changed if the input $value really was a label for a predefined prop)
+		$wikiPageValue = $diWikiPage !== null
+			? DataValueFactory::getInstance()->newDataValueByItem( $diWikiPage, null, $this->m_caption )
+			: null;
+
+		if ( !$wikiPageValue instanceof WikiPageValue ) {
 			$this->m_wikipage = null;
+			return null;
 		}
+
+		$this->m_wikipage = $wikiPageValue;
+		$this->m_wikipage->setOutputFormat( $this->m_outformat );
+		$this->m_wikipage->setLinkAttributes( $this->linkAttributes );
+		$this->m_wikipage->copyOptions( $this->getOptions() );
+		$this->addError( $this->m_wikipage->getErrors() );
 
 		return $this->m_wikipage;
 	}
@@ -457,7 +464,7 @@ class PropertyValue extends DataValue {
 	 * @return string
 	 */
 	public function getPropertyTypeID() {
-		if ( !$this->isValid() ) {
+		if ( !$this->isValid() || !$this->m_dataitem instanceof Property ) {
 			return '__err';
 		}
 

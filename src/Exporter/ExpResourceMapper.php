@@ -7,6 +7,7 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
+use SMW\DataValues\ImportValue;
 use SMW\Export\Exporter;
 use SMW\Exporter\Element\ExpNsResource;
 use SMW\InMemoryPoolCache;
@@ -161,8 +162,14 @@ class ExpResourceMapper {
 	private function newExpNsResource( WikiPage $diWikiPage, $modifier ): ExpNsResource {
 		$importDataItem = $this->findImportDataItem( $diWikiPage );
 
-		if ( $this->seekImportVocabulary && $importDataItem instanceof DataItem ) {
-			[ $localName, $namespace, $namespaceId ] = $this->defineElementsForImportDataItem( $importDataItem );
+		$importValue = $this->seekImportVocabulary && $importDataItem instanceof DataItem
+			? $this->dataValueFactory->newDataValueByItem( $importDataItem, new Property( '_IMPO' ) )
+			: null;
+
+		if ( $importValue instanceof ImportValue ) {
+			$localName = $importValue->getLocalName();
+			$namespace = $importValue->getNS();
+			$namespaceId = $importValue->getNSID();
 		} else {
 			[ $localName, $namespace, $namespaceId ] = $this->defineElementsForDiWikiPage( $diWikiPage, $modifier );
 		}
@@ -182,19 +189,6 @@ class ExpResourceMapper {
 		}
 
 		return $resource;
-	}
-
-	private function defineElementsForImportDataItem( DataItem $dataItem ): array {
-		$importValue = $this->dataValueFactory->newDataValueByItem(
-			$dataItem,
-			new Property( '_IMPO' )
-		);
-
-		return [
-			$importValue->getLocalName(),
-			$importValue->getNS(),
-			$importValue->getNSID()
-		];
 	}
 
 	private function defineElementsForDiWikiPage( WikiPage $diWikiPage, $modifier ): array {

@@ -179,7 +179,7 @@ class ExternalIdentifierValue extends StringValue {
 			new Property( '_PEFU' )
 		);
 
-		if ( $dataValue->getErrors() !== [] ) {
+		if ( $dataValue->getErrors() !== [] || !$dataValue instanceof ExternalFormatterUriValue ) {
 			$this->addError( $dataValue->getErrors() );
 			return null;
 		}

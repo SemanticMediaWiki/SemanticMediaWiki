@@ -432,7 +432,7 @@ class SpecificationLookup {
 			return $description;
 		}
 
-		$dataValue = DataValueFactory::getInstance()->newDataValueByItem(
+		$dataValue = DataValueFactory::getInstance()->newPropertyValueByItem(
 			$property
 		);
 

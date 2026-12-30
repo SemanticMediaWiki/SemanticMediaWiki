@@ -48,7 +48,7 @@ class PredefinedPropertyExaminer extends DeclarationExaminer {
 			$this->messages[] = [ 'info', 'smw-property-introductory-message-special', $property->getLabel() ];
 		}
 
-		$dataValue = DataValueFactory::getInstance()->newDataValueByItem(
+		$dataValue = DataValueFactory::getInstance()->newPropertyValueByItem(
 			$property
 		);
 

@@ -209,7 +209,7 @@ class PropertiesQueryPage extends QueryPage {
 			$linkAttributes['title'] = 'ID: ' . $property->id;
 		}
 
-		$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $property );
+		$dataValue = DataValueFactory::getInstance()->newPropertyValueByItem( $property );
 		$dataValue->setLinkAttributes( $linkAttributes );
 
 		$proplink = $dataValue->getFormattedLabel(
@@ -244,7 +244,7 @@ class PropertiesQueryPage extends QueryPage {
 	 * @return array
 	 */
 	private function getPredefinedPropertyInfo( Property $property ): array {
-		$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $property, null );
+		$dataValue = DataValueFactory::getInstance()->newPropertyValueByItem( $property );
 
 		$dataValue->setLinkAttributes( [
 			'title' => 'ID: ' . ( $property->id ?? 'N/A' )

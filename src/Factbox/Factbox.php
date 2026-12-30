@@ -366,7 +366,7 @@ class Factbox {
 				continue;
 			}
 
-			$propertyDv = $this->dataValueFactory->newDataValueByItem( $property, null );
+			$propertyDv = $this->dataValueFactory->newPropertyValueByItem( $property );
 			$isUserDefined = $property->isUserDefined();
 			$isVisible = $propertyDv->isVisible();
 			$isInternal = !$isUserDefined && !$isVisible;

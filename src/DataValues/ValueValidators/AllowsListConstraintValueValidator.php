@@ -148,7 +148,7 @@ class AllowsListConstraintValueValidator implements ConstraintValueValidator {
 
 		// Ensure that the validation instance uses the same field properties
 		// as defined by the original DataValue
-		if ( $dataValue instanceof AbstractMultiValue ) {
+		if ( $dataValue instanceof AbstractMultiValue && $testDataValue instanceof AbstractMultiValue ) {
 			$testDataValue->setFieldProperties( $dataValue->getPropertyDataItems() );
 		}
 

@@ -166,7 +166,7 @@ class OrderCondition {
 			$propertyChainValue = DataValueFactory::getInstance()->newDataValueByType( PropertyChainValue::TYPE_ID );
 			$propertyChainValue->setUserValue( $label );
 
-			if ( !$propertyChainValue->isValid() ) {
+			if ( !$propertyChainValue instanceof PropertyChainValue || !$propertyChainValue->isValid() ) {
 				return $description;
 			}
 
@@ -181,6 +181,10 @@ class OrderCondition {
 			}
 
 			$lastDataItem = $propertyChainValue->getLastPropertyChainValue()->getDataItem();
+
+			if ( !$lastDataItem instanceof Property ) {
+				return $description;
+			}
 
 			$description = $this->descriptionFactory->newSomeProperty(
 				$lastDataItem,

@@ -63,6 +63,16 @@ class TimeValueFormatterTest extends TestCase {
 		);
 	}
 
+	public function testDateMovedBefore10000BCByItsTimeZoneHasATime() {
+		$timeValue = new TimeValue( '_dat' );
+		$timeValue->setDataValueServiceFactory( $this->dataValueServiceFactory );
+		$timeValue->setUserValue( '1 January 9999 BC 00:00+01:00' );
+
+		$instance = new TimeValueFormatter( $timeValue );
+
+		$this->assertSame( '23:00:00', $instance->getTimeString() );
+	}
+
 	public function testTryToFormatOnMissingDataValueThrowsException() {
 		$instance = new TimeValueFormatter();
 

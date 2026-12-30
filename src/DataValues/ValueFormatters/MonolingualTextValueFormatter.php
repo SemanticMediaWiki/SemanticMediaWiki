@@ -51,7 +51,7 @@ class MonolingualTextValueFormatter extends DataValueFormatter {
 	protected function getOutputText( $type, $linker = null ) {
 		$container = $this->dataValue->getDataItem();
 
-		if ( !$container instanceof Container ) {
+		if ( !$container instanceof Container || !$this->dataValue instanceof MonolingualTextValue ) {
 			return ( ( $type == self::WIKI_SHORT ) || ( $type == self::HTML_SHORT ) ) ? '' : $this->dataValue->getErrorText();
 		}
 
@@ -72,14 +72,14 @@ class MonolingualTextValueFormatter extends DataValueFormatter {
 			return $dataItem->getDBKey();
 		}
 
-		return $this->doFormatFinalOutputFor( $container->getSemanticData(), $type, $linker );
+		return $this->doFormatFinalOutputFor( $this->dataValue, $container->getSemanticData(), $type, $linker );
 	}
 
-	private function doFormatFinalOutputFor( SemanticData $semanticData, $type, $linker ): string {
+	private function doFormatFinalOutputFor( MonolingualTextValue $monolingualTextValue, SemanticData $semanticData, $type, $linker ): string {
 		$text = '';
 		$languagecode = '';
 
-		foreach ( $this->dataValue->getPropertyDataItems() as $property ) {
+		foreach ( $monolingualTextValue->getPropertyDataItems() as $property ) {
 
 			// If we wanted to omit the language code display for some outputs then
 			// this is the point to make it happen
@@ -91,7 +91,7 @@ class MonolingualTextValueFormatter extends DataValueFormatter {
 
 			// Should not happen but just in case
 			if ( $dataItems === [] ) {
-				$this->dataValue->addErrorMsg( 'smw-datavalue-monolingual-dataitem-missing' );
+				$monolingualTextValue->addErrorMsg( 'smw-datavalue-monolingual-dataitem-missing' );
 				continue;
 			}
 

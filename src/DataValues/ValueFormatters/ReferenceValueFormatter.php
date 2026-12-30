@@ -51,18 +51,18 @@ class ReferenceValueFormatter extends DataValueFormatter {
 	}
 
 	protected function getOutputText( $type, $linker = null ): string {
-		if ( !$this->dataValue->isValid() ) {
+		if ( !$this->dataValue instanceof ReferenceValue || !$this->dataValue->isValid() ) {
 			return ( ( $type == self::WIKI_SHORT ) || ( $type == self::HTML_SHORT ) ) ? '' : $this->dataValue->getErrorText();
 		}
 
-		return $this->createOutput( $type, $linker );
+		return $this->createOutput( $this->dataValue, $type, $linker );
 	}
 
-	private function createOutput( $type, $linker ): string {
+	private function createOutput( ReferenceValue $referenceValue, $type, $linker ): string {
 		$results = $this->getListOfFormattedPropertyDataItems(
 			$type,
 			$linker,
-			$this->dataValue->getPropertyDataItems()
+			$referenceValue->getPropertyDataItems()
 		);
 
 		if ( $type == self::VALUE || $linker === null ) {
@@ -75,7 +75,7 @@ class ReferenceValueFormatter extends DataValueFormatter {
 		// The tooltip title attribute below is rendered in the viewer's
 		// interface language, so the rendered output is not cache-stable across
 		// languages.
-		$this->dataValue->recordUserLanguageOutput();
+		$referenceValue->recordUserLanguageOutput();
 
 		// "smw-highlighter smwttinline" signals to invoke the tooltip
 		if ( count( $results ) > 0 ) {

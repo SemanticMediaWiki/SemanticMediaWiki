@@ -20,7 +20,6 @@ class UndeclaredMethodPlugin extends PluginV3 implements SuppressionCapability {
 	 */
 	private const BASE_TYPES = [
 		'\ParamProcessor\ParamDefinition',
-		'\SMW\DataValues\DataValue',
 		'\SMW\DataValues\ValueFormatters\ValueFormatter',
 		'\SMW\DataValues\ValueParsers\ValueParser',
 		'\SMW\EventDispatcher\EventDispatcher',

@@ -2,8 +2,11 @@
 
 namespace SMW\Utils;
 
+use RuntimeException;
 use SMW\DataItems\Time;
 use SMW\DataValueFactory;
+use SMW\DataValues\DataValue;
+use SMW\DataValues\TimeValue;
 use SMW\Localizer\Message;
 
 /**
@@ -221,7 +224,7 @@ class RecurringEvents {
 		if ( $start_date === null ) {
 			$this->errors[] = Message::get( 'smw-events-start-date-missing' );
 			return;
-		} elseif ( !( $start_date->getDataItem() instanceof Time ) ) {
+		} elseif ( !$start_date instanceof TimeValue || !$start_date->getDataItem() instanceof Time ) {
 			$this->setError( $start_date->getErrors() );
 			return;
 		}
@@ -278,7 +281,7 @@ class RecurringEvents {
 			// number of days while the former isn't.
 			if ( $unit === 'year' || $unit == 'month' ) {
 				$cur_year = $cur_date->getYear();
-				$cur_month = $cur_date->getMonth();
+				$cur_month = (int)$cur_date->getMonth();
 				$cur_day = $start_date->getDay();
 				$cur_time = $cur_date->getTimeString();
 
@@ -303,7 +306,7 @@ class RecurringEvents {
 				}
 
 				$date_str = "$cur_year-$display_month-$cur_day $cur_time";
-				$cur_date = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str );
+				$cur_date = $this->requireTimeValue( DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str ) );
 				$all_date_strings = array_merge( $all_date_strings, $included_dates );
 				$cur_date_jd = $this->getJulianDay( $cur_date ) ?? $cur_date_jd;
 			} elseif ( $unit == 'dayofweekinmonth' ) {
@@ -373,9 +376,17 @@ class RecurringEvents {
 	 * Helper function - creates an object of type TimeValue based
 	 * on a "Julian day" integer
 	 */
-	private function getJulianDayTimeValue( float|int $jd ) {
+	private function getJulianDayTimeValue( float|int $jd ): TimeValue {
 		$timeDataItem = Time::newFromJD( $jd, Time::CM_GREGORIAN, Time::PREC_YMDT );
-		return DataValueFactory::getInstance()->newDataValueByItem( $timeDataItem );
+		return $this->requireTimeValue( DataValueFactory::getInstance()->newDataValueByItem( $timeDataItem ) );
+	}
+
+	private function requireTimeValue( DataValue $dataValue ): TimeValue {
+		if ( !$dataValue instanceof TimeValue ) {
+			throw new RuntimeException( 'Expected a TimeValue, got ' . get_class( $dataValue ) );
+		}
+
+		return $dataValue;
 	}
 
 }
