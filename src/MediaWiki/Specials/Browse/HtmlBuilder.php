@@ -182,17 +182,14 @@ class HtmlBuilder {
 	 * @since 2.5
 	 */
 	public function buildHTML(): string {
-		$offset = $this->getOption( 'offset' );
-		if ( $offset ) {
-			$this->offset = $offset;
-		}
+		$this->offset = $this->getCountOption( 'offset', 0 );
 
 		$this->language = $this->getOption( 'lang' ) ?? Message::USER_LANGUAGE;
 
-		$this->outgoingValuesCount = $this->getOption( 'valuelistlimit.out', 200 );
+		$this->outgoingValuesCount = $this->getCountOption( 'valuelistlimit.out', 200 );
 
 		if ( $this->getOption( 'showAll' ) ) {
-			$this->incomingValuesCount = $this->getOption( 'valuelistlimit.in', 21 );
+			$this->incomingValuesCount = $this->getCountOption( 'valuelistlimit.in', 21 );
 			$this->incomingPropertiesCount = -1;
 			$this->showoutgoing = true;
 			$this->showincoming = true;
@@ -211,6 +208,18 @@ class HtmlBuilder {
 		}
 
 		return $this->createHTML();
+	}
+
+	/**
+	 * Options can come from the URL, so anything but a non-negative integer gives
+	 * the default.
+	 */
+	private function getCountOption( string $key, int $default ): int {
+		return filter_var(
+			$this->getOption( $key ),
+			FILTER_VALIDATE_INT,
+			[ 'options' => [ 'min_range' => 0, 'default' => $default ] ]
+		);
 	}
 
 	/**
@@ -438,8 +447,7 @@ class HtmlBuilder {
 	 */
 	private function getPaginationData( bool $more ): array {
 		if (
-			!$more ||
-			$this->offset <= 0 ||
+			( !$more && $this->offset <= 0 ) ||
 			$this->getOption( 'showAll' )
 		) {
 			return [];
@@ -563,7 +571,7 @@ class HtmlBuilder {
 		$data = [];
 
 		$contextPage = $semanticData->getSubject();
-		$showInverse = $this->getOption( 'showInverse' );
+		$showInverse = (bool)$this->getOption( 'showInverse' );
 		$showSort = $this->getOption( 'showSort' );
 
 		$comma = Message::get(
