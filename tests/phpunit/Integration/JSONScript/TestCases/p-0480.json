@@ -1,0 +1,324 @@
+{
+	"description": "Test the `|+offset` printout parameter with and without `|+limit`",
+	"setup": [
+		{
+			"namespace": "SMW_NS_SCHEMA",
+			"page": "Profile:AnnotationSequenceMap",
+			"contents": {
+				"import-from": "/../Fixtures/p-1120-annotation-sequence-map.json"
+			}
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has text",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has page",
+			"contents": "[[Has type::Page]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has note",
+			"contents": "[[Has type::Text]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has ordered text",
+			"contents": "[[Has type::Text]] [[Profile schema::Profile:AnnotationSequenceMap]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has record",
+			"contents": "[[Has type::Record]] [[Has fields::Has text;Has note]]"
+		},
+		{
+			"page": "P0480/A",
+			"contents": "[[Category:P0480 X]] [[Category:P0480 Y]] [[Category:P0480 Z]] [[Has text::A3]] [[Has ordered text::A3]] [[Has record::A3;note]] [[Has text::A1]] [[Has ordered text::A1]] [[Has record::A1;note]] [[Has text::A5]] [[Has ordered text::A5]] [[Has record::A5;note]] [[Has text::A2]] [[Has ordered text::A2]] [[Has record::A2;note]] [[Has text::A4]] [[Has ordered text::A4]] [[Has record::A4;note]] [[Has page::P0480/Middle 1]] [[Has page::P0480/Middle 2]]"
+		},
+		{
+			"page": "P0480/B",
+			"contents": "[[Category:P0480]] [[Has text::B1]] [[Has text::B2]] [[Has text::B3]] [[Has text::B4]] [[Has text::B5]]"
+		},
+		{
+			"page": "P0480/C",
+			"contents": "[[Category:P0480]] [[Has text::C1]] [[Has text::C2]] [[Has text::C3]] [[Has text::C4]] [[Has text::C5]]"
+		},
+		{
+			"page": "P0480/Middle 1",
+			"contents": "[[Has text::M1]] [[Has text::M2]] [[Has page::P0480/Target]]"
+		},
+		{
+			"page": "P0480/Middle 2",
+			"contents": "[[Has text::M3]] [[Has text::M4]] [[Has page::P0480/Target]]"
+		},
+		{
+			"page": "P0480/Middle 3",
+			"contents": "[[Has page::P0480/Target]]"
+		},
+		{
+			"page": "P0480/Target",
+			"contents": "Target"
+		},
+		{
+			"page": "P0480/Q.0",
+			"contents": "{{#ask: [[Category:P0480]] |?Has text|+offset=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.1",
+			"contents": "{{#ask: [[P0480/A]] |?Has text|+order=asc|+offset=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.2",
+			"contents": "{{#ask: [[P0480/A]] |?Has text|+order=desc|+offset=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.3",
+			"contents": "{{#ask: [[Category:P0480]] |?Has text|+offset=5 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.4",
+			"contents": "{{#ask: [[P0480/B]] |?Has text|+offset=1|+limit=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.5",
+			"contents": "{{#ask: [[P0480/A]] |?Has ordered text|+order=asc|+offset=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.6",
+			"contents": "{{#ask: [[P0480/A]] |?Has ordered text|+offset=1|+limit=3 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.7",
+			"contents": "{{#ask: [[P0480/Target]] |?-Has page|+order=asc|+offset=1 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.8",
+			"contents": "{{#ask: [[P0480/A]] |?Has page.Has text|+order=asc|+offset=1 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.9",
+			"contents": "{{#ask: [[P0480/A]] |?Has record|+order=asc|+offset=3 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.10",
+			"contents": "{{#ask: [[P0480/A]] |?Has record|+order=asc|+offset=1|+limit=1 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.11",
+			"contents": "{{#ask: [[P0480/A]] |?Has record|+index=1|+order=asc|+offset=2 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		},
+		{
+			"page": "P0480/Q.12",
+			"contents": "{{#ask: [[P0480/A]] |?Category|+offset=1 |mainlabel=- |format=plainlist |sep=; |headers=hide |link=none }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 (offset without limit, several subjects)",
+			"subject": "P0480/Q.0",
+			"assert-output": {
+				"to-contain": [
+					"B3, B4, B5;C3, C4, C5"
+				],
+				"not-contain": [
+					"B1",
+					"B2",
+					"C1",
+					"C2"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 (offset with ascending order)",
+			"subject": "P0480/Q.1",
+			"assert-output": {
+				"to-contain": [
+					"A3, A4, A5"
+				],
+				"not-contain": [
+					"A1",
+					"A2"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 (offset with descending order)",
+			"subject": "P0480/Q.2",
+			"assert-output": {
+				"to-contain": [
+					"A3, A2, A1"
+				],
+				"not-contain": [
+					"A5",
+					"A4"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 (offset beyond the last value)",
+			"subject": "P0480/Q.3",
+			"assert-output": {
+				"not-contain": [
+					"B1",
+					"B2",
+					"B3",
+					"B4",
+					"B5",
+					"C1",
+					"C2",
+					"C3",
+					"C4",
+					"C5"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#4 (offset with limit)",
+			"subject": "P0480/Q.4",
+			"assert-output": {
+				"to-contain": [
+					"B2, B3"
+				],
+				"not-contain": [
+					"B1",
+					"B4",
+					"B5"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#5 (property with a sequence map, offset without limit)",
+			"subject": "P0480/Q.5",
+			"assert-output": {
+				"to-contain": [
+					"A3, A4, A5"
+				],
+				"not-contain": [
+					"A1",
+					"A2"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#6 (property with a sequence map, offset with limit)",
+			"subject": "P0480/Q.6",
+			"assert-output": {
+				"to-contain": [
+					"A1, A5, A2"
+				],
+				"not-contain": [
+					"A3",
+					"A4"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#7 (inverse property)",
+			"subject": "P0480/Q.7",
+			"assert-output": {
+				"to-contain": [
+					"P0480/Middle 2, P0480/Middle 3"
+				],
+				"not-contain": [
+					"P0480/Middle 1"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#8 (property chain, offset counts the final values)",
+			"subject": "P0480/Q.8",
+			"assert-output": {
+				"to-contain": [
+					"M2, M3, M4"
+				],
+				"not-contain": [
+					"M1"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#9 (record)",
+			"subject": "P0480/Q.9",
+			"assert-output": {
+				"to-contain": [
+					"A4 (note), A5 (note)"
+				],
+				"not-contain": [
+					"A1",
+					"A2",
+					"A3"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#10 (record with limit)",
+			"subject": "P0480/Q.10",
+			"assert-output": {
+				"to-contain": [
+					"A2 (note)"
+				],
+				"not-contain": [
+					"A1",
+					"A3",
+					"A4",
+					"A5"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#11 (record field)",
+			"subject": "P0480/Q.11",
+			"assert-output": {
+				"to-contain": [
+					"A3, A4, A5"
+				],
+				"not-contain": [
+					"A1",
+					"A2"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#12 (categories)",
+			"subject": "P0480/Q.12",
+			"assert-output": {
+				"to-contain": [
+					"Category:P0480 Y, Category:P0480 Z"
+				],
+				"not-contain": [
+					"Category:P0480 X"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgNamespacesWithSemanticLinks": {
+			"NS_MAIN": true,
+			"NS_CATEGORY": true,
+			"SMW_NS_PROPERTY": true,
+			"SMW_NS_SCHEMA": true
+		}
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

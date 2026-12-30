@@ -62,6 +62,27 @@ class RestrictionsTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider unlimitedProvider
+	 */
+	public function testOffsetWhenUnlimited( string|false $limit, string|false $offset, array $expected ): void {
+		$this->printRequest->method( 'getParameter' )
+			->willReturnMap( [ [ 'limit', $limit ], [ 'offset', $offset ] ] );
+
+		$this->assertSame(
+			$expected,
+			Restrictions::applyLimitRestriction( $this->printRequest, [ 'a', 'b', 'c' ] )
+		);
+	}
+
+	public static function unlimitedProvider(): iterable {
+		yield 'skips the first values' => [ false, '1', [ 'b', 'c' ] ];
+		yield 'beyond the last value' => [ false, '3', [] ];
+		yield 'no offset' => [ false, false, [ 'a', 'b', 'c' ] ];
+		yield 'negative offset is ignored' => [ false, '-1', [ 'a', 'b', 'c' ] ];
+		yield 'negative limit counts as no limit' => [ '-1', '1', [ 'b', 'c' ] ];
+	}
+
 	public function testApplySortRestriction() {
 		$this->printRequest->expects( $this->any() )
 			->method( 'getParameter' )
