@@ -12,6 +12,7 @@ use SMW\MediaWiki\LinkBatch;
 use SMW\RequestOptions;
 use SMW\SQLStore\EntityStore\Exception\DataItemHandlerException;
 use SMW\SQLStore\Lookup\RedirectTargetLookup;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
 /**
@@ -40,6 +41,8 @@ class PrefetchItemLookup {
 
 	/**
 	 * @since 3.1
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,

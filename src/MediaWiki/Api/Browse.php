@@ -122,6 +122,7 @@ class Browse extends ApiBase {
 		}
 
 		$store = $this->getSQLStore();
+		'@phan-var SQLStore $store';
 
 		$listLookup = new ListLookup(
 			$store,

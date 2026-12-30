@@ -7,6 +7,7 @@ use SMW\MediaWiki\PageRendering;
 use SMW\Query\QueryResult;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\QueryDependencyLinksStoreFactory;
+use SMW\Store;
 
 /**
  * Runs after the regular query result lookup completes. Updates the query
@@ -30,6 +31,8 @@ class AfterQueryResultLookupComplete {
 
 	/**
 	 * @since 7.0.0
+	 *
+	 * @param Store $store
 	 */
 	public function onSMW__Store__AfterQueryResultLookupComplete( $store, &$result ): bool {
 		$queryDependencyLinksStore = $this->queryDependencyLinksStoreFactory->newQueryDependencyLinksStore(

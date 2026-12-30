@@ -8,6 +8,7 @@ use MediaWiki\Title\Title;
 use Onoi\MessageReporter\MessageReporterAwareTrait;
 use Psr\Log\LoggerAwareTrait;
 use SMW\Connection\ConnectionManager;
+use SMW\DataItems\Concept;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
@@ -20,6 +21,10 @@ use SMW\Services\Exception\ServiceNotFoundException;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SQLStore\ChangeOp\ChangeDiff;
 use SMW\SQLStore\ChangeOp\ChangeOp;
+use SMW\SQLStore\EntityStore\EntityIdManager;
+use SMW\SQLStore\PropertyTableDefinition;
+use SMW\SQLStore\PropertyTableIdReferenceFinder;
+use SMW\SQLStore\PropertyTableInfoFetcher;
 use SMW\SQLStore\Rebuilder\Rebuilder;
 use SMW\Utils\Timer;
 
@@ -37,6 +42,17 @@ use SMW\Utils\Timer;
  * semantic store. Besides the relevant interface, this class provides default
  * implementations for some optional methods, which inform the caller that
  * these methods are not implemented.
+ *
+ * Every store must also have the following methods. SMW calls them on any store,
+ * although this class does not declare them:
+ *
+ * @method EntityIdManager getObjectIds()
+ * @method PropertyTableDefinition[] getPropertyTables()
+ * @method PropertyTableInfoFetcher getPropertyTableInfoFetcher()
+ * @method PropertyTableIdReferenceFinder getPropertyTableIdReferenceFinder()
+ * @method string[] refreshConceptCache( Title $concept )
+ * @method void deleteConceptCache( Title $concept )
+ * @method Concept|null getConceptCacheStatus( Title|WikiPage $concept )
  *
  * @ingroup SMWStore
  *
@@ -478,7 +494,7 @@ abstract class Store implements QueryEngine {
 	 * context, but should preferably be plain text, possibly with some
 	 * linebreaks and weak markup.
 	 *
-	 * @param bool $verbose
+	 * @param bool|Options $verbose
 	 *
 	 * @return bool Success indicator
 	 */

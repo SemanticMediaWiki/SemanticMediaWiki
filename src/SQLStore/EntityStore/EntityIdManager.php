@@ -1048,7 +1048,7 @@ class EntityIdManager {
 	 * @param array $idlist
 	 * @param RequestOptions|null $requestOptions
 	 *
-	 * @return string[]
+	 * @return WikiPage[]|MappingIterator
 	 */
 	public function getDataItemsFromList( array $idlist, ?RequestOptions $requestOptions = null ): MappingIterator|array {
 		return $this->idEntityFinder->getDataItemsFromList( $idlist, $requestOptions );

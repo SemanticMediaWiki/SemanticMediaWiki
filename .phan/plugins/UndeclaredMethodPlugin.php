@@ -43,7 +43,6 @@ class UndeclaredMethodPlugin extends PluginV3 implements SuppressionCapability {
 		'\SMW\Schema\Filters\FilterTrait',
 		'\SMW\Schema\Schema',
 		'\SMW\Schema\SchemaFilter',
-		'\SMW\Store',
 	];
 
 	/**

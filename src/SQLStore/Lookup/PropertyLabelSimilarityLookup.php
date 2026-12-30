@@ -40,6 +40,8 @@ class PropertyLabelSimilarityLookup {
 
 	/**
 	 * @since 2.5
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,

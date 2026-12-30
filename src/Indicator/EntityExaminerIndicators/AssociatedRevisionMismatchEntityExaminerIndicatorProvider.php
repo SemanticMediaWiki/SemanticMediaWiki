@@ -127,7 +127,7 @@ class AssociatedRevisionMismatchEntityExaminerIndicatorProvider implements Typab
 			}
 		}
 
-		$associatedRev = (int)$this->store->getObjectIds()->findAssociatedRev(
+		$associatedRev = $this->store->getObjectIds()->findAssociatedRev(
 			$subject->getDBKey(),
 			$subject->getNamespace()
 		);

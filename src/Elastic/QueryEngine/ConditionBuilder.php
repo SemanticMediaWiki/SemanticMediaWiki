@@ -225,7 +225,7 @@ class ConditionBuilder {
 		}
 
 		if ( $dataItem instanceof WikiPage ) {
-			return (int)$this->store->getObjectIds()->getSMWPageID(
+			return $this->store->getObjectIds()->getSMWPageID(
 				$dataItem->getDBKey(),
 				$dataItem->getNamespace(),
 				$dataItem->getInterWiki(),

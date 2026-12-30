@@ -115,7 +115,7 @@ class DocumentCreator {
 		$subject = $semanticData->getSubject();
 		$dataTypeRegistry = DataTypeRegistry::getInstance();
 
-		$id = (int)$this->store->getObjectIds()->getSMWPageID(
+		$id = $this->store->getObjectIds()->getSMWPageID(
 			$subject->getDBKey(),
 			$subject->getNamespace(),
 			$subject->getInterwiki(),
@@ -200,7 +200,7 @@ class DocumentCreator {
 					// Replicate dates in the serialized raw_format to give
 					// aggregations a chance to filter dates by term
 					$values["dat_raw"][] = $dataItem->getSerialization();
-				} elseif ( $type === DataItem::TYPE_WIKIPAGE ) {
+				} elseif ( $dataItem instanceof WikiPage ) {
 
 					[ $oid, $valueSortKey ] = $this->store->getObjectIds()->findIdAndSortKey( $dataItem );
 

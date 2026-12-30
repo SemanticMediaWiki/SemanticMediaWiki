@@ -6,7 +6,6 @@ use MediaWiki\Title\Title;
 use SMW\DataItems\Concept;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
-use SMW\DataValues\WikiPageValue;
 use SMW\ProcessingErrorMsgHandler;
 use SMW\SQLStore\QueryEngine\ConceptQuerySegmentBuilder;
 use Wikimedia\Rdbms\Platform\ISQLPlatform;
@@ -231,7 +230,7 @@ class ConceptMaterializer {
 	}
 
 	/**
-	 * @param Title|WikiPageValue|WikiPage $concept
+	 * @param Title|WikiPage $concept
 	 *
 	 * @return Concept|null
 	 */

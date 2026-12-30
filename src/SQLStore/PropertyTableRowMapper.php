@@ -21,6 +21,8 @@ class PropertyTableRowMapper {
 
 	/**
 	 * @since 2.3
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct( private readonly Store $store ) {
 	}
