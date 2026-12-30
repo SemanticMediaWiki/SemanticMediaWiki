@@ -188,6 +188,26 @@ class PSubjectLookupTest extends TestCase {
 		$this->assertSame( 21, $capturedOptions->getLimit() );
 	}
 
+	public function testNextPageStartsAtFirstUnseenSubject(): void {
+		$this->store->method( 'getPropertySubjects' )
+			->willReturn( [
+				new WikiPage( 'C', NS_MAIN ),
+				new WikiPage( 'D', NS_MAIN ),
+				new WikiPage( 'E', NS_MAIN ),
+			] );
+
+		$instance = new PSubjectLookup( $this->store );
+
+		$res = $instance->lookup( [
+			'property' => 'Bar',
+			'limit' => 2,
+			'offset' => 2,
+		] );
+
+		$this->assertSame( [ 'C', 'D' ], $res['query'] );
+		$this->assertSame( 4, $res['query-continue-offset'] );
+	}
+
 	public function testCursorWithNonZeroValueSetsCursorAfter(): void {
 		$capturedOptions = null;
 

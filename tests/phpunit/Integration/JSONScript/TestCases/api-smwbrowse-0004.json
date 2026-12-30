@@ -1,0 +1,50 @@
+{
+	"description": "Test API `action=smwbrowse` + `browse=pvalue` finds values in any letter case",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Api-smwbrowse-0004 city",
+			"contents": "[[Has type::Page]]"
+		},
+		{
+			"namespace": "NS_MAIN",
+			"page": "Api-smwbrowse-0004/1",
+			"contents": "[[Api-smwbrowse-0004 city::Berlin]] [[Api-smwbrowse-0004 city::East berlin]] [[Api-smwbrowse-0004 city::Paris]] [[Api-smwbrowse-0004 city::West Berlin]]"
+		}
+	],
+	"tests": [
+		{
+			"type": "api",
+			"about": "#0 a capitalized search also finds lower case values",
+			"api": {
+				"parameters": {
+					"action": "smwbrowse",
+					"format": "json",
+					"browse": "pvalue",
+					"params": "{ \"limit\": 10, \"offset\": 0, \"property\": \"Api-smwbrowse-0004 city\", \"search\": \"Berlin\", \"sort\": \"asc\" }"
+				}
+			},
+			"assert-output": {
+				"to-contain": [
+					"\"query\":[\"Berlin\",\"East berlin\",\"West Berlin\"]"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgCacheUsage": {
+			"api.browse.pvalue": false
+		},
+		"smwgNamespacesWithSemanticLinks": {
+			"NS_MAIN": true,
+			"SMW_NS_PROPERTY": true
+		}
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

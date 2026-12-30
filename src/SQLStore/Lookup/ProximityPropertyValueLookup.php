@@ -229,16 +229,19 @@ class ProximityPropertyValueLookup {
 			$diType
 		);
 
-		return [ $diHandler->getLabelField(), $diType ];
+		// Some types, such as geographic coordinates, have no label field
+		$field = $diHandler->getLabelField() ?: $diHandler->getIndexField();
+
+		return [ $field, $diType ];
 	}
 
 	private function build_like( SelectQueryBuilder $qb, Database $connection, string $field, string $search ): void {
-		$conds = [
-			// @phan-suppress-next-line PhanUselessBinaryAddRight
+		$conds = array_unique( [
 			'%' . $search . '%',
 			'%' . ucfirst( $search ) . '%',
-			'%' . strtoupper( $search ) . '%'
-		] + ( $search !== strtolower( $search ) ? [ '%' . strtolower( $search ) . '%' ] : [] );
+			'%' . strtoupper( $search ) . '%',
+			'%' . strtolower( $search ) . '%'
+		] );
 
 		$ors = [];
 

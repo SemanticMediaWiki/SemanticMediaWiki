@@ -100,14 +100,13 @@ class ArticleLookup extends Lookup {
 
 	private function search( int $limit, int $offset, $search, $namespace = null ): array {
 		$search = $this->getSearchTerm( $search, $namespace );
-		$limit += 1;
 
 		$res = $this->connection->newSelectQueryBuilder()
 			->select( [ 'page_id', 'page_namespace', 'page_title' ] )
 			->from( 'page' )
 			->where( [ $this->buildSearchConditions( $search, $namespace ) ] )
 			->options( [
-				'LIMIT' => $limit,
+				'LIMIT' => $limit + 1,
 				'OFFSET' => $offset,
 				'ORDER BY' => "page_title,page_namespace"
 			] )
@@ -123,7 +122,7 @@ class ArticleLookup extends Lookup {
 			$key = $row->page_title;
 			$count++;
 
-			if ( $count > ( $limit - 1 ) ) {
+			if ( $count > $limit ) {
 				$continueOffset = $offset + $limit;
 				break;
 			}
