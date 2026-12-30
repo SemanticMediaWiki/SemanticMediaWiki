@@ -3,11 +3,6 @@
 namespace SMW\Schema;
 
 /**
- * Every chainable filter must also have the following method, although this
- * interface does not declare it:
- *
- * @method array getLog()
- *
  * @license GPL-2.0-or-later
  * @since 3.2
  *

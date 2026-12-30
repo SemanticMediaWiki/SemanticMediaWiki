@@ -2,7 +2,6 @@
 
 namespace SMW\Schema\Filters;
 
-use SMW\Schema\ChainableFilter;
 use SMW\Schema\Compartment;
 use SMW\Schema\CompartmentIterator;
 use SMW\Schema\SchemaFilter;
@@ -76,7 +75,8 @@ trait FilterTrait {
 			$this->getName() => count( $matchArray )
 		];
 
-		if ( $this->nodeFilter instanceof ChainableFilter ) {
+		if ( $this->nodeFilter !== null && method_exists( $this->nodeFilter, 'getLog' ) ) {
+			// @phan-suppress-next-line PhanUndeclaredMethod
 			$log += $this->nodeFilter->getLog();
 		}
 

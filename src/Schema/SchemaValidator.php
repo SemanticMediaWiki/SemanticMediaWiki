@@ -4,8 +4,6 @@ namespace SMW\Schema;
 
 use JsonSchema\Exception\ResourceNotFoundException;
 use JsonSchema\Validator;
-use JsonSerializable;
-use RuntimeException;
 
 /**
  * @license GPL-2.0-or-later
@@ -43,10 +41,6 @@ class SchemaValidator {
 	}
 
 	private function runValidation( Schema $data, string $schemaFile ): array {
-		if ( !$data instanceof JsonSerializable ) {
-			throw new RuntimeException( 'Expected a schema that can be written as JSON' );
-		}
-
 		$decoded = json_decode( $data->jsonSerialize() );
 
 		try {
