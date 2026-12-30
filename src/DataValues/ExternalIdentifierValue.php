@@ -61,7 +61,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
 
-		if ( $linker === null ) {
+		if ( $linker === null || $this->getProperty() === null ) {
 			return $this->m_caption;
 		}
 
@@ -104,7 +104,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
 
-		if ( $linker === null ) {
+		if ( $linker === null || $this->getProperty() === null ) {
 			return smwfXMLContentEncode( $this->m_caption );
 		}
 

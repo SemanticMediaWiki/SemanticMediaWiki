@@ -422,7 +422,7 @@ class DataValueFactory {
 	 * @since 3.1
 	 *
 	 * @param Property $property
-	 * @param string|false|null $caption
+	 * @param string|false $caption
 	 * @param WikiPage|null $contextPage
 	 *
 	 * @return PropertyValue

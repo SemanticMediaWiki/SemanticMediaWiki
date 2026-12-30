@@ -348,9 +348,10 @@ abstract class DataValue {
 	}
 
 	/**
-	 * Change the caption (the text used for displaying this datavalue).
+	 * Change the caption (the text used for displaying this datavalue). The given
+	 * value must be a string.
 	 *
-	 * @param string|false|null $caption
+	 * @param string $caption
 	 */
 	public function setCaption( $caption ): void {
 		$this->m_caption = $caption;

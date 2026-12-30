@@ -106,7 +106,7 @@ class OptimizeStore extends Maintenance {
 		$store = $this->store ?? $this->getStore();
 		$sqlStore = $this->resolveSqlStore( $store );
 
-		$messageReporter = $this->initMessageReporter();
+		$this->initMessageReporter();
 
 		$cliMsgFormatter = new CliMsgFormatter();
 
@@ -134,7 +134,10 @@ class OptimizeStore extends Maintenance {
 			$connectionManager
 		);
 
-		$sqlStore->setMessageReporter( $messageReporter );
+		$sqlStore->setMessageReporter(
+			// @phan-suppress-next-line PhanTypeMismatchArgumentNullable initMessageReporter() has set it
+			$this->messageReporter
+		);
 
 		$this->messageReporter->reportMessage(
 			$cliMsgFormatter->section( 'Table optimization' ) . "\n"

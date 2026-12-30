@@ -591,10 +591,7 @@ class HtmlBuilder {
 		} );
 
 		foreach ( $properties as $diProperty ) {
-			$dvProperty = $dataValueFactory->newPropertyValueByItem(
-				$diProperty,
-				null
-			);
+			$dvProperty = $dataValueFactory->newPropertyValueByItem( $diProperty );
 
 			$dvProperty->setOption( $this->dataValue::OPT_USER_LANGUAGE, $this->language );
 

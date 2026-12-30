@@ -238,10 +238,10 @@ class ExternalIdentifierValueTest extends TestCase {
 		$instance->setDataValueServiceFactory( $this->dataValueServiceFactory );
 		$instance->setUserValue( 'foo' );
 
-		$this->assertSame(
-			'foo',
-			$instance->getShortHTMLText( 'linker' )
-		);
+		$this->assertSame( 'foo', $instance->getShortWikiText( 'linker' ) );
+		$this->assertSame( 'foo', $instance->getShortHTMLText( 'linker' ) );
+		$this->assertSame( 'foo', $instance->getShortHTMLText( 'linker' ) );
+		$this->assertSame( [], $instance->getErrors() );
 	}
 
 }
