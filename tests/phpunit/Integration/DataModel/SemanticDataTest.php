@@ -491,6 +491,25 @@ class SemanticDataTest extends TestCase {
 		yield 'category' => [ '_INST' ];
 	}
 
+	/**
+	 * @dataProvider noDuplicatesProvider
+	 */
+	public function testCategoryValueOfAnotherKindCanBeRemoved( bool $noDuplicates ) {
+		$instance = new SemanticData( new WikiPage( 'Foo', NS_MAIN ), $noDuplicates );
+		$property = new Property( '_INST' );
+		$value = new Error( [ 'No such value' ] );
+		$instance->addPropertyObjectValue( $property, $value );
+
+		$instance->removePropertyObjectValue( $property, $value );
+
+		$this->assertFalse( $instance->hasProperty( $property ) );
+	}
+
+	public static function noDuplicatesProvider(): iterable {
+		yield 'without duplicates' => [ true ];
+		yield 'with duplicates' => [ false ];
+	}
+
 	public function testVisibility() {
 		$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ );
 		$instance = new SemanticData( WikiPage::newFromTitle( $title ) );

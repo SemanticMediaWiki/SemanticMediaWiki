@@ -629,22 +629,14 @@ class SemanticData implements JsonDeserializable {
 			// this didn't get checked for my tests, but should work
 			unset( $this->mPropVals[$key][md5( $dataItem->getHash() )] );
 
-			if ( isset( $this->countMap[$key] ) && $key === '_INST' ) {
-				unset( $this->countMap[$key][$dataItem->getDBKey()] );
-			} elseif ( isset( $this->countMap[$key] ) ) {
-				$this->countMap[$key]--;
-			}
+			$this->uncountValue( $key, $dataItem );
 		} else {
 			foreach ( $this->mPropVals[$key] as $index => $di ) {
 				if ( $di->equals( $dataItem ) ) {
 					unset( $this->mPropVals[$key][$index] );
 				}
 
-				if ( isset( $this->countMap[$key] ) && $key === '_INST' ) {
-					unset( $this->countMap[$key][$dataItem->getDBKey()] );
-				} elseif ( isset( $this->countMap[$key] ) ) {
-					$this->countMap[$key]--;
-				}
+				$this->uncountValue( $key, $dataItem );
 			}
 
 			$this->mPropVals[$key] = array_values( $this->mPropVals[$key] );
@@ -657,6 +649,18 @@ class SemanticData implements JsonDeserializable {
 		if ( $this->mPropVals[$key] === [] ) {
 			unset( $this->mProperties[$key] );
 			unset( $this->mPropVals[$key] );
+		}
+	}
+
+	private function uncountValue( string $key, DataItem $dataItem ): void {
+		if ( !isset( $this->countMap[$key] ) ) {
+			return;
+		}
+
+		if ( $key !== '_INST' ) {
+			$this->countMap[$key]--;
+		} elseif ( $dataItem instanceof WikiPage ) {
+			unset( $this->countMap[$key][$dataItem->getDBKey()] );
 		}
 	}
 
