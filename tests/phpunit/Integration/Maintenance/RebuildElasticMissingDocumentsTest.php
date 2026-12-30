@@ -60,4 +60,21 @@ class RebuildElasticMissingDocumentsTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	public function testRunWithoutMatchingEntities(): void {
+		$maintenanceRunner = $this->runnerFactory->newMaintenanceRunner(
+			RebuildElasticMissingDocuments::class
+		);
+
+		$maintenanceRunner->setMessageReporter( $this->spyMessageReporter );
+		$maintenanceRunner->setOptions( [ 'id' => 99999999 ] );
+		$maintenanceRunner->setQuiet();
+
+		$this->assertTrue( $maintenanceRunner->run() );
+
+		$this->assertStringContainsString(
+			'Total missing',
+			$this->spyMessageReporter->getMessagesAsString()
+		);
+	}
+
 }
