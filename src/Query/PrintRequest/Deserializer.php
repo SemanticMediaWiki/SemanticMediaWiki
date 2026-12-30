@@ -79,7 +79,7 @@ class Deserializer {
 			$data->setUserValue( $printRequestLabel );
 
 			if ( $showMode === false ) {
-				$label = $data->getLastPropertyChainValue()->getWikiValue();
+				$label = $data->getWikiValue();
 			}
 		} else { // print property or check category
 			$title = Title::newFromText( $printRequestLabel, SMW_NS_PROPERTY );

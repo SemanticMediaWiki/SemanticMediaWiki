@@ -36,13 +36,12 @@ class PropertyDescriptionValueResourceBuilder extends PropertyValueResourceBuild
 	public function addResourceValue( ExpData $expData, Property $property, DataItem $dataItem ): void {
 		parent::addResourceValue( $expData, $property, $dataItem );
 
-		/** @var MonolingualTextValue $dataValue */
 		$dataValue = DataValueFactory::getInstance()->newDataValueByItem(
 			$dataItem,
 			$property
 		);
 
-		$list = $dataValue->toArray();
+		$list = $dataValue instanceof MonolingualTextValue ? $dataValue->toArray() : [];
 
 		if ( !isset( $list['_TEXT'] ) || !isset( $list['_LCODE'] ) ) {
 			return;

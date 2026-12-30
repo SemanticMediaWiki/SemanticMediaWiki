@@ -9,6 +9,7 @@ use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\PropertyValue;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
+use SMW\DataValues\WikiPageValue;
 use SMW\Formatters\Infolink;
 use SMW\Localizer\Localizer;
 use SMW\Store;
@@ -39,7 +40,7 @@ class ValueFormatter {
 
 		if ( $dataItem instanceof WikiPage && $dataItem->getNamespace() === SMW_NS_PROPERTY ) {
 
-			$dv = DataValueFactory::getInstance()->newDataValueByItem(
+			$dv = DataValueFactory::getInstance()->newPropertyValueByItem(
 				Property::newFromUserLabel( $dataItem->getDBKey() )
 			);
 
@@ -135,8 +136,8 @@ class ValueFormatter {
 			$infolink = Infolink::newBrowsingLink( '+', $dataValue->getLongWikiText() );
 			$infolink->setCompactLink( $isCompactLink );
 			$html .= "&#160;" . $infolink->getHTML( $linker );
-		} elseif ( $incoming && $propertyValue->isVisible() && $property instanceof Property ) {
-			$infolink = Infolink::newInversePropertySearchLink( '+', $dataValue->getTitle(), $property->getLabel(), 'smwsearch' );
+		} elseif ( $incoming && $dataValue instanceof WikiPageValue && $propertyValue->isVisible() && $property instanceof Property ) {
+			$infolink = Infolink::newInversePropertySearchLink( '+', (string)$dataValue->getTitle(), $property->getLabel(), 'smwsearch' );
 			$infolink->setCompactLink( $isCompactLink );
 			$html .= "&#160;" . $infolink->getHTML( $linker );
 		} elseif ( $dataValue->getProperty() instanceof Property && !in_array( $dataValue->getProperty()->getKey(), $noInfolinks ) ) {

@@ -6,6 +6,7 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\Uri;
 use SMW\DataValueFactory;
+use SMW\DataValues\ExternalIdentifierValue;
 use SMW\Export\ExpData;
 
 /**
@@ -48,7 +49,7 @@ class ExternalIdentifierPropertyValueResourceBuilder extends PropertyValueResour
 			$property
 		);
 
-		$uri = $dataValue->getUri();
+		$uri = $dataValue instanceof ExternalIdentifierValue ? $dataValue->getUri() : null;
 
 		if ( $uri instanceof Uri ) {
 			$expData->addPropertyObjectValue(

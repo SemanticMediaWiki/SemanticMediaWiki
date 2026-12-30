@@ -3,6 +3,7 @@
 namespace SMW\DataValues\ValueValidators;
 
 use SMW\DataValues\DataValue;
+use SMW\DataValues\MonolingualTextValue;
 
 /**
  * @private
@@ -43,12 +44,12 @@ class PropertySpecificationConstraintValueValidator implements ConstraintValueVa
 			return $this->hasConstraintViolation;
 		}
 
-		if ( $dataValue->getProperty()->getKey() === '_PPLB' ) {
+		if ( $dataValue instanceof MonolingualTextValue && $dataValue->getProperty()->getKey() === '_PPLB' ) {
 			return $this->doValidateCodifiedPreferredPropertyLabelConstraints( $dataValue );
 		}
 	}
 
-	private function doValidateCodifiedPreferredPropertyLabelConstraints( DataValue $dataValue ): void {
+	private function doValidateCodifiedPreferredPropertyLabelConstraints( MonolingualTextValue $dataValue ): void {
 		// Annotated but not enabled
 		if ( !$dataValue->hasFeature( SMW_DV_PPLB ) ) {
 			$dataValue->addErrorMsg(

@@ -7,6 +7,7 @@ use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
+use SMW\DataValues\AbstractMultiValue;
 use SMW\Query\DescriptionFactory;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
@@ -206,7 +207,11 @@ class QueryResultLookup {
 			$dataItem,
 			$DIProperty
 		);
-		$properties = $multiValue->getPropertyDataItems( $DIProperty );
+		$properties = $multiValue instanceof AbstractMultiValue ? $multiValue->getPropertyDataItems() : null;
+
+		if ( !$properties ) {
+			return [ $DIProperty, $dataItem ];
+		}
 
 		// Property for the reference value
 		$DIPropertyReferenceValue = $properties[0];

@@ -5,6 +5,7 @@ namespace SMW\Query\DescriptionBuilders;
 use InvalidArgumentException;
 use SMW\DataItems\Property;
 use SMW\DataValueFactory;
+use SMW\DataValues\AbstractMultiValue;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\RecordValue;
 use SMW\DataValues\ReferenceValue;
@@ -23,7 +24,7 @@ use SMW\Query\Language\ThingDescription;
 class RecordValueDescriptionBuilder extends DescriptionBuilder {
 
 	/**
-	 * @var DataValue
+	 * @var AbstractMultiValue
 	 */
 	private $dataValue;
 
@@ -48,6 +49,10 @@ class RecordValueDescriptionBuilder extends DescriptionBuilder {
 	public function newDescription( $dataValue, $value ) {
 		if ( !is_string( $value ) ) {
 			throw new InvalidArgumentException( 'value needs to be a string' );
+		}
+
+		if ( !$dataValue instanceof AbstractMultiValue ) {
+			throw new InvalidArgumentException( 'data value needs to have fields' );
 		}
 
 		$this->dataValue = $dataValue;

@@ -12,6 +12,7 @@ use SMW\DataItems\Uri;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataValueFactory;
+use SMW\DataValues\WikiPageValue;
 use SMW\Exporter\DataItemMatchFinder;
 use SMW\Exporter\Element;
 use SMW\Exporter\Element\ExpElement;
@@ -311,7 +312,8 @@ class Exporter {
 		} else {
 
 			// #1410 (use the display title as label when available)
-			$displayTitle = DataValueFactory::getInstance()->newDataValueByItem( $subject )->getDisplayTitle();
+			$subjectValue = DataValueFactory::getInstance()->newDataValueByItem( $subject );
+			$displayTitle = $subjectValue instanceof WikiPageValue ? $subjectValue->getDisplayTitle() : '';
 
 			$pageTitle = str_replace( '_', ' ', $subject->getDBkey() );
 			if ( $subject->getNamespace() !== 0 ) {

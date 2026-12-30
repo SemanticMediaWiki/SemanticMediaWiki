@@ -64,6 +64,16 @@ class ClassDescriptionTest extends TestCase {
 		$this->assertEquals( 2, $instance->getQueryFeatures() );
 	}
 
+	public function testQueryStringShowsCategoryNamesWithSpaces() {
+		$instance = new ClassDescription( new WikiPage( 'Foo_bar', NS_CATEGORY ) );
+		$instance->addDescription( new ClassDescription( new WikiPage( 'Bar_foo', NS_CATEGORY ) ) );
+
+		$this->assertSame(
+			"[[{$this->cat_name}:Foo bar||Bar foo]]",
+			$instance->getQueryString()
+		);
+	}
+
 	public function testAddDescription() {
 		$ns = Localizer::getInstance()->getNsText( NS_CATEGORY );
 

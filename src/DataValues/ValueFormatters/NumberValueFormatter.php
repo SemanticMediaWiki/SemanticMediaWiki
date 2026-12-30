@@ -35,55 +35,55 @@ class NumberValueFormatter extends DataValueFormatter {
 		}
 
 		if ( $type === self::VALUE ) {
-			return $this->valueFormat();
+			return $this->valueFormat( $this->dataValue );
 		}
 
 		if ( $type === self::WIKI_SHORT || $type === self::HTML_SHORT ) {
-			return $this->shortFormat( $linker );
+			return $this->shortFormat( $this->dataValue, $linker );
 		}
 
 		if ( $type === self::WIKI_LONG || $type === self::HTML_LONG ) {
-			return $this->longFormat();
+			return $this->longFormat( $this->dataValue );
 		}
 
 		return 'UNKNOWN';
 	}
 
-	private function valueFormat() {
-		if ( !$this->dataValue->isValid() ) {
+	private function valueFormat( NumberValue $dataValue ) {
+		if ( !$dataValue->isValid() ) {
 			return 'error';
 		}
 
-		$unit = $this->dataValue->getUnit();
+		$unit = $dataValue->getUnit();
 
-		$number = $this->dataValue->getNormalizedFormattedNumber(
-			$this->dataValue->getNumber()
+		$number = $dataValue->getNormalizedFormattedNumber(
+			$dataValue->getNumber()
 		);
 
 		if ( $unit === '' ) {
 			return $number;
 		}
 
-		return $this->dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . ' ' . $number : $number . ' ' . $unit;
+		return $dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . ' ' . $number : $number . ' ' . $unit;
 	}
 
-	private function shortFormat( $linker = null ) {
-		$outformat = $this->dataValue->getOutputFormat();
+	private function shortFormat( NumberValue $dataValue, $linker = null ) {
+		$outformat = $dataValue->getOutputFormat();
 
-		if ( $linker === null || ( $linker === false ) || ( $outformat == '-' ) || ( $outformat == '-u' ) || ( $outformat == '-n' ) || !$this->dataValue->isValid() ) {
-			return $this->dataValue->getCaption();
+		if ( $linker === null || ( $linker === false ) || ( $outformat == '-' ) || ( $outformat == '-u' ) || ( $outformat == '-n' ) || !$dataValue->isValid() ) {
+			return $dataValue->getCaption();
 		}
 
-		$convertedUnitValues = $this->dataValue->getConvertedUnitValues();
+		$convertedUnitValues = $dataValue->getConvertedUnitValues();
 		$tooltip = '';
 
 		$i = 0;
 
 		foreach ( $convertedUnitValues as $unit => $value ) {
-			if ( $unit != $this->dataValue->getCanonicalMainUnit() ) {
-				$number = $this->dataValue->getLocalizedFormattedNumber( $value );
+			if ( $unit != $dataValue->getCanonicalMainUnit() ) {
+				$number = $dataValue->getLocalizedFormattedNumber( $value );
 				if ( $unit !== '' ) {
-					$tooltip .= $this->dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . '&#160;' . $number : $number . '&#160;' . $unit;
+					$tooltip .= $dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . '&#160;' . $number : $number . '&#160;' . $unit;
 				} else {
 					$tooltip .= $number;
 				}
@@ -96,22 +96,22 @@ class NumberValueFormatter extends DataValueFormatter {
 		}
 
 		if ( $tooltip === '' ) {
-			return $this->dataValue->getCaption();
+			return $dataValue->getCaption();
 		}
 
 		// The tooltip title and converted-unit numbers are rendered in the
 		// viewer's interface language, so the rendered output is not
 		// cache-stable across languages.
-		$this->dataValue->recordUserLanguageOutput();
+		$dataValue->recordUserLanguageOutput();
 
 		$highlighter = Highlighter::factory(
 			Highlighter::TYPE_QUANTITY,
-			$this->dataValue->getOption( DataValue::OPT_USER_LANGUAGE )
+			$dataValue->getOption( DataValue::OPT_USER_LANGUAGE )
 		);
 
 		$highlighter->setContent(
 			[
-				'caption' => $this->dataValue->getCaption(),
+				'caption' => $dataValue->getCaption(),
 				'content' => $tooltip
 			]
 		);
@@ -119,13 +119,13 @@ class NumberValueFormatter extends DataValueFormatter {
 		return $highlighter->getHtml();
 	}
 
-	private function longFormat() {
-		if ( !$this->dataValue->isValid() ) {
-			return $this->dataValue->getErrorText();
+	private function longFormat( NumberValue $dataValue ) {
+		if ( !$dataValue->isValid() ) {
+			return $dataValue->getErrorText();
 		}
 
-		$outformat = $this->dataValue->getOutputFormat();
-		$convertedUnitValues = $this->dataValue->getConvertedUnitValues();
+		$outformat = $dataValue->getOutputFormat();
+		$convertedUnitValues = $dataValue->getConvertedUnitValues();
 
 		$result = '';
 		$i = 0;
@@ -138,10 +138,10 @@ class NumberValueFormatter extends DataValueFormatter {
 				$result .= ', ';
 			}
 
-			$number = ( $outformat != '-' ? $this->dataValue->getLocalizedFormattedNumber( $value ) : $value );
+			$number = ( $outformat != '-' ? $dataValue->getLocalizedFormattedNumber( $value ) : $value );
 
 			if ( $unit !== '' ) {
-				$result .= $this->dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . '&#160;' . $number : $number . '&#160;' . $unit;
+				$result .= $dataValue->hasPrefixalUnitPreference( $unit ) ? $unit . '&#160;' . $number : $number . '&#160;' . $unit;
 			} else {
 				$result .= $number;
 			}

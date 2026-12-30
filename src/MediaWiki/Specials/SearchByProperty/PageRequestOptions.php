@@ -86,7 +86,6 @@ class PageRequestOptions {
 			$property = $this->urlEncoder->unescape( ltrim( $property, ':' ) );
 		}
 
-		// @phan-suppress-next-line PhanTypeMismatchProperty
 		$this->property = DataValueFactory::getInstance()->newPropertyValueByLabel(
 			str_replace( [ '_' ], [ ' ' ], $property )
 		);

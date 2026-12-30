@@ -390,24 +390,30 @@ class DataValueFactory {
 	/**
 	 * @since 2.4
 	 *
-	 * @param string $propertyLabel
+	 * @param string|false $propertyLabel or false if set later on
 	 * @param string|false $caption
 	 * @param WikiPage|null $contextPage
 	 *
-	 * @return DataValue|ErrorValue
+	 * @return PropertyValue
 	 */
 	public function newPropertyValueByLabel(
 		$propertyLabel,
 		$caption = false,
 		?WikiPage $contextPage = null
 	) {
-		return $this->newDataValueByType(
+		$dataValue = $this->newDataValueByType(
 			PropertyValue::TYPE_ID,
 			$propertyLabel,
 			$caption,
 			null,
 			$contextPage
 		);
+
+		if ( !$dataValue instanceof PropertyValue ) {
+			throw new RuntimeException( 'Expected a PropertyValue, got ' . get_class( $dataValue ) );
+		}
+
+		return $dataValue;
 	}
 
 	/**
@@ -417,21 +423,14 @@ class DataValueFactory {
 	 * @param string|false $caption
 	 * @param WikiPage|null $contextPage
 	 *
-	 * @return DataValue|ErrorValue
+	 * @return PropertyValue
 	 */
 	public function newPropertyValueByItem(
 		Property $property,
 		$caption = false,
 		?WikiPage $contextPage = null
 	) {
-		$dataValue = $this->newDataValueByType(
-			PropertyValue::TYPE_ID,
-			false,
-			$caption,
-			null,
-			$contextPage
-		);
-
+		$dataValue = $this->newPropertyValueByLabel( false, $caption, $contextPage );
 		$dataValue->setDataItem( $property );
 
 		if ( $caption !== false ) {

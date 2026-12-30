@@ -4,7 +4,6 @@ namespace SMW\Query\Language;
 
 use InvalidArgumentException;
 use SMW\DataItems\WikiPage;
-use SMW\DataValueFactory;
 use SMW\Localizer\Localizer;
 
 /**
@@ -140,12 +139,13 @@ class ClassDescription extends Description {
 		$namespaceText = Localizer::getInstance()->getNsText( NS_CATEGORY );
 
 		foreach ( $this->m_diWikiPages as $wikiPage ) {
-			$wikiValue = DataValueFactory::getInstance()->newDataValueByItem( $wikiPage, null );
+			$categoryName = str_replace( '_', ' ', $wikiPage->getDBkey() );
+
 			if ( $first ) {
-				$result = '[[' . $namespaceText . ':' . ( $this->isNegation ? '!' : '' ) . $wikiValue->getText();
+				$result = '[[' . $namespaceText . ':' . ( $this->isNegation ? '!' : '' ) . $categoryName;
 				$first = false;
 			} else {
-				$result .= '||' . ( $this->isNegation ? '!' : '' ) . $wikiValue->getText();
+				$result .= '||' . ( $this->isNegation ? '!' : '' ) . $categoryName;
 			}
 		}
 

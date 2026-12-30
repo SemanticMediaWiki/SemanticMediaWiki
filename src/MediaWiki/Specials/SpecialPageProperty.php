@@ -6,6 +6,7 @@ use MediaWiki\SpecialPage\SpecialPage;
 use SMW\DataItems\Property;
 use SMW\DataModel\SequenceMap;
 use SMW\DataValueFactory;
+use SMW\DataValues\WikiPageValue;
 use SMW\Encoder;
 use SMW\Formatters\Infolink;
 use SMW\MediaWiki\Specials\PageProperty\PageBuilder;
@@ -120,7 +121,7 @@ class SpecialPageProperty extends SpecialPage {
 		$pagename = '';
 		$propname = '';
 
-		if ( $subject->isValid() ) {
+		if ( $subject instanceof WikiPageValue && $subject->isValid() ) {
 			$pagename = $subject->getPrefixedText();
 		}
 

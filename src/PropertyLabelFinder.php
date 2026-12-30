@@ -3,6 +3,7 @@
 namespace SMW;
 
 use SMW\DataItems\Property;
+use SMW\DataValues\MonolingualTextValue;
 use SMW\Localizer\Localizer;
 use SMW\Query\QueryResult;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -168,6 +169,10 @@ class PropertyLabelFinder {
 		$dataValue = DataValueFactory::getInstance()->newDataValueByProperty(
 			new Property( '_PPLB' )
 		);
+
+		if ( !$dataValue instanceof MonolingualTextValue ) {
+			return [];
+		}
 
 		$dataValue->setUserValue(
 			$dataValue->getTextWithLanguageTag( $text, $languageCode )

@@ -8,6 +8,7 @@ use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
+use SMW\DataValues\ImportValue;
 
 /**
  * @license GPL-2.0-or-later
@@ -116,7 +117,7 @@ class MandatoryTypePropertyAnnotator extends PropertyAnnotatorDecorator {
 			$property
 		);
 
-		if ( strpos( $importValue->getTermType(), ':' ) === false ) {
+		if ( !$importValue instanceof ImportValue || strpos( $importValue->getTermType(), ':' ) === false ) {
 			return;
 		}
 

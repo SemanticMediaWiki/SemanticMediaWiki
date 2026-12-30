@@ -9,7 +9,7 @@ use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataModel\SemanticData;
 use SMW\DataValueFactory;
-use SMW\DataValues\DataValue;
+use SMW\DataValues\PropertyValue;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
 use SMW\Localizer\Localizer;
 use SMW\Localizer\Message;
@@ -36,7 +36,7 @@ class PropertyPage extends Page {
 	private ?Property $property = null;
 
 	/**
-	 * @var DataValue
+	 * @var PropertyValue
 	 */
 	private $propertyValue;
 
@@ -67,7 +67,7 @@ class PropertyPage extends Page {
 		// We use a smaller limit here; property pages might become large
 		$this->limit = $this->getOption( 'pagingLimit' );
 		$this->property = Property::newFromUserLabel( $this->getTitle()->getText() );
-		$this->propertyValue = DataValueFactory::getInstance()->newDataValueByItem( $this->property );
+		$this->propertyValue = DataValueFactory::getInstance()->newPropertyValueByItem( $this->property );
 	}
 
 	/**

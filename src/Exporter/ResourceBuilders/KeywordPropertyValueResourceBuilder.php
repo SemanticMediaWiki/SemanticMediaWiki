@@ -7,6 +7,7 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\Uri;
 use SMW\DataValueFactory;
+use SMW\DataValues\KeywordValue;
 use SMW\Export\ExpData;
 
 /**
@@ -45,7 +46,7 @@ class KeywordPropertyValueResourceBuilder extends PropertyValueResourceBuilder {
 			$property
 		);
 
-		$uri = $dataValue->getUri();
+		$uri = $dataValue instanceof KeywordValue ? $dataValue->getUri() : null;
 
 		/**
 		 * @see https://www.w3.org/2009/08/skos-reference/skos.rdf

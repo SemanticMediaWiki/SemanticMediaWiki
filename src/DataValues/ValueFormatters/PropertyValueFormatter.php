@@ -110,7 +110,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 	 */
 	private function getFormattedLabel( Property $property, $linker = null ): string {
 		$output = '';
-		$displayTitle = '';
+		$displayTitle = $this->getDisplayTitle();
 
 		$preferredLabel = $property->getPreferredLabel(
 			$this->dataValue->getOption( PropertyValue::OPT_USER_LANGUAGE )
@@ -123,10 +123,6 @@ class PropertyValueFormatter extends DataValueFormatter {
 			if ( $label === '' ) {
 				$label = $property->getLabel();
 			}
-		}
-
-		if ( $this->dataValue->getWikiPageValue() !== null ) {
-			$displayTitle = $this->dataValue->getWikiPageValue()->getDisplayTitle();
 		}
 
 		$canonicalLabel = $property->getCanonicalLabel();
@@ -180,8 +176,10 @@ class PropertyValueFormatter extends DataValueFormatter {
 			}
 		}
 
-		if ( $this->dataValue->getWikiPageValue() !== null && $this->dataValue->getWikiPageValue()->getDisplayTitle() !== '' ) {
-			return $this->dataValue->getWikiPageValue()->getDisplayTitle();
+		$displayTitle = $this->getDisplayTitle();
+
+		if ( $displayTitle !== '' ) {
+			return $displayTitle;
 		}
 
 		$translatedPropertyLabel = $this->findTranslatedPropertyLabel( $property );
@@ -198,16 +196,13 @@ class PropertyValueFormatter extends DataValueFormatter {
 	 * before any other label preference.
 	 */
 	private function getSearchLabel( Property $property ) {
-		$wikiPageValue = $this->dataValue->getWikiPageValue();
+		$displayTitle = $this->getDisplayTitle();
 
-		if ( $wikiPageValue !== null ) {
-			$displayTitle = $wikiPageValue->getDisplayTitle();
-			if ( $displayTitle !== '' ) {
-				return $displayTitle;
-			}
-		}
+		return $displayTitle !== '' ? $displayTitle : $property->getLabel();
+	}
 
-		return $property->getLabel();
+	private function getDisplayTitle(): string {
+		return $this->dataValue->getWikiPageValue()?->getDisplayTitle() ?? '';
 	}
 
 	private function prepareWikiPageValue( Property $property ) {

@@ -7,6 +7,7 @@ use MediaWiki\Skin\SkinComponentUtils;
 use MediaWiki\SpecialPage\SpecialPage;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
+use SMW\DataValues\WikiPageValue;
 use SMW\Localizer\Message;
 use SMW\Settings;
 use SMW\Store;
@@ -66,7 +67,10 @@ class SpecialMissingRedirectAnnotations extends SpecialPage {
 			}
 
 			$dataValue = $dataValueFactory->newDataValueByItem( $dataItem );
-			$dataValue->setQueryParameters( [ 'redirect' => 'no' ] );
+
+			if ( $dataValue instanceof WikiPageValue ) {
+				$dataValue->setQueryParameters( [ 'redirect' => 'no' ] );
+			}
 
 			$contents[$startChar][] = $dataValue->getLongHtmlText( $linker );
 		}

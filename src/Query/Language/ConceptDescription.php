@@ -3,7 +3,7 @@
 namespace SMW\Query\Language;
 
 use SMW\DataItems\WikiPage;
-use SMW\DataValueFactory;
+use SMW\Localizer\Localizer;
 
 /**
  * Description of a single class as described by a concept page in the wiki.
@@ -38,8 +38,10 @@ class ConceptDescription extends Description {
 	}
 
 	public function getQueryString( $asValue = false ): string {
-		$pageValue = DataValueFactory::getInstance()->newDataValueByItem( $this->concept, null );
-		$result = '[[' . $pageValue->getPrefixedText() . ']]';
+		$result = '[[' . Localizer::getInstance()->createTextWithNamespacePrefix(
+			$this->concept->getNamespace(),
+			str_replace( '_', ' ', $this->concept->getDBkey() )
+		) . ']]';
 
 		if ( $asValue ) {
 			return ' <q>' . $result . '</q> ';

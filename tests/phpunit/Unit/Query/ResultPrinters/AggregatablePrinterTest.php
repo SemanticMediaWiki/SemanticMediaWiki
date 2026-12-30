@@ -6,6 +6,8 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Number;
+use SMW\DataItems\WikiPage;
+use SMW\DataValueFactory;
 use SMW\DataValues\NumberValue;
 use SMW\Formatters\Infolink;
 use SMW\Query\PrintRequest;
@@ -155,6 +157,42 @@ class AggregatablePrinterTest extends TestCase {
 			$expected['result'],
 			$result
 		);
+	}
+
+	public function testPagesInARemovedNamespaceAreCountedByName() {
+		$this->assertSame(
+			[ 'Gone page' => 2, 'Other page' => 1, 'Valid page' => 1 ],
+			$this->getDistributionResults( [
+				new WikiPage( 'Gone_page', 2998 ),
+				new WikiPage( 'Other_page', 2998 ),
+				new WikiPage( 'Valid_page', NS_MAIN ),
+				new WikiPage( 'Gone_page', 2998 )
+			] )
+		);
+	}
+
+	public function testLabelOfAPageIsPlainText() {
+		$this->assertSame(
+			[ '&lt;b&gt;Foo' => 1 ],
+			$this->getDistributionResults( [ new WikiPage( '<b>Foo', NS_MAIN ) ] )
+		);
+	}
+
+	/**
+	 * @param WikiPage[] $pages
+	 */
+	private function getDistributionResults( array $pages ): array {
+		$dataValues = array_map( [ DataValueFactory::getInstance(), 'newDataValueByItem' ], $pages );
+
+		$resultArray = $this->createStub( ResultArray::class );
+		$resultArray->method( 'getNextDataValue' )->willReturnOnConsecutiveCalls( ...[ ...$dataValues, false ] );
+
+		$queryResult = $this->createStub( QueryResult::class );
+		$queryResult->method( 'getNext' )->willReturnOnConsecutiveCalls( [ $resultArray ], false );
+
+		return ( new ReflectionClass( AggregatablePrinter::class ) )
+			->getMethod( 'getDistributionResults' )
+			->invoke( $this->aggregatablePrinter, $queryResult, SMW_OUTPUT_HTML );
 	}
 
 	public function numberDataProvider() {
