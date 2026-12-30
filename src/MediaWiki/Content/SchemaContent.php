@@ -43,6 +43,8 @@ class SchemaContent extends JsonContent {
 
 	private string $errorMsg = '';
 
+	private string $errorMsgKey = '';
+
 	/**
 	 * @since 3.0
 	 *
@@ -175,11 +177,15 @@ class SchemaContent extends JsonContent {
 		return $this->schemaFactory;
 	}
 
-	private function decodeJSONContent(): ?bool {
+	private function decodeJSONContent(): bool {
+		if ( $this->mText === '' ) {
+			$this->isValid = false;
+			return false;
+		}
+
 		// Support either JSON or YAML, if the class is available! Do a quick
 		// check on `{ ... }` to decide whether it is a non-JSON string.
 		if (
-			$this->mText !== '' &&
 			$this->mText[0] !== '{' &&
 			substr( $this->mText, -1 ) !== '}' &&
 			class_exists( Yaml::class ) ) {
@@ -187,32 +193,34 @@ class SchemaContent extends JsonContent {
 			try {
 				$this->parse = Yaml::parse( $this->mText );
 				$this->isYaml = true;
-			} catch ( ParseException ) {
+			} catch ( ParseException $e ) {
 				$this->isYaml = false;
 				$this->parse = null;
+				$this->errorMsg = $e->getMessage();
+				$this->errorMsgKey = 'smw-schema-error-yaml';
 			}
 
 			$this->isValid = $this->isYaml;
 			return $this->isValid;
-		} elseif ( $this->mText !== '' ) {
-
-			// Note that this parses it without casting objects to associative arrays.
-			// Objects and arrays are kept as distinguishable types in the PHP values.
-			$this->parse = json_decode( $this->mText );
-			$this->isValid = json_last_error() === JSON_ERROR_NONE;
-
-			if ( $this->isValid ) {
-				return true;
-			}
-
-			$jsonParseException = new JSONParseException(
-				$this->mText
-			);
-
-			$this->errorMsg = $jsonParseException->getTidyMessage();
-
-			return false;
 		}
+
+		// Note that this parses it without casting objects to associative arrays.
+		// Objects and arrays are kept as distinguishable types in the PHP values.
+		$this->parse = json_decode( $this->mText );
+		$this->isValid = json_last_error() === JSON_ERROR_NONE;
+
+		if ( $this->isValid ) {
+			return true;
+		}
+
+		$jsonParseException = new JSONParseException(
+			$this->mText
+		);
+
+		$this->errorMsg = $jsonParseException->getTidyMessage();
+		$this->errorMsgKey = 'smw-schema-error-json';
+
+		return false;
 	}
 
 	public function setTitlePrefix( Title $title ): void {
@@ -241,5 +249,12 @@ class SchemaContent extends JsonContent {
 
 	public function getErrorMsg(): string {
 		return $this->errorMsg;
+	}
+
+	/**
+	 * The interface message that shows `getErrorMsg()`, empty without an error.
+	 */
+	public function getErrorMsgKey(): string {
+		return $this->errorMsgKey;
 	}
 }

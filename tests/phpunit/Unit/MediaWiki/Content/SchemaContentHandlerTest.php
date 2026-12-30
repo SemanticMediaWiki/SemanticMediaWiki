@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Content;
 
 use MediaWiki\Content\JsonContentHandler;
+use MediaWiki\Content\Renderer\ContentParseParams;
 use MediaWiki\Content\Transform\PreSaveTransformParamsValue;
 use MediaWiki\Content\ValidationParams;
 use MediaWiki\Page\PageIdentity;
@@ -31,6 +32,8 @@ use WikiPage;
  * @author mwjames
  */
 class SchemaContentHandlerTest extends TestCase {
+
+	private const BROKEN_YAML = "type: foo\nfield: a: b";
 
 	private Store $store;
 
@@ -110,6 +113,73 @@ class SchemaContentHandlerTest extends TestCase {
 		);
 
 		$this->assertSame( "{\n    \"Foo\": 42\n}", $content->getText() );
+	}
+
+	/**
+	 * @dataProvider textWithoutSchemaProvider
+	 */
+	public function testTextWithoutSchemaIsRejectedForItsMissingType( string $text ): void {
+		$schemaContent = new SchemaContent( $text );
+		$schemaContent->setServices( new SchemaFactory( [ 'foo' => [ 'group' => 'f_group' ] ] ) );
+
+		$instance = new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store );
+		$status = $instance->validateSave(
+			$schemaContent,
+			new ValidationParams( new PageIdentityValue( 0, 1, 'Foo', PageIdentity::LOCAL ), 0 )
+		);
+
+		$this->assertTrue( $status->hasMessage( 'smw-schema-error-type-missing' ) );
+	}
+
+	/**
+	 * @dataProvider invalidTextProvider
+	 */
+	public function testPreviewOfInvalidTextShowsAnError( string $text ): void {
+		$instance = new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store );
+
+		$output = $instance->getParserOutput(
+			new SchemaContent( $text ),
+			new ContentParseParams( new PageIdentityValue( 0, 1, 'Foo', PageIdentity::LOCAL ) )
+		);
+
+		$this->assertStringContainsString( 'cdx-message--error', $output->getContentHolderText() );
+	}
+
+	public static function invalidTextProvider(): iterable {
+		yield 'empty' => [ '' ];
+		yield 'broken JSON' => [ '{ broken' ];
+		yield 'broken YAML' => [ self::BROKEN_YAML ];
+	}
+
+	public function testPreviewOfBrokenYamlShowsWhereItIsBroken(): void {
+		$instance = new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store );
+
+		$output = $instance->getParserOutput(
+			new SchemaContent( self::BROKEN_YAML ),
+			new ContentParseParams( new PageIdentityValue( 0, 1, 'Foo', PageIdentity::LOCAL ) )
+		);
+
+		$this->assertStringContainsString( 'field: a: b', $output->getContentHolderText() );
+	}
+
+	public function testBrokenYamlIsRejectedAsYamlError(): void {
+		$schemaContent = new SchemaContent( self::BROKEN_YAML );
+		$schemaContent->setServices( new SchemaFactory( [ 'foo' => [ 'group' => 'f_group' ] ] ) );
+
+		$instance = new SchemaContentHandler( CONTENT_MODEL_SMW_SCHEMA, $this->store );
+		$status = $instance->validateSave(
+			$schemaContent,
+			new ValidationParams( new PageIdentityValue( 0, 1, 'Foo', PageIdentity::LOCAL ), 0 )
+		);
+
+		$this->assertTrue( $status->hasMessage( 'smw-schema-error-yaml' ) );
+		$this->assertFalse( $status->hasMessage( 'smw-schema-error-type-missing' ) );
+	}
+
+	public static function textWithoutSchemaProvider(): iterable {
+		yield 'empty' => [ '' ];
+		yield 'JSON null' => [ 'null' ];
+		yield 'YAML null' => [ '~' ];
 	}
 
 	public function testValidateSave_InvalidJSON() {

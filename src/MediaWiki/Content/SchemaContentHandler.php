@@ -7,7 +7,9 @@ use MediaWiki\Content\JsonContentHandler;
 use MediaWiki\Content\Renderer\ContentParseParams;
 use MediaWiki\Content\Transform\PreSaveTransformParams;
 use MediaWiki\Content\ValidationParams;
+use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Message\Message as MwMessage;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
@@ -148,7 +150,7 @@ class SchemaContentHandler extends JsonContentHandler {
 			);
 		} catch ( SchemaTypeNotFoundException $e ) {
 			if ( !$content->isValid() && $content->getErrorMsg() !== '' ) {
-				$errors[] = [ 'smw-schema-error-json', $content->getErrorMsg() ];
+				$errors[] = [ $content->getErrorMsgKey(), $content->getErrorMsg() ];
 			} elseif ( $e->getType() === '' ) {
 				$errors[] = [ 'smw-schema-error-type-missing' ];
 			} else {
@@ -215,7 +217,13 @@ class SchemaContentHandler extends JsonContentHandler {
 		'@phan-var SchemaContent $content';
 		$title = Title::castFromPageReference( $cpoParams->getPage() );
 
-		if ( !$cpoParams->getGenerateHtml() || !$content->isValid() ) {
+		if ( !$cpoParams->getGenerateHtml() ) {
+			return;
+		}
+
+		if ( !$content->isValid() ) {
+			$output->addModuleStyles( [ 'mediawiki.codex.messagebox.styles' ] );
+			$output->setContentHolderText( Html::errorBox( $this->getInvalidContentMessage( $content )->parse() ) );
 			return;
 		}
 
@@ -309,5 +317,13 @@ class SchemaContentHandler extends JsonContentHandler {
 		);
 
 		$parserData->copyToParserOutput();
+	}
+
+	private function getInvalidContentMessage( SchemaContent $content ): MwMessage {
+		if ( $content->getErrorMsg() === '' ) {
+			return wfMessage( 'smw-schema-error-type-missing' );
+		}
+
+		return wfMessage( $content->getErrorMsgKey() )->plaintextParams( $content->getErrorMsg() );
 	}
 }

@@ -1016,6 +1016,7 @@
 	"smw-schema-error-type-missing": "This is an error message.",
 	"smw-schema-error-type-unknown": "This is an error message.\n\nParameter:\n* $1 - holds the name of the invalid type",
 	"smw-schema-error-json": "This is an error message.\n\nParameter:\n* $1 - Holds the error.",
+	"smw-schema-error-yaml": "This is an error message shown for a schema that is not valid YAML.\n\nParameter:\n* $1 - Holds the error, in English.",
 	"smw-schema-error-input": "This is an error message in namespace \"smw/schema\".",
 	"smw-schema-error-input-schema": "This is an error message in namespace \"smw/schema\".\n\nParameter:\n* $1 - Holds the name of the schema validation information.",
 	"smw-schema-error-title-prefix": "This is an error message.\n\nParameter:\n* $1 - Holds the string representing the intended prefix.",
