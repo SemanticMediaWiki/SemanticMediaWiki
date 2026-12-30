@@ -89,4 +89,22 @@ class DuplicateLookupTaskTest extends TestCase {
 		$instance->process( [] );
 	}
 
+	public function testCountIsTheNumberOfDuplicatesInAllTables(): void {
+		$entityTable = $this->createMock( EntityIdManager::class );
+		$entityTable->method( 'findDuplicates' )->willReturn( [
+			'smw_object_ids' => [ [ 'count' => 2, 'smw_title' => 'Foo' ], [ 'count' => 3, 'smw_title' => 'Bar' ] ],
+			'smw_fpt_redi' => [],
+			'smw_di_wikipage' => [ [ 'count' => 2, 's_id' => 42 ], [ 'count' => 2, 's_id' => 43 ] ]
+		] );
+
+		$store = $this->createMock( SQLStore::class );
+		$store->method( 'getObjectIds' )->willReturn( $entityTable );
+
+		$this->cache->method( 'get' )->willReturn( false );
+
+		$result = ( new DuplicateLookupTask( $store, $this->cache ) )->process( [] );
+
+		$this->assertSame( 4, $result['count'] );
+	}
+
 }

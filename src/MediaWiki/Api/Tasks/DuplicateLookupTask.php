@@ -49,11 +49,11 @@ class DuplicateLookupTask extends Task {
 			return $result + [ 'isFromCache' => true ];
 		}
 
-		$rows = $this->store->getObjectIds()->findDuplicates();
+		$duplicatesByTable = $this->store->getObjectIds()->findDuplicates();
 
 		$result = [
-			'list'  => $rows,
-			'count' => count( $rows ),
+			'list'  => $duplicatesByTable,
+			'count' => array_sum( array_map( 'count', $duplicatesByTable ) ),
 			'time'  => date( 'Y-m-d H:i:s' )
 		];
 

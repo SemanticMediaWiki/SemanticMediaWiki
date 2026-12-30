@@ -113,6 +113,18 @@ class PropertyLabelSimilarityLookup {
 	}
 
 	/**
+	 * The number of properties that are compared at once when $requestedLimit is
+	 * asked for. A limit outside 1..MAX_LIMIT, including the unbounded 0 or a
+	 * negative value, falls back to MAX_LIMIT so that it can not load the entire
+	 * property table into the O(n^2) comparison.
+	 *
+	 * @since 7.5.3
+	 */
+	public function getAppliedLimit( int $requestedLimit ): int {
+		return $requestedLimit > 0 ? min( $requestedLimit, self::MAX_LIMIT ) : self::MAX_LIMIT;
+	}
+
+	/**
 	 * @since 2.5
 	 *
 	 * @param RequestOptions|null $requestOptions
@@ -289,25 +301,8 @@ class PropertyLabelSimilarityLookup {
 			->orderBy( 'smw_sort' )
 			->caller( __METHOD__ );
 
-		// Always apply a bounded LIMIT. A requested limit outside 1..MAX_LIMIT,
-		// including the unbounded 0 or a negative value, falls back to MAX_LIMIT
-		// so a non-positive limit can no longer load the entire property table
-		// into the O(n^2) comparison.
-		$limit = self::MAX_LIMIT;
-		$offset = 0;
-
-		if ( $requestOptions !== null ) {
-			$requestedLimit = $requestOptions->getLimit();
-
-			if ( $requestedLimit > 0 && $requestedLimit < self::MAX_LIMIT ) {
-				$limit = $requestedLimit;
-			}
-
-			$offset = max( $requestOptions->getOffset(), 0 );
-		}
-
-		$queryBuilder->limit( $limit );
-		$queryBuilder->offset( $offset );
+		$queryBuilder->limit( $this->getAppliedLimit( $requestOptions?->getLimit() ?? 0 ) );
+		$queryBuilder->offset( max( $requestOptions?->getOffset() ?? 0, 0 ) );
 
 		$res = $queryBuilder->fetchResultSet();
 

@@ -3,11 +3,15 @@
 namespace SMW\Tests\Unit\MediaWiki\Specials\PropertyLabelSimilarity;
 
 use PHPUnit\Framework\TestCase;
+use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\Renderer\HtmlFormRenderer;
 use SMW\MediaWiki\Specials\PropertyLabelSimilarity\ContentsBuilder;
+use SMW\Property\SpecificationLookup;
 use SMW\RequestOptions;
 use SMW\SQLStore\Lookup\PropertyLabelSimilarityLookup;
+use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
+use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 
 /**
  * @covers \SMW\MediaWiki\Specials\PropertyLabelSimilarity\ContentsBuilder
@@ -19,6 +23,8 @@ use SMW\Tests\TestEnvironment;
  * @author mwjames
  */
 class ContentsBuilderTest extends TestCase {
+
+	use MockSelectQueryBuilderTrait;
 
 	private $testEnvironment;
 	private $propertyLabelSimilarityLookup;
@@ -59,6 +65,60 @@ class ContentsBuilderTest extends TestCase {
 			->method( 'getExtraConditions' )
 			->willReturn( [ 'type' => 'Foo', 'threshold' => 50 ] );
 
+		$this->makeFormRendererFluent();
+
+		$this->htmlFormRenderer->expects( $this->atLeastOnce() )
+			->method( 'getForm' );
+
+		$instance = new ContentsBuilder(
+			$this->propertyLabelSimilarityLookup,
+			$this->htmlFormRenderer
+		);
+
+		$this->assertIsString(
+
+			$instance->getHtml( $requestOptions )
+		);
+	}
+
+	/**
+	 * @dataProvider limitProvider
+	 */
+	public function testPagingMovesByTheNumberOfComparedProperties( int $requestedLimit, int $pagingLimit ): void {
+		$requestOptions = new RequestOptions();
+		$requestOptions->setLimit( $requestedLimit );
+
+		$this->htmlFormRenderer->expects( $this->once() )
+			->method( 'addPaging' )
+			->with( $pagingLimit )
+			->willReturnSelf();
+		$this->makeFormRendererFluent();
+
+		$instance = new ContentsBuilder(
+			new PropertyLabelSimilarityLookup( $this->newStoreWithoutProperties(), $this->createMock( SpecificationLookup::class ) ),
+			$this->htmlFormRenderer
+		);
+
+		$instance->getHtml( $requestOptions );
+	}
+
+	public static function limitProvider(): iterable {
+		yield 'below the maximum' => [ 20, 20 ];
+		yield 'above the maximum' => [ 250, 100 ];
+		yield 'no limit' => [ 0, 100 ];
+	}
+
+	private function newStoreWithoutProperties(): SQLStore {
+		$connection = $this->createMock( Database::class );
+		$connection->method( 'newSelectQueryBuilder' )->willReturn( $this->createMockSelectQueryBuilder() );
+
+		$store = $this->createMock( SQLStore::class );
+		$store->method( 'getConnection' )->willReturn( $connection );
+
+		return $store;
+	}
+
+	private function makeFormRendererFluent(): void {
 		$methods = [
 			'setName',
 			'setMethod',
@@ -79,19 +139,6 @@ class ContentsBuilderTest extends TestCase {
 				->method( $method )
 				->willReturnSelf();
 		}
-
-		$this->htmlFormRenderer->expects( $this->atLeastOnce() )
-			->method( 'getForm' );
-
-		$instance = new ContentsBuilder(
-			$this->propertyLabelSimilarityLookup,
-			$this->htmlFormRenderer
-		);
-
-		$this->assertIsString(
-
-			$instance->getHtml( $requestOptions )
-		);
 	}
 
 }
