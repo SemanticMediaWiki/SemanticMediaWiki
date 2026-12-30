@@ -273,7 +273,7 @@ class SQLStoreFactory {
 		return $this->newSpecialPageCachedListLookup(
 			$undeclaredPropertyListLookup,
 			'special.wantedproperties',
-			null
+			$requestOptions
 		);
 	}
 

@@ -53,7 +53,7 @@ class ContentsBuilder {
 		);
 
 		$html = $this->getForm(
-			$requestOptions->getLimit(),
+			$this->propertyLabelSimilarityLookup->getAppliedLimit( $requestOptions->getLimit() ),
 			$requestOptions->getOffset(),
 			count( $result ),
 			$threshold,

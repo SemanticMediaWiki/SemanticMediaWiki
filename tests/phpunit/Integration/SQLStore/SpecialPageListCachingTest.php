@@ -50,7 +50,7 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 
 		yield 'Special:WantedProperties' => [
 			'special.wantedproperties',
-			static fn ( Store $store, RequestOptions $options ) => $store->getWantedPropertiesSpecial( $options )
+			self::wantedPropertyListLookup()
 		];
 	}
 
@@ -140,6 +140,12 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 			self::unusedPropertyListLookup(),
 			self::storeTwoUnusedProperties( ... )
 		];
+
+		yield 'Special:WantedProperties' => [
+			'special.wantedproperties',
+			self::wantedPropertyListLookup(),
+			self::storeTwoPropertiesInUse( ... )
+		];
 	}
 
 	private static function storeTwoPropertiesInUse( Store $store ): void {
@@ -147,6 +153,8 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 		$semanticData->addPropertyObjectValue( new Property( 'Cached_list_first' ), new WikiPage( 'Value', NS_MAIN ) );
 		$semanticData->addPropertyObjectValue( new Property( 'Cached_list_second' ), new WikiPage( 'Value', NS_MAIN ) );
 
+		// The subject's ID row outlives a test, and its hash would make the store skip unchanged data
+		$store->clearData( $semanticData->getSubject() );
 		$store->updateData( $semanticData );
 	}
 
@@ -186,6 +194,10 @@ class SpecialPageListCachingTest extends SMWIntegrationTestCase {
 
 	private static function unusedPropertyListLookup(): Closure {
 		return static fn ( Store $store, RequestOptions $options ) => $store->getUnusedPropertiesSpecial( $options );
+	}
+
+	private static function wantedPropertyListLookup(): Closure {
+		return static fn ( Store $store, RequestOptions $options ) => $store->getWantedPropertiesSpecial( $options );
 	}
 
 }
