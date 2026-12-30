@@ -280,7 +280,7 @@ class RebuildElasticMissingDocuments extends Maintenance {
 			->fetchResultSet();
 	}
 
-	private function checkAndRebuild( IResultWrapper $rows ) {
+	private function checkAndRebuild( IResultWrapper $rows ): array {
 		$cliMsgFormatter = new CliMsgFormatter();
 		$connection = $this->store->getConnection( 'mw.db' );
 
@@ -289,7 +289,8 @@ class RebuildElasticMissingDocuments extends Maintenance {
 		$errorCount = [];
 
 		if ( $count == 0 ) {
-			return $this->reportMessage( "   ... no entities selected ...\n" );
+			$this->reportMessage( "   ... no entities selected ...\n" );
+			return [];
 		}
 
 		$this->reportMessage(

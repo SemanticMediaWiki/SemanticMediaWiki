@@ -59,9 +59,8 @@ class MediaWikiNsContentReader {
 		}
 
 		$content = $revision->getContent( SlotRecord::MAIN );
-		'@phan-var TextContent $content';
 
-		return $content->getText();
+		return $content instanceof TextContent ? $content->getText() : '';
 	}
 
 }
