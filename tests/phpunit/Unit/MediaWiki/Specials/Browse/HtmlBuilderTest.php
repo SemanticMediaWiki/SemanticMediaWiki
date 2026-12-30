@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\MediaWiki\Specials\Browse;
 
 use PHPUnit\Framework\TestCase;
+use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Specials\Browse\HtmlBuilder;
@@ -194,6 +195,68 @@ class HtmlBuilderTest extends TestCase {
 				]
 			]
 		];
+	}
+
+	/**
+	 * @dataProvider invalidNumberProvider
+	 */
+	public function testInvalidNumbersInOptionsAreIgnored( array $options ): void {
+		$this->assertStringContainsString(
+			'Foo',
+			$this->newInstanceWithIncomingProperties( 5, $options )->buildHTML()
+		);
+	}
+
+	public static function invalidNumberProvider(): iterable {
+		yield 'offset is text' => [ [ 'dir' => 'both', 'offset' => 'abc' ] ];
+		yield 'offset is too large' => [ [ 'dir' => 'both', 'offset' => '99999999999999999999' ] ];
+		yield 'limit of outgoing values is text' => [ [ 'valuelistlimit.out' => 'abc' ] ];
+		yield 'limit of incoming values is text' => [ [ 'showAll' => true, 'valuelistlimit.in' => 'abc' ] ];
+	}
+
+	public function testFirstPageLinksToTheNextPage(): void {
+		$html = $this->newInstanceWithIncomingProperties( 21, [ 'dir' => 'both' ] )->buildHTML();
+
+		$this->assertMatchesRegularExpression( '/<a [^>]*offset=20&[^>]*class="smw_result_next"/', $html );
+		$this->assertStringNotContainsString( 'class="smw_result_prev"', $html );
+	}
+
+	public function testLastPageLinksToThePreviousPage(): void {
+		$html = $this->newInstanceWithIncomingProperties( 5, [ 'dir' => 'both', 'offset' => '40' ] )->buildHTML();
+
+		$this->assertMatchesRegularExpression( '/<a [^>]*offset=20&[^>]*class="smw_result_prev"/', $html );
+		$this->assertStringNotContainsString( 'class="smw_result_next"', $html );
+	}
+
+	public function testOnlyPageHasNoPageLinks(): void {
+		$html = $this->newInstanceWithIncomingProperties( 5, [ 'dir' => 'both' ] )->buildHTML();
+
+		$this->assertStringNotContainsString( 'smw_result_', $html );
+	}
+
+	public function testPropertiesAreShownWithoutTheShowInverseOption(): void {
+		$subject = WikiPage::newFromText( 'Foo' );
+		$semanticData = new SemanticData( $subject );
+		$semanticData->addPropertyObjectValue( new Property( 'Has_page' ), WikiPage::newFromText( 'Bar' ) );
+		$this->store->method( 'getSemanticData' )->willReturn( $semanticData );
+
+		$instance = new HtmlBuilder( $this->store, $subject, $this->valueFormatter );
+
+		$this->assertStringContainsString( 'Bar', $instance->buildHTML() );
+	}
+
+	private function newInstanceWithIncomingProperties( int $count, array $options ): HtmlBuilder {
+		$subject = WikiPage::newFromText( 'Foo' );
+
+		$this->store->method( 'getSemanticData' )->willReturn( new SemanticData( $subject ) );
+		$this->store->method( 'getInProperties' )->willReturn(
+			array_fill( 0, $count, new Property( 'Has_page' ) )
+		);
+
+		$instance = new HtmlBuilder( $this->store, $subject, $this->valueFormatter );
+		$instance->setOptions( $options );
+
+		return $instance;
 	}
 
 	public function testLegacy() {
