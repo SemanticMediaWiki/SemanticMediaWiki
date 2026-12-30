@@ -121,9 +121,7 @@ class FieldItemFinder {
 
 			self::$catCacheObj = $dataItem->getHash();
 
-			$limit = $this->printRequest->getParameter( 'limit' );
-
-			return ( $limit === false ) ? ( self::$catCache ) : array_slice( self::$catCache, 0, (int)$limit );
+			return Restrictions::applyLimitRestriction( $this->printRequest, self::$catCache );
 		}
 
 		// Request to whether current element is in given category (Boolean printout).
@@ -212,7 +210,7 @@ class FieldItemFinder {
 		);
 
 		if ( !$this->isMultiValueWithParameter( 'index' ) && !$this->isMultiValueWithParameter( 'lang' ) ) {
-			return $content;
+			return Restrictions::applyLimitRestriction( $this->printRequest, $content );
 		}
 
 		// Print one component of a multi-valued string.
@@ -278,14 +276,7 @@ class FieldItemFinder {
 			$newcontent = Restrictions::applySortRestriction( $this->printRequest, $newcontent );
 		}
 
-		if ( $this->printRequest->getParameter( 'limit' ) !== false ) {
-			$newcontent = Restrictions::applyLimitRestriction( $this->printRequest, $newcontent );
-		}
-
-		$content = $newcontent;
-		unset( $newcontent );
-
-		return $content;
+		return Restrictions::applyLimitRestriction( $this->printRequest, $newcontent );
 	}
 
 	private function isMultiValueWithParameter( string $parameter ): bool {
@@ -309,6 +300,14 @@ class FieldItemFinder {
 		} else {
 			$requestOptions->setOption( RequestOptions::CONDITION_CONSTRAINT_RESULT, true );
 		}
+
+		// The offset counts from the start of the final, sorted list, so the lookups
+		// must return the values before it as well
+		if ( $requestOptions->limit > 0 ) {
+			$requestOptions->limit += max( 0, $requestOptions->offset );
+		}
+
+		$requestOptions->offset = 0;
 
 		$requestOptions->isChain = false;
 		$requestOptions->isFirstChain = false;
@@ -359,15 +358,6 @@ class FieldItemFinder {
 
 		if ( $this->printRequest->getParameter( 'order' ) !== false ) {
 			$content = Restrictions::applySortRestriction( $this->printRequest, $content );
-		}
-
-		// Limit for records are applied later as it requires to find the value
-		// representation first (and sort on those values instead of the record/subobject
-		// reference)
-		if (
-			$this->printRequest->getParameter( 'limit' ) !== false &&
-			!DataTypeRegistry::getInstance()->isRecordType( $this->printRequest->getTypeID() ) ) {
-			$content = Restrictions::applyLimitRestriction( $this->printRequest, $content );
 		}
 
 		return $content;

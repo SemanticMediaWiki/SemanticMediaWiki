@@ -76,14 +76,11 @@ class Restrictions {
 	 * @return array
 	 */
 	public static function applyLimitRestriction( PrintRequest $printRequest, array $content ): array {
-		$limit = (int)$printRequest->getParameter( 'limit' );
-		$offset = (int)$printRequest->getParameter( 'offset' );
+		$limit = $printRequest->getParameter( 'limit' );
+		$offset = max( 0, (int)$printRequest->getParameter( 'offset' ) );
+		$length = $limit === false || (int)$limit < 0 ? null : (int)$limit;
 
-		if ( $printRequest->getParameter( 'limit' ) !== false ) {
-			$content = array_slice( $content, $offset, $limit );
-		}
-
-		return $content;
+		return array_slice( $content, $offset, $length );
 	}
 
 }

@@ -334,4 +334,37 @@ class FieldItemFinderTest extends TestCase {
 		);
 	}
 
+	public function testOffsetIsAppliedOnceWhenTheStoreAppliesItToo(): void {
+		$this->store->method( 'getPropertyValues' )
+			->willReturnCallback( fn ( $subject, $property, RequestOptions $options ): array => array_slice(
+				$this->newBlobs( 'a', 'b', 'c', 'd', 'e' ),
+				$options->getOffset(),
+				$options->getLimit()
+			) );
+
+		$itemFetcher = new ItemFetcher( $this->store );
+		$itemFetcher->setPrefetchFlag( 0 );
+
+		$this->printRequest->method( 'isMode' )
+			->willReturnCallback( static fn ( $mode ): bool => $mode === PrintRequest::PRINT_PROP );
+		$this->printRequest->method( 'getParameter' )
+			->willReturnCallback( static fn ( $name ) => [ 'limit' => '2', 'offset' => '1' ][$name] ?? false );
+		$this->printRequest->method( 'getTypeID' )->willReturn( '_txt' );
+		$this->printRequest->method( 'getOutputFormat' )->willReturn( '' );
+		$this->printRequest->method( 'getData' )
+			->willReturn( $this->dataValueFactory->newPropertyValueByLabel( 'Prop' ) );
+
+		$instance = new FieldItemFinder( $this->store, $itemFetcher );
+		$instance->setPrintRequest( $this->printRequest );
+
+		$this->assertEquals(
+			$this->newBlobs( 'b', 'c' ),
+			$instance->findFor( $this->dataItemFactory->newDIWikiPage( 'Bar' ) )
+		);
+	}
+
+	private function newBlobs( string ...$texts ): array {
+		return array_map( $this->dataItemFactory->newDIBlob( ... ), $texts );
+	}
+
 }
