@@ -102,7 +102,7 @@ class PageSchemas extends PSExtensionHandler {
 		foreach ( $wgRequest->getValues() as $var => $val ) {
 			if ( substr( $var, 0, 24 ) == 'smw_connecting_property_' ) {
 				$templateNum = substr( $var, 24 );
-				$xml = '<semanticmediawiki_ConnectingProperty name="' . $val . '" />';
+				$xml = Xml::element( 'semanticmediawiki_ConnectingProperty', [ 'name' => $val ] );
 				$xmlPerTemplate[$templateNum] = $xml;
 			}
 		}
@@ -154,12 +154,12 @@ class PageSchemas extends PSExtensionHandler {
 		foreach ( $wgRequest->getValues() as $var => $val ) {
 			if ( substr( $var, 0, 18 ) == 'smw_property_name_' ) {
 				$fieldNum = substr( $var, 18 );
-				$xml = '<semanticmediawiki_Property name="' . $val . '" >';
+				$xml = Xml::openElement( 'semanticmediawiki_Property', [ 'name' => $val ] );
 			} elseif ( substr( $var, 0, 18 ) == 'smw_property_type_' ) {
-				$xml .= '<Type>' . $val . '</Type>';
+				$xml .= Xml::element( 'Type', null, $val );
 			} elseif ( substr( $var, 0, 16 ) == 'smw_linked_form_' ) {
 				if ( $val !== '' ) {
-					$xml .= '<LinkedForm>' . $val . '</LinkedForm>';
+					$xml .= Xml::element( 'LinkedForm', null, $val );
 				}
 			} elseif ( substr( $var, 0, 11 ) == 'smw_values_' ) {
 				if ( $val !== '' ) {
@@ -171,10 +171,10 @@ class PageSchemas extends PSExtensionHandler {
 					foreach ( $allowed_values_array as $value ) {
 						// replace beep back with comma, trim
 						$value = str_replace( "\a", $listSeparator, trim( $value ) );
-						$xml .= '<AllowedValue>' . $value . '</AllowedValue>';
+						$xml .= Xml::element( 'AllowedValue', null, $value );
 					}
 				}
-				$xml .= '</semanticmediawiki_Property>';
+				$xml .= Xml::closeElement( 'semanticmediawiki_Property' );
 				$xmlPerField[$fieldNum] = $xml;
 			}
 		}
