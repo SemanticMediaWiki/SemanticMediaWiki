@@ -159,13 +159,14 @@ class TemperatureValue extends NumberValue {
 
 	private function getPreferredDisplayUnit(): string|false {
 		$unit = $this->getUnit();
+		$property = $this->getProperty();
 
-		if ( $this->getProperty() === null ) {
+		if ( $property === null ) {
 			return $unit;
 		}
 
 		$units = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getDisplayUnits(
-			$this->getProperty()
+			$property
 		);
 
 		if ( $units !== [] ) {

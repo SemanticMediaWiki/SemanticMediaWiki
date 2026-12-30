@@ -44,16 +44,16 @@ class PatternConstraintValueValidator implements ConstraintValueValidator {
 	 */
 	public function validate( $dataValue ) {
 		$this->hasConstraintViolation = false;
+		$property = $dataValue instanceof DataValue ? $dataValue->getProperty() : null;
 
 		if (
-			!$dataValue instanceof DataValue ||
-			$dataValue->getProperty() === null ||
+			$property === null ||
 			!$dataValue->hasFeature( SMW_DV_PVAP ) ) {
 			return $this->hasConstraintViolation;
 		}
 
 		$reference = $this->propertySpecificationLookup
-			->getAllowedPatternBy( $dataValue->getProperty() );
+			->getAllowedPatternBy( $property );
 		if ( $reference === '' ) {
 			return $this->hasConstraintViolation;
 		}

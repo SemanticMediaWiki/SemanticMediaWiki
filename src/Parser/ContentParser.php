@@ -123,7 +123,7 @@ class ContentParser {
 		return $this->fetchFromContent();
 	}
 
-	private function parseText( ?string $text, bool $clear ): static {
+	private function parseText( string $text, bool $clear ): static {
 		$options = $this->makeParserOptions();
 
 		// Deal with uninitialised parser output:

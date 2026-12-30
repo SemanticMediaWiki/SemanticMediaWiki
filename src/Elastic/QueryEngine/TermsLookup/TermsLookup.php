@@ -287,7 +287,7 @@ class TermsLookup implements ITermsLookup {
 		return $params + [ 'path' => 'id' ];
 	}
 
-	private function query_result( Parameters $parameters ): ?array {
+	private function query_result( Parameters $parameters ): array {
 		$connection = $this->store->getConnection( 'elastic' );
 		$info = (array)$parameters->get( 'query.info' );
 
@@ -317,7 +317,7 @@ class TermsLookup implements ITermsLookup {
 		$searchResult->setFilterField( $parameters->get( 'result_filter.field' ) );
 		$searchResult->setErrors( $errors );
 
-		$results = $searchResult->getResults();
+		$results = $searchResult->getResults() ?? [];
 		$count = $searchResult->get( 'count' );
 
 		if ( (int)$count >= (int)$parameters->get( 'threshold' ) ) {

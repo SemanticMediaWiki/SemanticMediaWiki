@@ -7,7 +7,6 @@ use MediaWiki\Content\Content;
 use MediaWiki\Content\TextContent;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
-use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -243,16 +242,10 @@ class IndexerTest extends TestCase {
 			->method( 'ping' )
 			->willReturn( false );
 
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$this->titleFactory->method( 'newFromText' )->willReturn( $title );
-
 		$instance = new Indexer(
 			$this->store,
 			$this->bulk,
-			$this->titleFactory,
+			new TitleFactory(),
 			$this->revisionLookup
 		);
 

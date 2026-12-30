@@ -478,14 +478,16 @@ class NumberValue extends DataValue {
 	}
 
 	protected function getPreferredDisplayPrecision(): int|false {
+		$property = $this->getProperty();
+
 		// Don't restrict the value with a display precision
-		if ( $this->getProperty() === null || $this->getOption( self::NO_DISP_PRECISION_LIMIT ) ) {
+		if ( $property === null || $this->getOption( self::NO_DISP_PRECISION_LIMIT ) ) {
 			return false;
 		}
 
 		if ( $this->precision === null ) {
 			$this->precision = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getDisplayPrecision(
-				$this->getProperty()
+				$property
 			);
 		}
 

@@ -80,4 +80,36 @@ class RangeValueFilterTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider provideSelectedRanges
+	 */
+	public function testSelectedRange( array $urlArgs, string $from, string $to ) {
+		$instance = new RangeValueFilter( $this->templateParser, $this->compartmentIterator, [ 'min_item' => 1 ] );
+		$instance->setMessageLocalizer( $this->messageLocalizer );
+
+		$html = $instance->create(
+			new UrlArgs( $urlArgs ),
+			'Foo',
+			[ '10 km' => 1, '20 km' => 1, '30 km' => 1 ],
+			[]
+		);
+
+		$this->assertStringContainsString( 'data-from="' . $from . '"', $html );
+		$this->assertStringContainsString( 'data-to="' . $to . '"', $html );
+	}
+
+	public static function provideSelectedRanges(): iterable {
+		yield 'range from the request' => [ [ 'pv' => [ 'Foo' => [ '12|25' ] ] ], '12', '25' ];
+		yield 'range of another property' => [ [ 'pv' => [ 'Bar' => [ '12|25' ] ] ], '10', '30' ];
+		yield 'another property cleared' => [
+			[ 'pv' => [ 'Foo' => [ '12|25' ] ], 'clear' => [ 'Bar' => '1' ] ],
+			'12',
+			'25'
+		];
+		yield 'no range' => [ [], '10', '30' ];
+		yield 'value that is no range' => [ [ 'pv' => [ 'Foo' => [ '12' ] ] ], '10', '30' ];
+		yield 'range without a width' => [ [ 'pv' => [ 'Foo' => [ '12|12' ] ] ], '10', '30' ];
+		yield 'cleared range' => [ [ 'pv' => [ 'Foo' => [ '12|25' ] ], 'clear' => [ 'Foo' => '1' ] ], '10', '30' ];
+	}
+
 }

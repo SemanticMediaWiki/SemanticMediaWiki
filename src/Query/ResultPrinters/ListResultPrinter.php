@@ -211,6 +211,7 @@ class ListResultPrinter extends ResultPrinter {
 			'values' => [ 'all', 'subject', 'none', 'auto' ],
 		];
 
+		// @phan-suppress-next-line PhanTypeMismatchArgument It also accepts definitions written as arrays
 		return array_merge( $definitions, ParamDefinition::getCleanDefinitions( $listFormatDefinitions ) );
 	}
 }

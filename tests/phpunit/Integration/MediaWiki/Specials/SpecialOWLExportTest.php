@@ -81,6 +81,30 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 		yield 'Turtle' => [ [ 'syntax' => 'turtle' ], 'application/x-turtle; charset=UTF-8' ];
 	}
 
+	/**
+	 * @dataProvider provideOffsets
+	 */
+	public function testPageListStartsAtTheOffset( string $offset, string $nextOffset ): void {
+		$this->editPage( 'Page in list', '[[Has target::Another page in list]]' );
+		$this->editPage( 'Second page in list', '[[Has target::Another page in list]]' );
+
+		$this->assertStringContainsString( "offset=$nextOffset\"", $this->getPageList( $offset ) );
+	}
+
+	public static function provideOffsets(): iterable {
+		yield 'number' => [ '1', '31' ];
+		yield 'no number' => [ 'abc', '30' ];
+		yield 'negative number' => [ '-5', '30' ];
+	}
+
+	private function getPageList( string $offset ): string {
+		$this->executeSpecialPage( [ 'offset' => $offset ], $this->newAnonymousUser() );
+		$rdf = ob_get_contents();
+		ob_clean();
+
+		return $rdf;
+	}
+
 	public function testFormOffersRecursiveExportToAdministratorsIfTheWikiAllowsIt(): void {
 		$this->setMwGlobals( 'smwgAllowRecursiveExport', true );
 

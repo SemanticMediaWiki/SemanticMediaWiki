@@ -82,7 +82,7 @@ class MaintenanceHelper {
 	 * @since 2.2
 	 *
 	 * @param string $key
-	 * @param string|array $value
+	 * @param mixed $value
 	 */
 	public function setGlobalToValue( $key, $value ): void {
 		if ( !isset( $GLOBALS[$key] ) ) {

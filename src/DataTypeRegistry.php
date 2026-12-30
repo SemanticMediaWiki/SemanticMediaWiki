@@ -386,7 +386,7 @@ class DataTypeRegistry {
 	 *
 	 * @since 2.5
 	 *
-	 * @param string $typeId
+	 * @param string|int $typeId
 	 *
 	 * @return string|null
 	 */

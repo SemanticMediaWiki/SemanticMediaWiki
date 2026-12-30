@@ -227,9 +227,7 @@ class FileAttachment {
 		$this->bulk->head( $params );
 		$data = [];
 
-		$pid = $this->indexer->getId(
-			$property->getCanonicalDiWikiPage()
-		);
+		$pid = $this->indexer->getId( $property->getCanonicalDiWikiPage() );
 
 		$pid = FieldMapper::getPID( $pid );
 		$data[$pid] = [];

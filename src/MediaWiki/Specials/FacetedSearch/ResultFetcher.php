@@ -32,7 +32,7 @@ class ResultFetcher {
 
 	private ?QueryResult $queryResult = null;
 
-	private ?array $params = null;
+	private array $params = [];
 
 	private string $format = '';
 

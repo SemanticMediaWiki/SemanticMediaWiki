@@ -48,8 +48,8 @@ class SpecialConcepts extends SpecialPage {
 		] );
 
 		$request = $this->getRequest();
-		$limit = (int)$request->getVal( 'limit', 50 );
-		$offset = (int)$request->getVal( 'offset', 0 );
+		$limit = (int)$request->getVal( 'limit', '50' );
+		$offset = (int)$request->getVal( 'offset', '0' );
 		$after = $request->getInt( 'after', 0 );
 		$before = $request->getInt( 'before', 0 );
 
@@ -214,7 +214,7 @@ class SpecialConcepts extends SpecialPage {
 			$navBuilder = new PagerNavigationBuilder( $this->getContext() );
 			$navBuilder
 				->setPage( $this->getPageTitle() )
-				->setLinkQuery( [ 'limit' => $limit ] )
+				->setLinkQuery( [ 'limit' => (string)$limit ] )
 				->setLimitLinkQueryParam( 'limit' )
 				->setCurrentLimit( $limit )
 				->setPrevTooltipMsg( 'prevn-title' )
@@ -253,7 +253,7 @@ class SpecialConcepts extends SpecialPage {
 			) . $listBuilder->getColumnList( $dataItems )
 		);
 
-		$htmlTabs->tab( 'smw-concept-list', $this->msg( 'smw-concept-tab-list' ) );
+		$htmlTabs->tab( 'smw-concept-list', $this->msg( 'smw-concept-tab-list' )->parse() );
 		$htmlTabs->content( 'smw-concept-list', $html );
 
 		$html = $htmlTabs->buildHTML(

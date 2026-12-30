@@ -55,10 +55,12 @@ class KeywordPropertyValueResourceBuilder extends PropertyValueResourceBuilder {
 		 * mapping link between two conceptual resources in different concept
 		 * schemes ..."
 		 */
-		if ( $uri instanceof Uri ) {
+		$expElement = $uri instanceof Uri ? $this->exporter->newExpElement( $uri ) : null;
+
+		if ( $expElement !== null ) {
 			$expData->addPropertyObjectValue(
 				$this->exporter->newExpNsResourceById( 'skos', 'relatedMatch' ),
-				$this->exporter->newExpElement( $uri )
+				$expElement
 			);
 		}
 	}

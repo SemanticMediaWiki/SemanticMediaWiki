@@ -103,7 +103,7 @@ class ChangeDiff {
 	/**
 	 * @since 3.0
 	 *
-	 * @param bool $op
+	 * @param bool|string $op
 	 *
 	 * @return array
 	 */

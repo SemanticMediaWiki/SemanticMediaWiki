@@ -110,6 +110,10 @@ class ReplicationInfoProvider extends InfoProviderHandler {
 		foreach ( $failures as $hash ) {
 			$title = WikiPage::doUnserialize( $hash )->getTitle();
 
+			if ( $title === null ) {
+				continue;
+			}
+
 			if ( $title->getNamespace() === NS_FILE ) {
 				$files[] = $this->buildFromFile( $title );
 			} else {
@@ -152,7 +156,7 @@ class ReplicationInfoProvider extends InfoProviderHandler {
 		);
 	}
 
-	private function buildFromFile( ?Title $title ): string {
+	private function buildFromFile( Title $title ): string {
 		$response = $this->cache->get( FileIndexer::makeIngestResponseKey( $this->cache, $title ) );
 		if ( $response !== false ) {
 
@@ -216,7 +220,7 @@ class ReplicationInfoProvider extends InfoProviderHandler {
 		);
 	}
 
-	private function buildFromTitle( ?Title $title ) {
+	private function buildFromTitle( Title $title ) {
 		$response = $this->purge( $title );
 
 		return Html::rawElement(

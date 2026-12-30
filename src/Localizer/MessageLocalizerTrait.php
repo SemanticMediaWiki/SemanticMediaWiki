@@ -29,7 +29,7 @@ trait MessageLocalizerTrait {
 	/**
 	 * @since 3.2
 	 *
-	 * @param string|array ...$args
+	 * @param string|array|int ...$args
 	 *
 	 * @return string
 	 */

@@ -192,8 +192,10 @@ class RedirectUpdater {
 	 * becomes a redirect to.
 	 */
 	private function deleteConceptCache( WikiPage $source ): void {
-		if ( $source->getNamespace() === SMW_NS_CONCEPT ) {
-			$this->store->deleteConceptCache( $source->getTitle() );
+		$title = $source->getTitle();
+
+		if ( $title !== null && $source->getNamespace() === SMW_NS_CONCEPT ) {
+			$this->store->deleteConceptCache( $title );
 		}
 	}
 

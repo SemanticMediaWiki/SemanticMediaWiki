@@ -80,8 +80,13 @@ class ContentModeller {
 	}
 
 	private function setContents( ImportContents $importContents, string $fileDir, $contents ): void {
-		if ( !is_array( $contents ) || !isset( $contents['importFrom'] ) ) {
+		if ( !is_array( $contents ) ) {
 			$importContents->setContents( $contents );
+			return;
+		}
+
+		if ( !isset( $contents['importFrom'] ) ) {
+			$importContents->addError( 'The contents section is neither a text nor has an "importFrom" file' );
 			return;
 		}
 

@@ -132,7 +132,7 @@ class SchemaContentHandler extends JsonContentHandler {
 		if ( !( $page instanceof WikiPage ) ) {
 			$services = MediaWikiServices::getInstance();
 			$wikiPageFactory = $services->getWikiPageFactory();
-			$title = Title::castFromPageIdentity( $page );
+			$title = Title::newFromPageIdentity( $page );
 			$page = $wikiPageFactory->newFromTitle( $title );
 		}
 
@@ -215,7 +215,7 @@ class SchemaContentHandler extends JsonContentHandler {
 		ParserOutput &$output
 	): void {
 		'@phan-var SchemaContent $content';
-		$title = Title::castFromPageReference( $cpoParams->getPage() );
+		$title = Title::newFromPageReference( $cpoParams->getPage() );
 
 		if ( !$cpoParams->getGenerateHtml() ) {
 			return;

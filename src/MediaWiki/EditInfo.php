@@ -73,6 +73,10 @@ class EditInfo {
 
 		$content = $this->revision->getContent( SlotRecord::MAIN );
 
+		if ( $content === null ) {
+			return $this;
+		}
+
 		$prepareEdit = $this->page->prepareContentForEdit(
 			$content,
 			null,

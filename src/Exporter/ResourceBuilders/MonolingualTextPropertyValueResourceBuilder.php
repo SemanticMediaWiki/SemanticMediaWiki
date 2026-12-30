@@ -38,6 +38,7 @@ class MonolingualTextPropertyValueResourceBuilder extends PropertyValueResourceB
 			$property->getCanonicalDiWikiPage(),
 			true
 		);
+		$expElement = $this->exporter->newExpElement( $dataItem );
 
 		// Avoid that an imported vocabulary is pointing to an internal resource.
 		//
@@ -46,12 +47,12 @@ class MonolingualTextPropertyValueResourceBuilder extends PropertyValueResourceB
 		//
 		// - <property:Has_alternative_label rdf:resource="http://example.org/id/Foo_MLa9c103f4379a94bfab97819dacd3c182"/>
 		// - <skos:altLabel xml:lang="en">Foo</skos:altLabel>
-		if ( $expResourceElement->isImported() ) {
+		if ( $expElement !== null && $expResourceElement->isImported() ) {
 			$seekImportVocabulary = false;
 
 			$expData->addPropertyObjectValue(
 				$this->exporter->getResourceElementForProperty( $property, false, $seekImportVocabulary ),
-				$this->exporter->newExpElement( $dataItem )
+				$expElement
 			);
 		} else {
 			parent::addResourceValue( $expData, $property, $dataItem );

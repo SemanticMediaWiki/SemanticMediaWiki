@@ -100,7 +100,7 @@ class DisposeOutdatedEntities extends Maintenance {
 		$maintenanceHelper = $maintenanceFactory->newMaintenanceHelper();
 		$maintenanceHelper->initRuntimeValues();
 
-		$title = $this->getServiceContainer()->getTitleFactory()->newFromText( __METHOD__ );
+		$title = $this->getServiceContainer()->getTitleFactory()->makeTitle( NS_MAIN, __METHOD__ );
 
 		$of = $this->hasOption( 'of' ) ? (int)$this->getOption( 'of' ) : 1;
 		$shard = $this->hasOption( 'shard' ) ? (int)$this->getOption( 'shard' ) : 0;

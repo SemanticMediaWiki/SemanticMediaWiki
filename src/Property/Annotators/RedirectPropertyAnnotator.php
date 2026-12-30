@@ -31,15 +31,11 @@ class RedirectPropertyAnnotator extends PropertyAnnotatorDecorator {
 	 * @see PropertyAnnotatorDecorator::addPropertyValues
 	 */
 	protected function addPropertyValues(): void {
-		if ( !$this->redirectTargetFinder->hasRedirectTarget() ) {
-			return;
-		}
-
 		$redirectTarget = $this->redirectTargetFinder->getRedirectTarget();
 
 		// The store resolves a redirect by title and namespace only, so an interwiki
 		// target would be taken for the local page with the same name
-		if ( $redirectTarget->isExternal() ) {
+		if ( $redirectTarget === null || $redirectTarget->isExternal() ) {
 			return;
 		}
 

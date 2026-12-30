@@ -163,10 +163,10 @@ class SpecialTypes extends SpecialPage {
 		$htmlTabs = new HtmlTabs();
 		$htmlTabs->setGroup( 'types' );
 
-		$htmlTabs->tab( 'smw-type-list', $this->msg( 'smw-type-tab-types' ) );
+		$htmlTabs->tab( 'smw-type-list', $this->msg( 'smw-type-tab-types' )->parse() );
 		$htmlTabs->content( 'smw-type-list', $list );
 
-		$htmlTabs->tab( 'smw-type-ids', $this->msg( 'smw-type-tab-type-ids' ) );
+		$htmlTabs->tab( 'smw-type-ids', $this->msg( 'smw-type-tab-type-ids' )->parse() );
 		$htmlTabs->content( 'smw-type-ids', $ids );
 
 		$html = $htmlTabs->buildHTML(
@@ -214,7 +214,7 @@ class SpecialTypes extends SpecialPage {
 
 		$request = $this->getRequest();
 		$limit = (int)$request->getVal( 'limit', $pagingLimit );
-		$offset = (int)$request->getVal( 'offset', 0 );
+		$offset = (int)$request->getVal( 'offset', '0' );
 		$after = $request->getInt( 'after', 0 );
 		$before = $request->getInt( 'before', 0 );
 
@@ -355,7 +355,7 @@ class SpecialTypes extends SpecialPage {
 
 		$htmlTabs->tab(
 			'smw-type-errors',
-			$this->msg( 'smw-type-tab-errors' ),
+			$this->msg( 'smw-type-tab-errors' )->parse(),
 			[
 				'hide' => $errors === null,
 				'class' => 'smw-tab-warning'
@@ -393,7 +393,7 @@ class SpecialTypes extends SpecialPage {
 		$navBuilder = new PagerNavigationBuilder( $this->getContext() );
 		$navBuilder
 			->setPage( $this->getTitleFor( 'Types', $typeLabel ) )
-			->setLinkQuery( [ 'limit' => $limit ] )
+			->setLinkQuery( [ 'limit' => (string)$limit ] )
 			->setLimitLinkQueryParam( 'limit' )
 			->setCurrentLimit( $limit )
 			->setPrevTooltipMsg( 'prevn-title' )

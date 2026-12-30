@@ -136,7 +136,7 @@ class ListResultBuilder {
 
 	/**
 	 * @param string|array<string,mixed> $setting
-	 * @param string|null $value
+	 * @param mixed $value
 	 */
 	public function set( $setting, $value = null ): void {
 		$this->configuration->set( $setting, $value );

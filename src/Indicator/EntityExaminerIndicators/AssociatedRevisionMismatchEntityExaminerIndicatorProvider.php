@@ -113,9 +113,13 @@ class AssociatedRevisionMismatchEntityExaminerIndicatorProvider implements Typab
 	private function runCheck( WikiPage $subject, array $options ): bool {
 		$this->indicators = [];
 
-		$latestRevID = $this->revisionGuard->getLatestRevID(
-			$subject->getTitle()
-		);
+		$title = $subject->getTitle();
+
+		if ( $title === null ) {
+			return false;
+		}
+
+		$latestRevID = $this->revisionGuard->getLatestRevID( $title );
 
 		// Make sure to match the correct internal predefined property key
 		// when it is not a user-defined property

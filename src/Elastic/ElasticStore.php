@@ -284,8 +284,10 @@ class ElasticStore extends SQLStore {
 		//
 		// Of course, this will cause a delay for the file content being searchable
 		// but that should be acceptable to avoid blocking any online transaction.
-		if ( $config->dotGet( 'indexer.experimental.file.ingest', false ) ) {
-			FileIngestJob::pushIngestJob( $subject->getTitle() );
+		$title = $subject->getTitle();
+
+		if ( $title !== null && $config->dotGet( 'indexer.experimental.file.ingest', false ) ) {
+			FileIngestJob::pushIngestJob( $title );
 		}
 
 		return $status;

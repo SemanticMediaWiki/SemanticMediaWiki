@@ -57,7 +57,7 @@ class UniquenessConstraintValueValidator implements ConstraintValueValidator {
 
 		$property = $dataValue->getProperty();
 
-		if ( !$this->propertySpecificationLookup->hasUniquenessConstraint( $property ) ) {
+		if ( $property === null || !$this->propertySpecificationLookup->hasUniquenessConstraint( $property ) ) {
 			return $this->hasConstraintViolation;
 		}
 

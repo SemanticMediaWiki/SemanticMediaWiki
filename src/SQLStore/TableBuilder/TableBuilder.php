@@ -54,6 +54,8 @@ abstract class TableBuilder implements TableBuilderInterface, MessageReporterAwa
 			throw new RuntimeException( "Invalid connection instance!" );
 		}
 
+		'@phan-var IMaintainableDatabase $connection';
+
 		$instance = null;
 
 		switch ( $connection->getType() ) {

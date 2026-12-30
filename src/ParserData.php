@@ -133,7 +133,7 @@ class ParserData {
 	 * @since 2.5
 	 *
 	 * @param string $key
-	 * @param string $value
+	 * @param mixed $value
 	 */
 	public function setOption( $key, $value ): void {
 		if ( !$this->options instanceof Options ) {
@@ -522,7 +522,7 @@ class ParserData {
 	 * @since 2.4
 	 *
 	 * @param string $key
-	 * @param string $value
+	 * @param string|int|float $value
 	 */
 	public function addLimitReport( string $key, $value ): void {
 		$this->parserOutput->setLimitReportData( 'smw-limitreport-' . $key, $value );

@@ -106,7 +106,7 @@ class OptimizeStore extends Maintenance {
 		$store = $this->store ?? $this->getStore();
 		$sqlStore = $this->resolveSqlStore( $store );
 
-		$this->initMessageReporter();
+		$messageReporter = $this->initMessageReporter();
 
 		$cliMsgFormatter = new CliMsgFormatter();
 
@@ -134,9 +134,7 @@ class OptimizeStore extends Maintenance {
 			$connectionManager
 		);
 
-		$sqlStore->setMessageReporter(
-			$this->messageReporter
-		);
+		$sqlStore->setMessageReporter( $messageReporter );
 
 		$this->messageReporter->reportMessage(
 			$cliMsgFormatter->section( 'Table optimization' ) . "\n"

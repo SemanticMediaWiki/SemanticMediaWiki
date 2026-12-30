@@ -24,7 +24,7 @@ trait ParameterDictionaryUser {
 
 	/**
 	 * @param string $setting
-	 * @param string $default
+	 * @param mixed $default
 	 *
 	 * @return mixed
 	 */

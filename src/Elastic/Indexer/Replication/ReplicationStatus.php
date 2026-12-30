@@ -36,7 +36,7 @@ class ReplicationStatus {
 	 *
 	 * @param string $key
 	 *
-	 * @return string
+	 * @return mixed
 	 * @throws RuntimeException
 	 */
 	public function get( $key, ...$args ) {

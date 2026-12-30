@@ -631,7 +631,7 @@ class DataRebuilder {
 
 		if ( !$this->options->has( 'quiet' ) ) {
 			$this->reportMessage(
-				$this->cliMsgFormatter->countDown( 'Abort with control-c in the next five seconds ...  ', 6 )
+				(string)$this->cliMsgFormatter->countDown( 'Abort with control-c in the next five seconds ...  ', 6 )
 			);
 		}
 
@@ -674,7 +674,7 @@ class DataRebuilder {
 			$this->cliMsgFormatter->section( 'Disposal (outdated)', 3, '-', true ) . "\n"
 		);
 
-		$title = MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ );
+		$title = MediaWikiServices::getInstance()->getTitleFactory()->makeTitle( NS_MAIN, __METHOD__ );
 
 		$outdatedDisposer = new OutdatedDisposer(
 			$this->jobFactory->newEntityIdDisposerJob( $title ),

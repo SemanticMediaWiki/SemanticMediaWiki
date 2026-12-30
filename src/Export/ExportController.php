@@ -311,10 +311,12 @@ class ExportController {
 		// Issue 619
 		// Resolve the redirect target and return a container with information
 		// about the redirect
-		if ( $diWikiPage->getTitle() !== null && $diWikiPage->getTitle()->isRedirect() ) {
+		$title = $diWikiPage->getTitle();
+
+		if ( $title !== null && $title->isRedirect() ) {
 
 			try {
-				$redirectTarget = $this->getDeepRedirectTargetResolver()->findRedirectTargetFor( $diWikiPage->getTitle() );
+				$redirectTarget = $this->getDeepRedirectTargetResolver()->findRedirectTargetFor( $title );
 			} catch ( Exception ) {
 				$redirectTarget = null;
 			}

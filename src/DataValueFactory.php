@@ -171,7 +171,7 @@ class DataValueFactory {
 			return $this->newErrorValue(
 				$typeId,
 				[ 'smw_unknowntype', $typeId ],
-				$valueString,
+				(string)$valueString,
 				$caption
 			);
 		}
@@ -258,7 +258,7 @@ class DataValueFactory {
 		}
 
 		$dataValue = $this->newDataValueByType(
-			$typeId,
+			$typeId ?? '',
 			false,
 			$caption,
 			$property,
@@ -331,8 +331,10 @@ class DataValueFactory {
 				$caption
 			);
 
-			if ( $propertyDV->getDataItem() instanceof Property ) {
-				$dataValue->setProperty( $propertyDV->getDataItem() );
+			$propertyDI = $propertyDV->getDataItem();
+
+			if ( $propertyDI instanceof Property ) {
+				$dataValue->setProperty( $propertyDI );
 			}
 
 			return $dataValue;
@@ -352,7 +354,7 @@ class DataValueFactory {
 				$contextPage
 			);
 
-			$dataValue->setProperty( $propertyDV->getDataItem() );
+			$dataValue->setProperty( $propertyDI );
 
 		} elseif ( $propertyDI instanceof Property && $propertyDI->isInverse() ) {
 			$dataValue = new ErrorValue( $propertyDV->getPropertyTypeID(),
@@ -361,7 +363,7 @@ class DataValueFactory {
 				$caption
 			);
 
-			$dataValue->setProperty( $propertyDV->getDataItem() );
+			$dataValue->setProperty( $propertyDI );
 		} else {
 			$dataValue = new ErrorValue(
 				$propertyDV->getPropertyTypeID(),
@@ -369,8 +371,6 @@ class DataValueFactory {
 				$valueString,
 				$caption
 			);
-
-			$dataValue->setProperty( $propertyDV->getDataItem() );
 		}
 
 		if ( $dataValue->isValid() && !$dataValue->canUse() ) {
@@ -381,7 +381,9 @@ class DataValueFactory {
 				$caption
 			);
 
-			$dataValue->setProperty( $propertyDV->getDataItem() );
+			if ( $propertyDI instanceof Property ) {
+				$dataValue->setProperty( $propertyDI );
+			}
 		}
 
 		return $dataValue;
@@ -420,7 +422,7 @@ class DataValueFactory {
 	 * @since 3.1
 	 *
 	 * @param Property $property
-	 * @param string|false $caption
+	 * @param string|false|null $caption
 	 * @param WikiPage|null $contextPage
 	 *
 	 * @return PropertyValue

@@ -189,12 +189,14 @@ class QuantityValue extends NumberValue {
 		$this->initConversionData(); // needed to normalise unit strings
 		$this->m_displayunits = [];
 
-		if ( $this->m_property === null || $this->m_property->getDIWikiPage() === null ) {
+		$property = $this->getProperty();
+
+		if ( $property === null || $property->getDiWikiPage() === null ) {
 			return;
 		}
 
 		$units = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getDisplayUnits(
-			$this->getProperty()
+			$property
 		);
 
 		foreach ( $units as $unit ) {

@@ -158,7 +158,7 @@ class UnitConverter {
 	 * @param NumberValue $numberValue
 	 */
 	public function fetchConversionData( NumberValue $numberValue ): void {
-		$property = $numberValue->getProperty();
+		$page = $numberValue->getProperty()?->getDiWikiPage();
 
 		$this->unitIds = [];
 		$this->unitFactors = [];
@@ -166,12 +166,17 @@ class UnitConverter {
 		$this->prefixalUnitPreference = [];
 		$this->errors = [];
 
+		if ( $page === null ) {
+			$this->errors[] = 'smw_nounitsdeclared';
+			return;
+		}
+
 		$factors = $this->propertySpecificationLookup->getSpecification(
-			$property->getDiWikiPage(),
+			$page,
 			new Property( '_CONV' )
 		);
 
-		$numberValue->setContextPage( $property->getDiWikiPage() );
+		$numberValue->setContextPage( $page );
 
 		if ( $factors === null || $factors === [] ) { // no custom type
 			$this->errors[] = 'smw_nounitsdeclared';

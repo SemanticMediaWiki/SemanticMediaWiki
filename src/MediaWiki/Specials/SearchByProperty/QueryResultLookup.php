@@ -39,6 +39,12 @@ class QueryResultLookup {
 	 * @since 2.5
 	 */
 	public function doQueryLinksReferences( PageRequestOptions $pageRequestOptions ): array {
+		$subject = $pageRequestOptions->value->getDataItem();
+
+		if ( !$subject instanceof WikiPage ) {
+			return [];
+		}
+
 		$requestOptions = new RequestOptions();
 		$requestOptions->setLimit( $pageRequestOptions->limit + 1 );
 		$requestOptions->setOffset( $pageRequestOptions->offset );
@@ -51,7 +57,7 @@ class QueryResultLookup {
 		);
 
 		$queryBacklinks = $queryReferenceLinks->findReferenceLinks(
-			$pageRequestOptions->value->getDataItem(),
+			$subject,
 			$requestOptions
 		);
 
@@ -195,9 +201,15 @@ class QueryResultLookup {
 	}
 
 	private function doQueryForNonValue( PageRequestOptions $pageRequestOptions, RequestOptions $requestOptions ) {
+		$property = $pageRequestOptions->property->getDataItem();
+
+		if ( !$property instanceof Property ) {
+			return [];
+		}
+
 		return $this->store->getPropertyValues(
 			null,
-			$pageRequestOptions->property->getDataItem(),
+			$property,
 			$requestOptions
 		);
 	}

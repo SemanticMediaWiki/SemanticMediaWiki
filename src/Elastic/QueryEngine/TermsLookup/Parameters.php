@@ -58,7 +58,7 @@ class Parameters {
 	 *
 	 * @param string $key
 	 *
-	 * @return string
+	 * @return mixed
 	 * @throws InvalidArgumentException
 	 */
 	public function get( $key ) {

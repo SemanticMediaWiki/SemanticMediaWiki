@@ -75,11 +75,13 @@ class PageBuilder {
 
 		[ $resultMessage, $resultList, $resultCount ] = $this->getResultHtml();
 
+		$property = $this->pageRequestOptions->property->getDataItem();
+
 		if ( ( $resultList === '' || $resultList === null ) &&
-			$this->pageRequestOptions->property->getDataItem() instanceof Property &&
+			$property instanceof Property &&
 			$this->pageRequestOptions->valueString === '' ) {
 			[ $resultMessage, $resultList, $resultCount ] = $this->tryToFindAtLeastOnePropertyTableReferenceFor(
-				$this->pageRequestOptions->property->getDataItem()
+				$property
 			);
 		}
 

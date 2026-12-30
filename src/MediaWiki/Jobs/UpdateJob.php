@@ -129,7 +129,7 @@ class UpdateJob extends Job {
 		return true;
 	}
 
-	private function matchesLastModified( ?Title $title ): bool {
+	private function matchesLastModified( Title $title ): bool {
 		if ( !$this->getParameter( self::SHALLOW_UPDATE ) ) {
 			return false;
 		}
@@ -207,14 +207,16 @@ class UpdateJob extends Job {
 		$contentParser = $this->contentParserFactory->newContentParser( $this->getTitle() );
 		$contentParser->parse();
 
-		if ( !( $contentParser->getOutput() instanceof ParserOutput ) ) {
+		$parserOutput = $contentParser->getOutput();
+
+		if ( !$parserOutput instanceof ParserOutput ) {
 			$this->setLastError( implode( ' ', $contentParser->getErrors() ) );
 			return false;
 		}
 
 		$parserData = $this->parserDataFactory->newParserData(
 			$this->getTitle(),
-			$contentParser->getOutput()
+			$parserOutput
 		);
 
 		return $this->updateStore( $parserData );

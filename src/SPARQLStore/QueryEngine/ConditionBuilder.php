@@ -365,12 +365,14 @@ class ConditionBuilder {
 
 		// Maybe there is a better way to verify the "isRedirect" state other
 		// than by using the Title object
-		if ( $dataItem->getTitle() === null || !$dataItem->getTitle()->isRedirect() ) {
+		$title = $dataItem->getTitle();
+
+		if ( $title === null || !$title->isRedirect() ) {
 			return null;
 		}
 
 		// No redirect is stored for a page that redirects to another wiki, so there is none to match
-		if ( $this->isRedirectToOtherWiki( $dataItem->getTitle() ) ) {
+		if ( $this->isRedirectToOtherWiki( $title ) ) {
 			return null;
 		}
 

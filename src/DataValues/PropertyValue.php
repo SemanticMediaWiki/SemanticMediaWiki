@@ -333,7 +333,9 @@ class PropertyValue extends DataValue {
 	 * @return bool
 	 */
 	public function isRestricted(): bool {
-		if ( !$this->isValid() ) {
+		$property = $this->getDataItem();
+
+		if ( !$this->isValid() || !$property instanceof Property ) {
 			return true;
 		}
 
@@ -344,7 +346,7 @@ class PropertyValue extends DataValue {
 		);
 
 		$propertyRestrictionExaminer->checkRestriction(
-			$this->getDataItem(),
+			$property,
 			$this->getContextPage()
 		);
 

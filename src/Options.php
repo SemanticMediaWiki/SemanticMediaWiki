@@ -27,7 +27,7 @@ class Options implements JsonDeserializable {
 	/**
 	 * @since 2.3
 	 *
-	 * @param string $key
+	 * @param string|int $key
 	 * @param mixed $value
 	 */
 	public function set( $key, $value ): void {
@@ -46,7 +46,7 @@ class Options implements JsonDeserializable {
 	/**
 	 * @since 2.3
 	 *
-	 * @param string $key
+	 * @param string|int $key
 	 *
 	 * @return bool
 	 */
@@ -69,9 +69,9 @@ class Options implements JsonDeserializable {
 	/**
 	 * @since 2.3
 	 *
-	 * @param string $key
+	 * @param string|int $key
 	 *
-	 * @return string
+	 * @return mixed
 	 * @throws InvalidArgumentException
 	 */
 	public function get( $key ) {

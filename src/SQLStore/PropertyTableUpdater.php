@@ -359,7 +359,7 @@ class PropertyTableUpdater {
 				$this->sharedIds[$row['o_id']] = true;
 			}
 
-			if ( $this->countsForQueryDependencies( $pid ?? $row['p_id'] ) ) {
+			if ( $this->countsForQueryDependencies( (int)( $pid ?? $row['p_id'] ) ) ) {
 				$ids[$row['s_id']] = true;
 			}
 

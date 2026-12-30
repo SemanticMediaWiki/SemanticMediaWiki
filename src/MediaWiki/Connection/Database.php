@@ -398,7 +398,7 @@ class Database {
 		try {
 			$results = $connection->query(
 				$sql,
-				$fname,
+				$fname ?? __METHOD__,
 				$flags
 			);
 		} catch ( Exception $exception ) {
@@ -425,7 +425,7 @@ class Database {
 	 * @since 5.0
 	 */
 	public function conditional( $cond, $caseTrueExpression, $caseFalseExpression ) {
-		return $this->connRef->getConnection( 'read' )->conditional( $cond, $caseTrueExpression, $caseFalseExpression );
+		return $this->connRef->getConnection( 'read' )->conditional( $cond, $caseTrueExpression, (string)$caseFalseExpression );
 	}
 
 	/**
@@ -512,6 +512,8 @@ class Database {
 	 * @see MWDatabase::setFlag
 	 *
 	 * @since 2.4
+	 *
+	 * @param int|string $flag self::AUTO_COMMIT, or a flag of IDatabase
 	 */
 	public function setFlag( $flag ): void {
 		if ( $flag === self::AUTO_COMMIT ) {
@@ -519,7 +521,7 @@ class Database {
 			return;
 		}
 
-		$this->connRef->getConnection( 'write' )->setFlag( $flag );
+		$this->connRef->getConnection( 'write' )->setFlag( (int)$flag );
 	}
 
 	/**

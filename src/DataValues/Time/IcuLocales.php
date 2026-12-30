@@ -79,7 +79,12 @@ class IcuLocales {
 	 */
 	public static function formatEras( string $locale, string $calendarName, string $pattern ): array {
 		$calendar = IntlCalendar::createInstance( 'UTC', "$locale@calendar=$calendarName" );
-		$formatter = $calendar === null ? null : self::newFormatter( "$locale@calendar=$calendarName", $calendar, $pattern );
+
+		if ( $calendar === null ) {
+			return [];
+		}
+
+		$formatter = self::newFormatter( "$locale@calendar=$calendarName", $calendar, $pattern );
 
 		if ( $formatter === null ) {
 			return [];

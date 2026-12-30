@@ -226,7 +226,7 @@ class RebuildFulltextSearchTable extends Maintenance {
 		// Countdown
 		if ( !$this->hasOption( 'quick' ) ) {
 			$this->messageReporter->reportMessage(
-				$cliMsgFormatter->countDown( 'Abort the rebuild with CTRL-C in ...', 5 )
+				(string)$cliMsgFormatter->countDown( 'Abort the rebuild with CTRL-C in ...', 5 )
 			);
 		}
 
@@ -359,7 +359,7 @@ class RebuildFulltextSearchTable extends Maintenance {
 		// own, it's needed to satisfy the job queue's storage format.
 		// Follows the example of other maintenance scripts that
 		// insert a job directly, e.g. disposeOutdatedEntities.php.
-		$title = $this->getServiceContainer()->getTitleFactory()->newFromText( __CLASS__ );
+		$title = $this->getServiceContainer()->getTitleFactory()->makeTitle( NS_MAIN, __CLASS__ );
 
 		$job = $jobFactory->newFulltextSearchTableRebuildJob(
 			$title,

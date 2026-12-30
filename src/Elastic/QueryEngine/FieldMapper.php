@@ -120,7 +120,7 @@ class FieldMapper {
 	 *
 	 * @since 3.0
 	 *
-	 * @param string $query
+	 * @param array $query
 	 * @param int $boost
 	 *
 	 * @return array

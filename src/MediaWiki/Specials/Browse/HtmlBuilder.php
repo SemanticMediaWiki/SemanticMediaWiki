@@ -240,9 +240,7 @@ class HtmlBuilder {
 
 		$contentData = [];
 
-		$semanticData = new SemanticData(
-			$this->dataValue->getDataItem()
-		);
+		$semanticData = new SemanticData( $this->subject );
 
 		$this->dataValue->setOption( $this->dataValue::OPT_USER_LANGUAGE, $this->language );
 
@@ -258,7 +256,7 @@ class HtmlBuilder {
 			$requestOptions->conditionConstraint = true;
 
 			$semanticData = $this->store->getSemanticData(
-				$this->dataValue->getDataItem(),
+				$this->subject,
 				$requestOptions
 			);
 
@@ -318,9 +316,7 @@ class HtmlBuilder {
 	 * usual outgoing properties.
 	 */
 	private function getInData(): array {
-		$indata = new SemanticData(
-			$this->dataValue->getDataItem()
-		);
+		$indata = new SemanticData( $this->subject );
 
 		$propRequestOptions = new RequestOptions();
 		$propRequestOptions->sort = true;
@@ -595,7 +591,7 @@ class HtmlBuilder {
 		} );
 
 		foreach ( $properties as $diProperty ) {
-			$dvProperty = $dataValueFactory->newDataValueByItem(
+			$dvProperty = $dataValueFactory->newPropertyValueByItem(
 				$diProperty,
 				null
 			);

@@ -472,7 +472,7 @@ class TimeValueFormatter extends DataValueFormatter {
 			// would change in conversion).
 			// Also do not convert calendars in prehistory: not
 			// meaningful (getDataItemForCalendarModel may return null).
-			return $this->getCaptionFromDataItem( $timeValue->getDataItemForCalendarModel( $model ) );
+			return $this->getCaptionFromDataItem( $timeValue->getDataItemForCalendarModel( $model ) ?? $dataItem );
 		}
 
 		return $this->getCaptionFromDataItem( $dataItem );

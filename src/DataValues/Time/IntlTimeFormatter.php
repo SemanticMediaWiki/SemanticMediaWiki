@@ -144,7 +144,7 @@ class IntlTimeFormatter {
 		$output = $dateTime->format( $format );
 
 		// (n) DateTime => 1 through 12
-		$monthNumber = $dateTime->format( 'n' );
+		$monthNumber = (int)$dateTime->format( 'n' );
 
 		// (N) DateTime => 1 (for Monday) through 7 (for Sunday)
 		// (w) DateTime => 0 (for Sunday) through 6 (for Saturday)

@@ -154,7 +154,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$dataValue = $this->dataValueServiceFactory->getDataValueFactory()->newDataValueByType(
 			'_uri',
-			$this->makeUri( $dataItem->getString() )
+			(string)$this->makeUri( $dataItem->getString() )
 		);
 
 		return $dataValue->getDataItem();
@@ -165,9 +165,14 @@ class ExternalIdentifierValue extends StringValue {
 			return $this->uri;
 		}
 
-		$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getExternalFormatterUri(
-			$this->getProperty()
-		);
+		$property = $this->getProperty();
+		$dataItem = null;
+
+		if ( $property !== null ) {
+			$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getExternalFormatterUri(
+				$property
+			);
+		}
 
 		if ( $dataItem === null ) {
 			$this->addErrorMsg( 'smw-datavalue-external-identifier-formatter-missing' );

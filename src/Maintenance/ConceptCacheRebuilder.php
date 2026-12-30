@@ -251,7 +251,7 @@ class ConceptCacheRebuilder {
 			);
 
 			$this->reportMessage(
-				$cliMsgFormatter->twoCols( '... elements count', $concept->getCacheCount(), 7, '.' )
+				$cliMsgFormatter->twoCols( '... elements count', (string)$concept->getCacheCount(), 7, '.' )
 			);
 		} else {
 			$this->reportMessage(

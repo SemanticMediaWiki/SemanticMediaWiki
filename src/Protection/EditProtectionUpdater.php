@@ -182,6 +182,7 @@ class EditProtectionUpdater implements LoggerAwareInterface {
 			$expiry,
 			$cascade,
 			$reason,
+			// @phan-suppress-next-line PhanTypeMismatchArgumentNullable userMayChangeProtection() rejects null
 			$this->user
 		);
 	}

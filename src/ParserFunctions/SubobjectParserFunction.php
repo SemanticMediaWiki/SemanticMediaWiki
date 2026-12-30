@@ -261,7 +261,7 @@ class SubobjectParserFunction {
 
 		if ( $useFirst ) {
 			$parserParameterProcessor->addParameter(
-				$parserParameterProcessor->getFirstParameter(),
+				$parserParameterProcessor->getFirstParameter() ?? '',
 				$this->parserData->getTitle()->getPrefixedText()
 			);
 		}

@@ -773,7 +773,7 @@ class EntityIdManager {
 	/**
 	 * @since 3.0
 	 *
-	 * @param WikiPage|string $title
+	 * @param WikiPage|string|int $title
 	 * @param int|string $namespace
 	 * @param string $iw
 	 */

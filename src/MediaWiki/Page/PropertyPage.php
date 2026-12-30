@@ -360,7 +360,7 @@ class PropertyPage extends Page {
 			[
 				'class' => 'item-count'
 			],
-			$this->itemListBuilder->getItemCount()
+			(string)$this->itemListBuilder->getItemCount()
 		);
 
 		return [ $html, $itemCount ];

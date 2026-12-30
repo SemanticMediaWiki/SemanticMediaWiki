@@ -206,7 +206,7 @@ class ParameterInput {
 
 		return Html::check(
 			$this->inputName,
-			$this->getValueToUse(),
+			(bool)$this->getValueToUse(),
 			$attributes
 		);
 	}

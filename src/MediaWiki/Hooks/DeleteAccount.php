@@ -38,11 +38,15 @@ class DeleteAccount {
 			$user = $user->getName();
 		}
 
+		$title = $this->titleFactory->newFromText( $user, NS_USER );
+
+		if ( $title === null ) {
+			return true;
+		}
+
 		$this->articleDelete->setOrigin( 'DeleteAccount' );
 
-		$this->articleDelete->scheduleDeleteFor(
-			$this->titleFactory->newFromText( $user, NS_USER )
-		);
+		$this->articleDelete->scheduleDeleteFor( $title );
 
 		return true;
 	}

@@ -122,11 +122,12 @@ class Indexer {
 			return;
 		}
 
-		$title = $this->titleFactory->newFromText(
-			$this->origin . ':' . md5( json_encode( $idList ) )
-		);
-
 		if ( !$this->canReplicate() ) {
+			$title = $this->titleFactory->makeTitle(
+				NS_MAIN,
+				$this->origin . ':' . md5( json_encode( $idList ) )
+			);
+
 			IndexerRecoveryJob::pushFromParams( $title, [ 'delete' => $idList ] );
 			return;
 		}
@@ -174,9 +175,13 @@ class Indexer {
 	 * @since 3.0
 	 */
 	public function create( WikiPage $dataItem, array $data = [] ): void {
-		$title = $dataItem->getTitle();
-
 		if ( !$this->canReplicate() ) {
+			$title = $dataItem->getTitle();
+
+			if ( $title === null ) {
+				return;
+			}
+
 			IndexerRecoveryJob::pushFromParams( $title, [ 'create' => $dataItem->getHash() ] );
 			return;
 		}
