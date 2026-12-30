@@ -1,0 +1,143 @@
+{
+	"description": "Test queries and sort keys that use a predefined property the SQLStore cannot query (`_SKEY`, `_REDI`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has number",
+			"contents": "[[Has type::Number]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has page",
+			"contents": "[[Has type::Page]]"
+		},
+		{
+			"page": "Q0912/1",
+			"contents": "[[Has number::2]] [[Has page::Foo]] [[Category:Q0912]]"
+		},
+		{
+			"page": "Q0912/2",
+			"contents": "[[Has number::3]] [[Category:Q0912]]"
+		},
+		{
+			"page": "Q0912/3",
+			"contents": "[[Has number::1]] [[Category:Q0912]]"
+		},
+		{
+			"page": "Q0912/Condition",
+			"contents": "{{#ask: [[Category:Q0912]] [[_SKEY::Q0912/1]] |format=count }}"
+		},
+		{
+			"page": "Q0912/Sort by sort key",
+			"contents": "{{#ask: [[Category:Q0912]] |sort=_SKEY |format=count }}"
+		},
+		{
+			"page": "Q0912/Sort by redirect",
+			"contents": "{{#ask: [[Category:Q0912]] |sort=_REDI |format=count }}"
+		},
+		{
+			"page": "Q0912/Sort by sort key and number",
+			"contents": "{{#ask: [[Category:Q0912]] |sort=_SKEY,Has number |order=asc,desc |link=none |format=plainlist }}"
+		},
+		{
+			"page": "Q0912/Sort by chain",
+			"contents": "{{#ask: [[Category:Q0912]] |sort=Has page._SKEY |format=count }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 condition on `_SKEY` is ignored",
+			"skip-on": {
+				"elastic": "Does not ignore these properties, so nothing matches",
+				"fuseki": "Can query and sort by `_SKEY`",
+				"virtuoso": "Can query and sort by `_SKEY`",
+				"blazegraph": "Can query and sort by `_SKEY`",
+				"sesame": "Can query and sort by `_SKEY`"
+			},
+			"subject": "Q0912/Condition",
+			"assert-output": {
+				"to-contain": [
+					"<p>3"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 sorting by `_SKEY` is ignored and keeps the results",
+			"skip-on": {
+				"elastic": "Does not ignore these properties, so nothing matches",
+				"fuseki": "Can query and sort by `_SKEY`",
+				"virtuoso": "Can query and sort by `_SKEY`",
+				"blazegraph": "Can query and sort by `_SKEY`",
+				"sesame": "Can query and sort by `_SKEY`"
+			},
+			"subject": "Q0912/Sort by sort key",
+			"assert-output": {
+				"to-contain": [
+					"<p>3"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 sorting by `_REDI` is ignored and keeps the results",
+			"skip-on": {
+				"elastic": "Does not ignore these properties, so nothing matches",
+				"fuseki": "Can query and sort by `_SKEY`",
+				"virtuoso": "Can query and sort by `_SKEY`",
+				"blazegraph": "Can query and sort by `_SKEY`",
+				"sesame": "Can query and sort by `_SKEY`"
+			},
+			"subject": "Q0912/Sort by redirect",
+			"assert-output": {
+				"to-contain": [
+					"<p>3"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 the other sort keys still apply",
+			"skip-on": {
+				"elastic": "Does not ignore these properties, so nothing matches",
+				"fuseki": "Can query and sort by `_SKEY`",
+				"virtuoso": "Can query and sort by `_SKEY`",
+				"blazegraph": "Can query and sort by `_SKEY`",
+				"sesame": "Can query and sort by `_SKEY`"
+			},
+			"subject": "Q0912/Sort by sort key and number",
+			"assert-output": {
+				"to-contain": [
+					"Q0912/2, Q0912/1, Q0912/3"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#4 a property chain that ends in `_SKEY` is ignored and keeps the results",
+			"skip-on": {
+				"elastic": "Does not ignore these properties, so nothing matches",
+				"fuseki": "Can query and sort by `_SKEY`",
+				"virtuoso": "Can query and sort by `_SKEY`",
+				"blazegraph": "Can query and sort by `_SKEY`",
+				"sesame": "Can query and sort by `_SKEY`"
+			},
+			"subject": "Q0912/Sort by chain",
+			"assert-output": {
+				"to-contain": [
+					"<p>3"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en"
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

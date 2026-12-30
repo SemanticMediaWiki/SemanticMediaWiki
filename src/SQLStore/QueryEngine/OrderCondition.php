@@ -228,26 +228,37 @@ class OrderCondition {
 			return;
 		}
 
-		$conditionBuilder->buildFromDescription(
+		$segmentId = $conditionBuilder->buildFromDescription(
 			$this->descriptionFactory->newConjunction( $extraDescriptions )
 		);
 
+		// None of the properties can be used in a query (e.g. `_SKEY`, `_REDI`)
+		if ( $segmentId < 0 ) {
+			return;
+		}
+
 		// This is always an QuerySegment::Q_CONJUNCTION ...
-		$newQuerySegment = $conditionBuilder->findQuerySegment(
-			$conditionBuilder->getLastQuerySegmentId()
-		);
+		$newQuerySegment = $conditionBuilder->findQuerySegment( $segmentId );
 
 		// ... so just re-wire its dependencies
 		foreach ( $newQuerySegment->components as $cid => $field ) {
+			$sortSegment = $conditionBuilder->findQuerySegment( $cid );
+
+			// A chain that ends in such a property (e.g. `Foo._SKEY`) has nothing
+			// to sort by, joining it would only drop results
+			if ( $sortSegment->sortfields === [] ) {
+				continue;
+			}
+
 			$querySegment->components[$cid] = $querySegment->joinfield;
 
 			if ( $this->asUnconditional ) {
-				$conditionBuilder->findQuerySegment( $cid )->joinType = 'LEFT OUTER';
+				$sortSegment->joinType = 'LEFT OUTER';
 			}
 
 			$querySegment->sortfields = array_merge(
 				$querySegment->sortfields,
-				$conditionBuilder->findQuerySegment( $cid )->sortfields
+				$sortSegment->sortfields
 			);
 		}
 
