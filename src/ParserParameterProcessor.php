@@ -179,7 +179,7 @@ class ParserParameterProcessor {
 
 		foreach ( $parameters as $key => &$value ) {
 			if ( is_array( $value ) ) {
-				/** @phan-suppress-next-line PhanRedundantConditionInLoop */
+				// @phan-suppress-next-line PhanRedundantConditionInLoop The keys can be strings after ksort()
 				self::sort( $value, is_int( $key ) );
 			}
 		}

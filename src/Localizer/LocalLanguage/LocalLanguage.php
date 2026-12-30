@@ -228,17 +228,9 @@ class LocalLanguage {
 	public function getPropertyIdByLabel( $label ): ?string {
 		$this->initPropertyIdByLabelMap( $this->languageCode );
 
-		if ( isset( $this->propertyIdByLabelMap[$this->languageCode]['label'][$label] ) ) {
-			// @phan-suppress-next-line PhanTypeArraySuspiciousNullable
-			return $this->propertyIdByLabelMap[$this->languageCode]['label'][$label];
-		}
+		$map = $this->propertyIdByLabelMap[$this->languageCode];
 
-		if ( isset( $this->propertyIdByLabelMap[$this->languageCode]['alias'][$label] ) ) {
-			// @phan-suppress-next-line PhanTypeArraySuspiciousNullable
-			return $this->propertyIdByLabelMap[$this->languageCode]['alias'][$label];
-		}
-
-		return null;
+		return $map['label'][$label] ?? $map['alias'][$label] ?? null;
 	}
 
 	/**

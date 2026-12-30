@@ -199,8 +199,6 @@ class HtmlForm {
 			]
 		);
 
-		$links = [];
-
 		$htmlTabs->tab(
 			'smw-askt-code',
 			wfMessage( 'smw-ask-tab-code' )->escaped(),
@@ -234,10 +232,6 @@ class HtmlForm {
 			);
 		}
 
-		if ( isset( $this->callbacks['borrowed_msg_handler'] ) && is_callable( $this->callbacks['borrowed_msg_handler'] ) ) {
-			$this->callbacks['borrowed_msg_handler']( $links, $infoText );
-		}
-
 		$basicLinks = NavigationLinksWidget::basicLinks(
 			$navigation,
 			$queryLink
@@ -254,25 +248,15 @@ class HtmlForm {
 				]
 			);
 
-			// @phan-suppress-next-line PhanRedundantCondition
-			if ( is_array( $links ) ) {
+			// External source cannot disable the cache
+			if ( isset( $this->parameters['source'] ) && $this->parameters['source'] !== '' ) {
+				$isFromCache = false;
+			}
 
-				// External source cannot disable the cache
-				if ( isset( $this->parameters['source'] ) && $this->parameters['source'] !== '' ) {
-					$isFromCache = false;
-				}
-
-				$noCacheLink = LinksWidget::noQCacheLink( $this->title, $urlArgs, $isFromCache );
-				if ( $noCacheLink !== '' ) {
-					$links[] = $noCacheLink;
-				}
-
-				if ( $links !== [] ) {
-					$infoText .= '<h3>' . wfMessage( 'smw-ask-extra-other' )->escaped() . '</h3>';
-					$infoText .= '<ul><li>' . implode( '</li><li>', $links ) . '</li></ul>';
-				}
-			} else {
-				$infoText .= $links;
+			$noCacheLink = LinksWidget::noQCacheLink( $this->title, $urlArgs, $isFromCache );
+			if ( $noCacheLink !== '' ) {
+				$infoText .= '<h3>' . wfMessage( 'smw-ask-extra-other' )->escaped() . '</h3>';
+				$infoText .= '<ul><li>' . $noCacheLink . '</li></ul>';
 			}
 
 			$htmlTabs->content(

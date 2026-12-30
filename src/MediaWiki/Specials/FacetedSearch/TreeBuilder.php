@@ -25,7 +25,7 @@ class TreeBuilder {
 	 */
 	const TYPE_CATEGORY = 'type/category';
 
-	private ?array $nodes = null;
+	private array $nodes = [];
 
 	/**
 	 * @since 3.2
@@ -139,11 +139,6 @@ class TreeBuilder {
 	}
 
 	public function hasNode( $id ): bool {
-		// @phan-suppress-next-line PhanImpossibleTypeComparison
-		if ( $this->nodes === [] || $this->nodes === null ) {
-			return false;
-		}
-
 		if ( isset( $this->nodes[$id] ) ) {
 			return true;
 		}
@@ -170,12 +165,11 @@ class TreeBuilder {
 	}
 
 	public function getTree(): string {
-		$text = '';
-
-		// @phan-suppress-next-line PhanImpossibleTypeComparison
-		if ( $this->nodes === [] || $this->nodes === null ) {
-			return $text;
+		if ( $this->nodes === [] ) {
+			return '';
 		}
+
+		$text = '';
 
 		foreach ( $this->nodes as $node ) {
 			$text .= $node->getString();

@@ -311,7 +311,7 @@ class SpecialAsk extends SpecialPage {
 
 			// Avoid a possible "Cannot modify header information - headers already sent by ..."
 			if ( defined( 'MW_PHPUNIT_TEST' ) && method_exists( $printer, 'disableHttpHeader' ) ) {
-				// @phan-suppress-next-line PhanUndeclaredMethod
+				// @phan-suppress-next-line PhanUndeclaredMethod Only some printers have it, as checked above
 				$printer->disableHttpHeader();
 			}
 

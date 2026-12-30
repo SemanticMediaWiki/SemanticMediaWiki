@@ -97,7 +97,7 @@ class UpdateEntityCollation extends Maintenance {
 		$maintenanceFactory = $applicationFactory->newMaintenanceFactory();
 		$setupFile = $applicationFactory->singleton( 'SetupFile' );
 
-		// @phan-suppress-next-line PhanTypeMismatchProperty
+		// @phan-suppress-next-line PhanTypeMismatchProperty getStore() returns the class it is asked for
 		$this->store = $applicationFactory->getStore(
 			SQLStore::class
 		);

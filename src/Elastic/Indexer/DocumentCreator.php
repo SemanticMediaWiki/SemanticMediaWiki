@@ -94,7 +94,7 @@ class DocumentCreator {
 		// have been processed because pending entities don't follow any order
 		// in `SemanticData::SubSemanticData` and have therefore to be resolved
 		// first.
-		// @phan-suppress-next-line PhanEmptyForeach
+		// @phan-suppress-next-line PhanEmptyForeach newFromData() adds to it
 		foreach ( $this->subEntities as $oid => $value ) {
 
 			if ( !$document->hasSubDocumentById( $oid ) ) {

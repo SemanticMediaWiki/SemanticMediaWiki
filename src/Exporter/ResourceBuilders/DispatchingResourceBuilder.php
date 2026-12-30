@@ -73,7 +73,7 @@ class DispatchingResourceBuilder implements ResourceBuilder {
 			}
 		}
 
-		// @phan-suppress-next-line PhanTypeMismatchReturnNullable set in initResourceBuilders
+		// @phan-suppress-next-line PhanTypeMismatchReturnNullable initResourceBuilders() sets it, unless builders were added by hand
 		return $this->defaultResourceBuilder;
 	}
 

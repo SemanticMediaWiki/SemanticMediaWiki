@@ -198,7 +198,7 @@ class SchemaContentHandler extends JsonContentHandler {
 			} elseif ( is_string( $error ) ) {
 				$status->fatal( $error );
 			} else {
-				// @phan-suppress-next-line PhanParamTooFewUnpack
+				// @phan-suppress-next-line PhanParamTooFewUnpack An error starts with its message key
 				$status->fatal( ...$error );
 			}
 		}

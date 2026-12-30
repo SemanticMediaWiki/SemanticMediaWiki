@@ -320,7 +320,7 @@ class ConditionBuilder {
 			return $ids;
 		}
 
-		// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
+		// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType Only properties and categories have hierarchies
 		$members = $this->hierarchyLookup->getConsecutiveHierarchyList( $dataItem );
 		if ( $members !== [] ) {
 			if ( $hierarchyDepth !== null ) {

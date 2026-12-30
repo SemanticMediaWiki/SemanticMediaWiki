@@ -273,7 +273,7 @@ class TextSanitizer {
 	 * @return array
 	 */
 	private function tokenizeWithGenericRegex( string|array $text, string|array $exemptionList ): array {
-		// @phan-suppress-next-line PhanParamSuspiciousOrder false positive
+		// @phan-suppress-next-line PhanParamSuspiciousOrder The pattern is the text to change
 		$pattern = str_replace(
 			$exemptionList,
 			'',
@@ -298,7 +298,7 @@ class TextSanitizer {
 	 * @return array
 	 */
 	private function tokenizeWithCjkRegex( string $text, string|array $exemptionList ): array {
-		// @phan-suppress-next-line PhanParamSuspiciousOrder false positive
+		// @phan-suppress-next-line PhanParamSuspiciousOrder The pattern is the text to change
 		$pattern = str_replace(
 			$exemptionList,
 			'',

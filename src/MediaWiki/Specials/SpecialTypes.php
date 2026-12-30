@@ -15,6 +15,7 @@ use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\ErrorValue;
 use SMW\DataValues\TypesValue;
+use SMW\DataValues\WikiPageValue;
 use SMW\Formatters\Infolink;
 use SMW\Localizer\Message;
 use SMW\MediaWiki\Page\ListBuilder;
@@ -96,10 +97,8 @@ class SpecialTypes extends SpecialPage {
 				null
 			);
 
-			// @phan-suppress-next-line PhanUndeclaredConstantOfClass
-			$dataValue->setOption( $dataValue::NO_TEXT_TRANSFORMATION, true );
-			// @phan-suppress-next-line PhanUndeclaredConstantOfClass
-			$dataValue->setOption( $dataValue::SHORT_FORM, true );
+			$dataValue->setOption( WikiPageValue::NO_TEXT_TRANSFORMATION, true );
+			$dataValue->setOption( WikiPageValue::SHORT_FORM, true );
 
 			return $dataValue->getWikiValue();
 		}

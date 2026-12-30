@@ -145,7 +145,7 @@ class TurtleSerializer extends Serializer {
 	public function serializeExpData( ExpData $expData ): void {
 		$this->subExpData = [ $expData ];
 
-		// @phan-suppress-next-line PhanRedundantValueComparisonInLoop
+		// @phan-suppress-next-line PhanRedundantValueComparisonInLoop Each round takes one out and can add others
 		while ( count( $this->subExpData ) > 0 ) {
 			$this->serializeNestedExpData( array_pop( $this->subExpData ), '' );
 		}

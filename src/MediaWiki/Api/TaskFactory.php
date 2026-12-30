@@ -198,7 +198,7 @@ class TaskFactory {
 
 			$this->hookContainer->run( 'SMW::Api::AddTasks', [ &$services ] );
 
-			// @phan-suppress-next-line PhanImpossibleCondition
+			// @phan-suppress-next-line PhanImpossibleCondition The hook can set it
 			$this->hookServices = is_array( $services ) ? $services : [];
 		}
 

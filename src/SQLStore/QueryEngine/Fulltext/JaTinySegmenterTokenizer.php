@@ -100,11 +100,7 @@ class JaTinySegmenterTokenizer {
 		$seg[] = "E1";
 		$seg[] = "E2";
 		$seg[] = "E3";
-		$ctype[] = "O";
-		// @phan-suppress-next-line PhanPluginDuplicateAdjacentStatement Not sure if duplicates are expected
-		$ctype[] = "O";
-		// @phan-suppress-next-line PhanPluginDuplicateAdjacentStatement Not sure if duplicates are expected
-		$ctype[] = "O";
+		array_push( $ctype, "O", "O", "O" );
 		$word = $seg[3];
 		$p1 = "U";
 		$p2 = "U";

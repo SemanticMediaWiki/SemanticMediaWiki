@@ -43,7 +43,7 @@ class ExpDataDeserializer implements Deserializer {
 	}
 
 	private function newExpData( array $subject ): ExpData {
-		// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
+		// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType A subject or property is serialized as a resource
 		return new ExpData( ExpElement::newFromSerialization( $subject ) );
 	}
 
@@ -54,7 +54,7 @@ class ExpDataDeserializer implements Deserializer {
 
 			foreach ( $data['children'] as $child ) {
 				$expData->addPropertyObjectValue(
-					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
+					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType A subject or property is serialized as a resource
 					$property,
 					$this->doDeserializeChild( $child )
 				);

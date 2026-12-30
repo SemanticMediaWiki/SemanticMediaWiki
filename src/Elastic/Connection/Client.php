@@ -627,7 +627,7 @@ class Client {
 
 		try {
 			$results = $this->client->search( $params );
-		// @phan-suppress-next-line PhanUndeclaredClassCatch
+		// @phan-suppress-next-line PhanUndeclaredClassCatch Part of the optional Elasticsearch client
 		} catch ( NoNodesAvailableException $e ) {
 			$errors[] = 'Elasticsearch endpoint returned with "' . $e->getMessage() . '" .';
 		} catch ( Exception $e ) {

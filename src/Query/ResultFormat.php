@@ -111,7 +111,7 @@ class ResultFormat extends StringParam {
 		 */
 		$hookContainer->run( 'SMW::ResultFormat::OverrideDefaultFormat', [ &$format, $this->printRequests, [] ] );
 
-		// @phan-suppress-next-line PhanImpossibleValueComparison False positive about $format always being false
+		// @phan-suppress-next-line PhanImpossibleValueComparison The hook can set it
 		if ( $format !== false ) {
 			return $format;
 		}

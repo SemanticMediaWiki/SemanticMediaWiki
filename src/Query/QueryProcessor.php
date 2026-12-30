@@ -365,7 +365,7 @@ class QueryProcessor implements QueryContext {
 		$res = $querySource->getQueryResult( $query );
 		$start = microtime( true );
 
-		// @phan-suppress-next-line PhanRedundantCondition
+		// @phan-suppress-next-line PhanRedundantCondition Debug queries and unavailable remote sources give text
 		if ( $res instanceof QueryResult && $query->getOption( 'calc.result_hash' ) ) {
 			$query->setOption( 'result_hash', $res->getHash( QueryResult::QUICK_HASH ) );
 		}

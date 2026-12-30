@@ -200,10 +200,7 @@ class OptimizeStore extends Maintenance {
 	protected function loadGlobalFunctions(): void {
 		global $smwgIP;
 
-		// @phan-suppress-next-line MediaWikiNoIssetIfDefined
-		if ( !isset( $smwgIP ) ) {
-			$smwgIP = __DIR__ . '/../';
-		}
+		$smwgIP ??= __DIR__ . '/../';
 
 		require_once $smwgIP . 'src/GlobalFunctions.php';
 	}

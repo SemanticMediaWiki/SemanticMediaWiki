@@ -160,6 +160,18 @@ class CodeStringValueFormatterTest extends TestCase {
 		$this->assertStringContainsString( '&lt;img src=x onerror=alert(1)&gt;', $output );
 	}
 
+	public function testInvalidJsonIsShownAsText() {
+		$codeStringValue = DataValueFactory::getInstance()->newDataValueByType( '_cod' );
+		$codeStringValue->setUserValue( '{foo' );
+
+		$instance = new CodeStringValueFormatter();
+
+		$this->assertSame(
+			'<div class="smwpre">&#x007B;foo</div>',
+			$instance->format( $codeStringValue, [ CodeStringValueFormatter::HTML_SHORT, null ] )
+		);
+	}
+
 	public function testBenignJsonValueIsNotAlteredInHtmlOutput() {
 		$codeStringValue = DataValueFactory::getInstance()->newDataValueByType( '_cod' );
 		$codeStringValue->setUserValue( '{"limit": 50,"mode": 1}' );

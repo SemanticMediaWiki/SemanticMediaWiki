@@ -202,7 +202,7 @@ class DocumentReplicationExaminer {
 	private function runCheck( string $method, $id ) {
 		try {
 			$replicationStatusResponse = $this->replicationStatus->get( $method, $id );
-		// @phan-suppress-next-line PhanUndeclaredClassCatch
+		// @phan-suppress-next-line PhanUndeclaredClassCatch Part of the optional Elasticsearch client
 		} catch ( BadRequest400Exception ) {
 			return $this->newReplicationError( ReplicationError::TYPE_EXCEPTION, [ 'exception_error' => 'BadRequest400Exception' ] );
 		} catch ( Exception $e ) {

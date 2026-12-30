@@ -245,7 +245,7 @@ class Property extends DataItem {
 	 * @since 1.6
 	 *
 	 * @return WikiPage
-	 * @suppress PhanTypeMismatchDeclaredReturnNullable
+	 * @suppress PhanTypeMismatchDeclaredReturnNullable Never null, but a narrower native type would break subclasses
 	 */
 	public function getDiWikiPage( string $subobjectName = '' ): ?WikiPage {
 		$dbkey = $this->m_key;
@@ -261,7 +261,7 @@ class Property extends DataItem {
 	 * @since 2.4
 	 *
 	 * @return WikiPage
-	 * @suppress PhanTypeMismatchDeclaredReturnNullable
+	 * @suppress PhanTypeMismatchDeclaredReturnNullable Never null, but a narrower native type would break subclasses
 	 */
 	public function getCanonicalDiWikiPage( string $subobjectName = '' ): ?WikiPage {
 		if ( $this->isUserDefined() ) {

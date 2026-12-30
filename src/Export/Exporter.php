@@ -278,8 +278,7 @@ class Exporter {
 	 * @return ExpData
 	 */
 	public function makeExportDataForSubject( WikiPage $subject, $addStubData = false ): ExpData {
-		$wikiPageExpElement = $this->newExpElement( $subject );
-		// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
+		$wikiPageExpElement = $this->getResourceElementForWikiPage( $subject );
 		$expData = new ExpData( $wikiPageExpElement );
 
 		if ( $subject->getSubobjectName() !== '' ) {

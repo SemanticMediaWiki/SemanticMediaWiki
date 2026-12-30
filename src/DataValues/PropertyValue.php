@@ -221,8 +221,7 @@ class PropertyValue extends DataValue {
 		$this->m_dataitem = $dataItem;
 		$this->preferredLabel = $dataItem->getPreferredLabel();
 
-		// @phan-suppress-next-line PhanTypeObjectUnsetDeclaredProperty
-		unset( $this->m_wikipage );
+		$this->m_wikipage = null;
 		$this->m_caption = false;
 		$this->linkAttributes = [];
 
@@ -287,8 +286,7 @@ class PropertyValue extends DataValue {
 	 * @return ?WikiPageValue
 	 */
 	public function getWikiPageValue(): ?DataValue {
-		// @phan-suppress-next-line MediaWikiNoIssetIfDefined
-		if ( isset( $this->m_wikipage ) ) {
+		if ( $this->m_wikipage !== null ) {
 			return $this->m_wikipage;
 		}
 
