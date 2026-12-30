@@ -151,7 +151,7 @@ class PSubjectLookup extends Lookup {
 				$continueCursor = $requestOptions->getLastCursor() ?? 0;
 			}
 		} elseif ( $count > $limit ) {
-			$continueOffset = $offset + $count;
+			$continueOffset = $offset + $limit;
 			array_pop( $list );
 		}
 

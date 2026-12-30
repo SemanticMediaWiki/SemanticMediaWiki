@@ -135,6 +135,23 @@ class ArticleLookupTest extends TestCase {
 		$this->assertArrayHasKey( 'query-continue-offset', $res );
 	}
 
+	public function testNextPageStartsAtFirstUnseenPage(): void {
+		$instance = $this->newInstanceReturningRows( [
+			$this->newRow( 102, 'CCC', 0 ),
+			$this->newRow( 103, 'DDD', 0 ),
+			$this->newRow( 104, 'EEE', 0 ),
+		] );
+
+		$res = $instance->lookup( [
+			'search' => 'X',
+			'limit' => 2,
+			'offset' => 2,
+		] );
+
+		$this->assertSame( [ 'CCC#0', 'DDD#0' ], array_keys( $res['query'] ) );
+		$this->assertSame( 4, $res['query-continue-offset'] );
+	}
+
 	public function testCursorModeEmitsContinueCursorField(): void {
 		$instance = $this->newInstanceReturningRows( [ $this->newRow( 42, 'Foo', 0 ) ] );
 

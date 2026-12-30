@@ -98,8 +98,9 @@ class PValueLookup extends Lookup {
 			}
 
 			if ( $count > $limit ) {
-				$continueOffset = $offset + $count;
+				$continueOffset = $offset + $limit;
 				array_pop( $res );
+				$count = $limit;
 			}
 		}
 

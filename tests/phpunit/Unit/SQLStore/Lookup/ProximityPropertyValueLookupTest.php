@@ -111,12 +111,11 @@ class ProximityPropertyValueLookupTest extends TestCase {
 
 		// The wpg path goes through fetchFromIDTable -> build_like which
 		// produces an OR-joined LIKE clause on smw_sortkey covering the search
-		// term, its ucfirst form, and uppercase form (and lowercase if input
-		// is mixed case).
+		// term and its ucfirst, uppercase and lowercase forms.
 		$flat = $this->flattenWhereConditions( $whereConditions );
 
 		$this->assertContains(
-			'(smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %FOO%)',
+			'(smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %FOO% OR smw_sortkey LIKE %foo%)',
 			$flat
 		);
 	}
@@ -299,7 +298,7 @@ class ProximityPropertyValueLookupTest extends TestCase {
 		$flat = $this->flattenWhereConditions( $whereConditions );
 
 		$this->assertContains(
-			'(o_hash LIKE %Foo% OR o_hash LIKE %Foo% OR o_hash LIKE %FOO%)',
+			'(o_hash LIKE %Foo% OR o_hash LIKE %FOO% OR o_hash LIKE %foo%)',
 			$flat
 		);
 

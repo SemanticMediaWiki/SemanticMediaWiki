@@ -123,7 +123,7 @@ class PValueLookupTest extends TestCase {
 		$flat = $this->flattenWhereConditions( $whereConditions );
 
 		$this->assertContains(
-			'(smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %FOO%)',
+			'(smw_sortkey LIKE %Foo% OR smw_sortkey LIKE %FOO% OR smw_sortkey LIKE %foo%)',
 			$flat
 		);
 	}
@@ -283,7 +283,7 @@ class PValueLookupTest extends TestCase {
 		$flat = $this->flattenWhereConditions( $whereConditions );
 
 		$this->assertContains(
-			'(o_hash LIKE %Foo% OR o_hash LIKE %Foo% OR o_hash LIKE %FOO%)',
+			'(o_hash LIKE %Foo% OR o_hash LIKE %FOO% OR o_hash LIKE %foo%)',
 			$flat
 		);
 
@@ -291,6 +291,42 @@ class PValueLookupTest extends TestCase {
 			[ 'p_id' => 42 ],
 			$whereConditions
 		);
+	}
+
+	public function testNextPageStartsAtFirstUnseenValue(): void {
+		$res = $this->newLookupReturningValues( [ 'C', 'D', 'E' ] )->lookup( [
+			'search' => '',
+			'property' => 'Bar',
+			'limit' => 2,
+			'offset' => 2
+		] );
+
+		$this->assertSame( [ 'C', 'D' ], $res['query'] );
+		$this->assertSame( 4, $res['query-continue-offset'] );
+		$this->assertSame( 2, $res['meta']['count'] );
+	}
+
+	public function testLastFullPageHasNoContinueOffset(): void {
+		$res = $this->newLookupReturningValues( [ 'C', 'D' ] )->lookup( [
+			'search' => '',
+			'property' => 'Bar',
+			'limit' => 2,
+			'offset' => 2
+		] );
+
+		$this->assertSame( [ 'C', 'D' ], $res['query'] );
+		$this->assertSame( 0, $res['query-continue-offset'] );
+		$this->assertSame( 2, $res['meta']['count'] );
+	}
+
+	private function newLookupReturningValues( array $values ): PValueLookup {
+		$valueLookup = $this->createStub( ProximityPropertyValueLookup::class );
+		$valueLookup->method( 'lookup' )->willReturn( $values );
+
+		$store = $this->createStub( SQLStore::class );
+		$store->method( 'service' )->willReturn( $valueLookup );
+
+		return new PValueLookup( $store );
 	}
 
 	/**
