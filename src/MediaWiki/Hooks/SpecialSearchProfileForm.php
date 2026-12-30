@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Hooks;
 use MediaWiki\Search\Hook\SpecialSearchProfileFormHook;
 use MediaWiki\Specials\SpecialSearch;
 use SearchEngineConfig;
+use SMW\MediaWiki\Search\ExtendedSearchEngine;
 use SMW\MediaWiki\Search\ProfileForm\ProfileForm;
 use SMW\Store;
 
@@ -34,6 +35,12 @@ class SpecialSearchProfileForm implements SpecialSearchProfileFormHook {
 		// the SpecialPage-typed parameter into the SpecialSearch that
 		// ProfileForm's constructor requires.
 		if ( !ProfileForm::isValidProfile( $profile ) || !$search instanceof SpecialSearch ) {
+			return true;
+		}
+
+		// The search engine can be selected per request (`srbackend`), and the
+		// form only works with SMW's own.
+		if ( !$search->getSearchEngine() instanceof ExtendedSearchEngine ) {
 			return true;
 		}
 
