@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Specials\FacetedSearch\Filters\ValueFilters;
 use MediaWiki\Html\TemplateParser;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\Time;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
 use SMW\Localizer\MessageLocalizerTrait;
@@ -134,7 +135,11 @@ class CheckboxRangeGroupValueFilter {
 			$data = $compartment->get( 'range_group' );
 
 			foreach ( $data as $key => $value ) {
-				$ranges[] = $this->range( $diType, $property, $key, $value );
+				$range = $this->range( $diType, $property, $key, $value );
+
+				if ( $range !== null ) {
+					$ranges[] = $range;
+				}
 			}
 		}
 
@@ -144,6 +149,10 @@ class CheckboxRangeGroupValueFilter {
 				$r = $this->getJD( $property, $r );
 			} else {
 				$r = (int)$r;
+			}
+
+			if ( $r === null ) {
+				continue;
 			}
 
 			foreach ( $ranges as $k => $range ) {
@@ -165,7 +174,7 @@ class CheckboxRangeGroupValueFilter {
 		return $ranges;
 	}
 
-	private function range( $diType, Property $property, $key, $value ): array {
+	private function range( $diType, Property $property, $key, $value ): ?array {
 		[ $min, $max ] = explode( '...', $value );
 
 		$msg = $this->msg( $key );
@@ -210,6 +219,11 @@ class CheckboxRangeGroupValueFilter {
 			$compMax = $max;
 		}
 
+		// Skip a range with a bound that is not a date
+		if ( $compMin === null || $compMax === null ) {
+			return null;
+		}
+
 		return [
 			'min' => $min,
 			'max' => $max,
@@ -251,8 +265,10 @@ class CheckboxRangeGroupValueFilter {
 		);
 	}
 
-	private function getJD( Property $property, $value ) {
-		return DataValueFactory::getInstance()->newDataValueByProperty( $property, $value )->getDataItem()->getJD();
+	private function getJD( Property $property, $value ): ?float {
+		$dataItem = DataValueFactory::getInstance()->newDataValueByProperty( $property, $value )->getDataItem();
+
+		return $dataItem instanceof Time ? $dataItem->getJD() : null;
 	}
 
 }
