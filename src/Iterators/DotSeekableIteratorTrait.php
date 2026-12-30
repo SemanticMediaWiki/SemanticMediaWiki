@@ -28,13 +28,8 @@ trait DotSeekableIteratorTrait {
 	 * {@inheritDoc}
 	 */
 	public function seek( $position ): void {
-		if ( isset( $this->seekable[$position] ) ) {
-			$this->position = $position;
-			return;
-		}
-
 		if ( isset( $this->container[$position] ) ) {
-			$this->position = $position;
+			$this->moveTo( $position );
 			return;
 		}
 
@@ -61,14 +56,14 @@ trait DotSeekableIteratorTrait {
 			return $this->seekable[$this->position];
 		}
 
-		if ( $this->position !== null ) {
-			return $this->container[$this->position];
-		}
-
-		return current( $this->container );
+		return $this->container[$this->position];
 	}
 
 	private function findPosition( $position ) {
+		if ( isset( $this->container[$position] ) ) {
+			return $this->container[$position];
+		}
+
 		// Allow to seek using the dot notation
 		if ( !is_string( $position ) || strpos( $position, '.' ) === false ) {
 			return null;

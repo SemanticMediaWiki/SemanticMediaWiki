@@ -3,7 +3,6 @@
 namespace SMW\Listener\ChangeListener;
 
 use Iterator;
-use OutOfBoundsException;
 use RuntimeException;
 use SeekableIterator;
 use SMW\Iterators\DotSeekableIteratorTrait;
@@ -29,13 +28,7 @@ class ChangeRecord implements Iterator, SeekableIterator {
 	 * @since 3.2
 	 */
 	public function has( mixed $key ): bool {
-		try {
-			$this->seek( $key );
-		} catch ( OutOfBoundsException ) {
-			return false;
-		}
-
-		return true;
+		return $this->findPosition( $key ) !== null;
 	}
 
 	/**
@@ -44,13 +37,8 @@ class ChangeRecord implements Iterator, SeekableIterator {
 	 * @throws RuntimeException
 	 */
 	public function get( mixed $key ): mixed {
-		try {
-			$this->seek( $key );
-		} catch ( OutOfBoundsException ) {
+		return $this->findPosition( $key ) ??
 			throw new RuntimeException( "There is no `$key` key available!" );
-		}
-
-		return $this->current();
 	}
 
 }

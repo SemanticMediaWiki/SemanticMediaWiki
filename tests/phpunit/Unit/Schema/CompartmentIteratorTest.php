@@ -91,6 +91,31 @@ class CompartmentIteratorTest extends TestCase {
 		);
 	}
 
+	public function testSeekToLaterCompartment() {
+		$instance = new CompartmentIterator( [
+			'test_1' => [ 'Foo' => [] ],
+			'test_2' => [ 'Bar' => [] ],
+			'test_3' => [ 'Foobar' => [] ]
+		] );
+
+		$instance->seek( 'test_2' );
+
+		$this->assertTrue(
+			$instance->current()->has( 'Bar' )
+		);
+	}
+
+	public function testIterate_WhereValueIsNotAnArray() {
+		$instance = new CompartmentIterator( [ 'test_1' => 'Foo', 'test_2' => 'Bar' ] );
+
+		$compartments = array_map( 'strval', iterator_to_array( $instance ) );
+
+		$this->assertSame(
+			[ 'test_1' => '{"test_1":"Foo"}', 'test_2' => '{"test_2":"Bar"}' ],
+			$compartments
+		);
+	}
+
 	public function testSeekOnInvalidPositionThrowsException() {
 		$instance = new CompartmentIterator();
 
