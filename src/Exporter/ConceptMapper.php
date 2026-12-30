@@ -178,13 +178,15 @@ class ConceptMapper implements DataItemMapper {
 			)
 		);
 
+		$innerDescription = $description->getDescription();
+
 		$subdata = $this->newExpDataFromDescription(
-			$description->getDescription(),
+			$innerDescription,
 			$exact
 		);
 
-		if ( ( $description->getDescription() instanceof ValueDescription ) &&
-			 ( $description->getDescription()->getComparator() === SMW_CMP_EQ ) ) {
+		if ( ( $innerDescription instanceof ValueDescription ) &&
+			 ( $innerDescription->getComparator() === SMW_CMP_EQ ) ) {
 			$result->addPropertyObjectValue(
 				$this->exporter->newExpNsResourceById( 'owl', 'hasValue' ),
 				$subdata
@@ -256,7 +258,7 @@ class ConceptMapper implements DataItemMapper {
 		return $result;
 	}
 
-	private function mapConjunctionDisjunction( Description $description, &$exact ): ExpData {
+	private function mapConjunctionDisjunction( Conjunction|Disjunction $description, &$exact ): ExpData {
 		$result = new ExpData(
 			new ExpResource( '' )
 		);

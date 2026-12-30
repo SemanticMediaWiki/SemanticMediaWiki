@@ -54,6 +54,10 @@ class ValueDescriptionInterpreter implements DescriptionInterpreter {
 	 * @return Condition
 	 */
 	public function interpretDescription( Description $description ) {
+		if ( !$description instanceof ValueDescription ) {
+			throw new UnexpectedValueException( 'Expected ValueDescription' );
+		}
+
 		$joinVariable = $this->conditionBuilder->getJoinVariable();
 		$orderByProperty = $this->conditionBuilder->getOrderByProperty();
 		$asNoCase = $this->conditionBuilder->isSetFlag( SMW_SPARQL_QF_NOCASE );

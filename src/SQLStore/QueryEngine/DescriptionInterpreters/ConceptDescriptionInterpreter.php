@@ -16,6 +16,7 @@ use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Utils\CircularReferenceGuard;
 use SMW\Utils\ConceptExpansionGuard;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -66,6 +67,10 @@ class ConceptDescriptionInterpreter implements DescriptionInterpreter {
 	 * @return QuerySegment
 	 */
 	public function interpretDescription( Description $description ): QuerySegment {
+		if ( !$description instanceof ConceptDescription ) {
+			throw new UnexpectedValueException( 'Expected ConceptDescription' );
+		}
+
 		$query = new QuerySegment();
 
 		// Bound the total concept expansion for this query build. The circular
@@ -87,7 +92,7 @@ class ConceptDescriptionInterpreter implements DescriptionInterpreter {
 		}
 	}
 
-	private function interpretConcept( Description $description, QuerySegment $query ): QuerySegment {
+	private function interpretConcept( ConceptDescription $description, QuerySegment $query ): QuerySegment {
 		$concept = $description->getConcept();
 
 		$id = $this->store->getObjectIds()->getSMWPageID(

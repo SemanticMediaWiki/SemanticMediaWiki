@@ -6,6 +6,7 @@ use ParamProcessor\Options;
 use ParamProcessor\ParamDefinition;
 use ParamProcessor\ProcessedParam;
 use ParamProcessor\Processor;
+use RuntimeException;
 use SMW\Localizer\Message;
 use SMW\Parser\RecursiveTextProcessor;
 use SMW\Query\Exception\ResultFormatNotFoundException;
@@ -508,10 +509,11 @@ class QueryProcessor implements QueryContext {
 	) {
 		$paramDefinitions = self::getParameters( $context );
 
-		/**
-		 * @var ResultFormat $formatParameter
-		 */
 		$formatParameter = $paramDefinitions['format'];
+
+		if ( !$formatParameter instanceof ResultFormat ) {
+			throw new RuntimeException( 'Expected a ResultFormat, got ' . get_debug_type( $formatParameter ) );
+		}
 
 		$formatParameter->setPrintRequests( $printRequests );
 		$formatParameter->setShowMode( $showMode );

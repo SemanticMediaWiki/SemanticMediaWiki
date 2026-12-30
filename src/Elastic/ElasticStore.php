@@ -7,6 +7,7 @@ use MediaWiki\Title\Title;
 use RuntimeException;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\Elastic\Connection\Client;
 use SMW\Elastic\Indexer\Indexer;
 use SMW\Elastic\Jobs\FileIngestJob;
 use SMW\Elastic\QueryEngine\QueryEngine;
@@ -179,7 +180,7 @@ class ElasticStore extends SQLStore {
 		$result = null;
 		$time = -microtime( true );
 
-		$connection = $this->getConnection( 'elastic' );
+		$connection = $this->getElasticClient();
 
 		if ( $this->queryEngine === null ) {
 			$this->queryEngine = $this->elasticFactory->newQueryEngine( $this );
@@ -222,7 +223,7 @@ class ElasticStore extends SQLStore {
 		$status = parent::doDataUpdate( $semanticData );
 
 		$time = -microtime( true );
-		$config = $this->getConnection( 'elastic' )->getConfig();
+		$config = $this->getElasticClient()->getConfig();
 
 		if ( $this->indexer === null ) {
 			$this->indexer = $this->elasticFactory->newIndexer( $this, $this->messageReporter );
@@ -298,7 +299,7 @@ class ElasticStore extends SQLStore {
 	 */
 	public function setup( $options = true ): bool {
 		$cliMsgFormatter = new CliMsgFormatter();
-		$client = $this->getConnection( 'elastic' );
+		$client = $this->getElasticClient();
 
 		$installer = $this->elasticFactory->newInstaller( $client );
 		$indices = $installer->setup();
@@ -373,7 +374,7 @@ class ElasticStore extends SQLStore {
 	 */
 	public function drop( $verbose = true ): bool {
 		$cliMsgFormatter = new CliMsgFormatter();
-		$client = $this->getConnection( 'elastic' );
+		$client = $this->getElasticClient();
 
 		$installer = $this->elasticFactory->newInstaller( $client );
 		$indices = $installer->drop();
@@ -436,19 +437,29 @@ class ElasticStore extends SQLStore {
 		}
 
 		$database = $this->getConnection( 'mw.db' );
-		$client = $this->getConnection( 'elastic' );
+		$client = $this->getElasticClient();
 
 		if ( $type === 'db' ) {
 			return $database->getInfo();
 		}
 
 		if ( $type === 'es' ) {
-			return $client->getVersion();
+			return $client->getVersion() ?? '';
 		}
 
 		return [
 			'SMWElasticStore' => $database->getInfo() + [ 'es' => $client->getVersion() ]
 		];
+	}
+
+	private function getElasticClient(): Client {
+		$client = $this->getConnection( 'elastic' );
+
+		if ( !$client instanceof Client ) {
+			throw new RuntimeException( 'Expected an Elasticsearch client, got ' . get_debug_type( $client ) );
+		}
+
+		return $client;
 	}
 
 }

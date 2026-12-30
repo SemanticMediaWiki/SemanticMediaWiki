@@ -5,6 +5,7 @@ namespace SMW\Listener\EventListener;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
 use SMW\EventDispatcher\EventListenerCollection;
+use SMW\EventDispatcher\Listener\GenericEventListenerCollection;
 use SMW\Export\Exporter;
 use SMW\Listener\EventListener\EventListeners\InvalidateEntityCacheEventListener;
 use SMW\Listener\EventListener\EventListeners\InvalidatePropertySpecificationLookupCacheEventListener;
@@ -22,6 +23,8 @@ class EventListenerRegistry implements EventListenerCollection {
 
 	/**
 	 * @since 2.2
+	 *
+	 * @param GenericEventListenerCollection $eventListenerCollection
 	 */
 	public function __construct( private readonly EventListenerCollection $eventListenerCollection ) {
 	}

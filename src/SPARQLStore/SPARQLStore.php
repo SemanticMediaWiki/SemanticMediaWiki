@@ -156,10 +156,10 @@ class SPARQLStore extends Store {
 		$newExpResource = Exporter::getInstance()->newExpElement( $newWikiPage );
 
 		if (
-			!$oldExpResource instanceof ExpElement ||
-			!$newExpResource instanceof ExpElement
+			!$oldExpResource instanceof ExpNsResource ||
+			!$newExpResource instanceof ExpNsResource
 		) {
-			throw new LogicException( 'Expected ExpElement' );
+			throw new LogicException( 'Expected ExpNsResource' );
 		}
 
 		$namespaces = [ $oldExpResource->getNamespaceId() => $oldExpResource->getNamespace() ];

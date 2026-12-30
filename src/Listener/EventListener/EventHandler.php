@@ -3,9 +3,11 @@
 namespace SMW\Listener\EventListener;
 
 use Closure;
+use LogicException;
 use SMW\EventDispatcher\DispatchContext;
 use SMW\EventDispatcher\EventDispatcher;
 use SMW\EventDispatcher\EventDispatcherFactory;
+use SMW\EventDispatcher\Subscriber;
 
 /**
  * @license GPL-2.0-or-later
@@ -59,10 +61,16 @@ class EventHandler {
 	 * @since 2.3
 	 */
 	public function addCallbackListener( string $event, Closure $callback ): void {
+		$eventDispatcher = $this->getEventDispatcher();
+
+		if ( !$eventDispatcher instanceof Subscriber ) {
+			throw new LogicException( 'Expected an event dispatcher that accepts listeners' );
+		}
+
 		$listener = EventDispatcherFactory::getInstance()->newGenericCallbackEventListener();
 		$listener->registerCallback( $callback );
 
-		$this->getEventDispatcher()->addListener(
+		$eventDispatcher->addListener(
 			$event,
 			$listener
 		);

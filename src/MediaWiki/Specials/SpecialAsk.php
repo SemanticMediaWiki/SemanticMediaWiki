@@ -18,6 +18,7 @@ use SMW\MediaWiki\Specials\Ask\ParametersProcessor;
 use SMW\MediaWiki\Specials\Ask\ParametersWidget;
 use SMW\MediaWiki\Specials\Ask\SortWidget;
 use SMW\Parser\RecursiveTextProcessor;
+use SMW\Query\ExportPrinter;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
 use SMW\Query\QueryProcessor;
@@ -310,6 +311,7 @@ class SpecialAsk extends SpecialPage {
 
 			// Avoid a possible "Cannot modify header information - headers already sent by ..."
 			if ( defined( 'MW_PHPUNIT_TEST' ) && method_exists( $printer, 'disableHttpHeader' ) ) {
+				// @phan-suppress-next-line PhanUndeclaredMethod
 				$printer->disableHttpHeader();
 			}
 
@@ -324,6 +326,7 @@ class SpecialAsk extends SpecialPage {
 				$this->sendInertResponseContentType();
 				echo $printer->getResult( $res, $this->params, SMW_OUTPUT_FILE ) . RemoteRequest::REQUEST_ID;
 			} else {
+				'@phan-var ExportPrinter $printer';
 				$printer->outputAsFile( $res, $this->params );
 				return;
 			}

@@ -35,7 +35,7 @@ class ConceptPropertyValueResourceBuilder extends PredefinedPropertyValueResourc
 			$dataItem
 		);
 
-		if ( $expData->getSubject()->getUri() === '' || $expElement === null ) {
+		if ( $expData->getSubject()->getUri() === '' || !$expElement instanceof ExpData ) {
 			return;
 		}
 

@@ -2,10 +2,13 @@
 
 namespace SMW\DataValues;
 
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Time;
 use SMW\DataValues\Time\Components;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
+use SMW\DataValues\ValueFormatters\TimeValueFormatter;
+use SMW\DataValues\ValueParsers\TimeValueParser;
 use SMW\Exception\DataItemException;
 use SMW\Localizer\Localizer;
 
@@ -160,6 +163,10 @@ class TimeValue extends DataValue {
 		$timeValueParser = $this->dataValueServiceFactory->getValueParser(
 			$this
 		);
+
+		if ( !$timeValueParser instanceof TimeValueParser ) {
+			throw new RuntimeException( 'Expected a TimeValueParser, got ' . get_debug_type( $timeValueParser ) );
+		}
 
 		$timeValueParser->clearErrors();
 
@@ -616,7 +623,7 @@ class TimeValue extends DataValue {
 	 * @see TimeValueFormatter::getTimeStringFromDataItem
 	 */
 	public function getTimeString( $default = '00:00:00' ) {
-		return $this->dataValueServiceFactory->getValueFormatter( $this )->getTimeString( $default );
+		return $this->getTimeValueFormatter()->getTimeString( $default );
 	}
 
 	/**
@@ -629,7 +636,7 @@ class TimeValue extends DataValue {
 	 * @return string
 	 */
 	public function getISO8601Date( $mindefault = true ) {
-		return $this->dataValueServiceFactory->getValueFormatter( $this )->getISO8601Date( $mindefault );
+		return $this->getTimeValueFormatter()->getISO8601Date( $mindefault );
 	}
 
 	/**
@@ -638,7 +645,17 @@ class TimeValue extends DataValue {
 	 * @return string
 	 */
 	public function getMediaWikiDate() {
-		return $this->dataValueServiceFactory->getValueFormatter( $this )->getMediaWikiDate();
+		return $this->getTimeValueFormatter()->getMediaWikiDate();
+	}
+
+	private function getTimeValueFormatter(): TimeValueFormatter {
+		$timeValueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
+
+		if ( !$timeValueFormatter instanceof TimeValueFormatter ) {
+			throw new RuntimeException( 'Expected a TimeValueFormatter, got ' . get_debug_type( $timeValueFormatter ) );
+		}
+
+		return $timeValueFormatter;
 	}
 
 	/**

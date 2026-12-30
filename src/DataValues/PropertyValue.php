@@ -3,11 +3,13 @@
 namespace SMW\DataValues;
 
 use MediaWiki\Linker\Linker;
+use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataValueFactory;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
 use SMW\DataValues\ValueFormatters\ValueFormatter;
+use SMW\DataValues\ValueParsers\PropertyValueParser;
 use SMW\Exception\DataItemException;
 use SMW\Localizer\Message;
 
@@ -149,6 +151,10 @@ class PropertyValue extends DataValue {
 		$propertyValueParser = $this->dataValueServiceFactory->getValueParser(
 			$this
 		);
+
+		if ( !$propertyValueParser instanceof PropertyValueParser ) {
+			throw new RuntimeException( 'Expected a PropertyValueParser, got ' . get_debug_type( $propertyValueParser ) );
+		}
 
 		$propertyValueParser->isQueryContext(
 			$this->getOption( self::OPT_QUERY_CONTEXT )

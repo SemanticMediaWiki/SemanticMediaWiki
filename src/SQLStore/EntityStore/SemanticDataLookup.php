@@ -12,6 +12,7 @@ use SMW\DataModel\SequenceMap;
 use SMW\DataValues\KeywordValue;
 use SMW\MediaWiki\Connection\LegacyOptionsApplier;
 use SMW\RequestOptions;
+use SMW\SQLStore\EntityStore\DataItemHandlers\DIBlobHandler;
 use SMW\SQLStore\Lookup\RedirectTargetLookup;
 use SMW\SQLStore\PropertyTableDefinition;
 use SMW\SQLStore\SQLStore;
@@ -393,6 +394,11 @@ class SemanticDataLookup {
 		}
 
 		$diHandler = $this->store->getDataItemHandlerForDIType( $propTable->getDIType() );
+
+		if ( !$diHandler instanceof DIBlobHandler ) {
+			throw new RuntimeException( 'Expected a DIBlobHandler, got ' . get_debug_type( $diHandler ) );
+		}
+
 		$maxLength = $diHandler->getMaxLength();
 
 		// o_hash is the value, sort and label field for a blob data item.

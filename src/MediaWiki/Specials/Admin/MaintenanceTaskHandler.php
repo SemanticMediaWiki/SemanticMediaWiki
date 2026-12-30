@@ -121,7 +121,7 @@ class MaintenanceTaskHandler extends TaskHandler implements ActionableTask {
 
 		foreach ( $this->taskHandlers as $taskHandler ) {
 
-			if ( !$taskHandler->isTaskFor( $action ) ) {
+			if ( !$taskHandler instanceof ActionableTask || !$taskHandler->isTaskFor( $action ) ) {
 				continue;
 			}
 

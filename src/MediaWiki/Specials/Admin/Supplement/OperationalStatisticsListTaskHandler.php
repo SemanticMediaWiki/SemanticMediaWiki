@@ -98,7 +98,7 @@ class OperationalStatisticsListTaskHandler extends TaskHandler implements Action
 		} else {
 			foreach ( $this->taskHandlers as $taskHandler ) {
 
-				if ( !$taskHandler->isTaskFor( $action ) ) {
+				if ( !$taskHandler instanceof ActionableTask || !$taskHandler->isTaskFor( $action ) ) {
 					continue;
 				}
 

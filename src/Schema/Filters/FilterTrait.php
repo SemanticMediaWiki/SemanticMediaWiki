@@ -2,12 +2,15 @@
 
 namespace SMW\Schema\Filters;
 
+use SMW\Schema\ChainableFilter;
 use SMW\Schema\Compartment;
 use SMW\Schema\CompartmentIterator;
 use SMW\Schema\SchemaFilter;
 
 /**
  * @private
+ *
+ * @method string getName()
  *
  * @license GPL-2.0-or-later
  * @since 3.2
@@ -63,6 +66,8 @@ trait FilterTrait {
 	 * found as part of the filtering process.
 	 *
 	 * @since 3.2
+	 *
+	 * @return array
 	 */
 	public function getLog(): iterable {
 		$matches = $this->getMatches();
@@ -71,7 +76,7 @@ trait FilterTrait {
 			$this->getName() => count( $matchArray )
 		];
 
-		if ( $this->nodeFilter instanceof SchemaFilter ) {
+		if ( $this->nodeFilter instanceof ChainableFilter ) {
 			$log += $this->nodeFilter->getLog();
 		}
 

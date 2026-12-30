@@ -357,14 +357,15 @@ class SomePropertyInterpreter {
 
 	private function interpretChain( SomeProperty $desc, Property $property, string $pid ) {
 		$desc->sourceChainMemberField = "$pid.wpgID";
+		$description = $desc->getDescription();
 		$p = [];
 
 		// Use case: `[[Category:Sample-1]][[Has page-1.Has page-2:: <q>
 		// [[Has text-1::Value 1]] OR <q>[[Has text-2::Value 2]]
 		// [[Has page-2::Value 2]]</q></q> ]]`
-		if ( $desc->getDescription() instanceof Disjunction ) {
+		if ( $description instanceof Disjunction ) {
 
-			foreach ( $desc->getDescription()->getDescriptions() as $d ) {
+			foreach ( $description->getDescriptions() as $d ) {
 				$d = new SomeProperty(
 					$desc->getProperty(),
 					$d

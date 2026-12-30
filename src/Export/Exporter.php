@@ -345,7 +345,7 @@ class Exporter {
 
 			$expData->addPropertyObjectValue( $this->newExpNsResourceById( 'rdf', 'type' ), $maintype_pe );
 
-			if ( !$wikiPageExpElement->isBlankNode() ) {
+			if ( !$expData->getSubject()->isBlankNode() ) {
 				$ed = new ExpLiteral( $displayTitle !== '' ? $displayTitle : $label );
 				$expData->addPropertyObjectValue( $this->newExpNsResourceById( 'rdfs', 'label' ), $ed );
 				$ed = new ExpResource( self::$m_exporturl . '/' . $prefixedSubjectUrl );

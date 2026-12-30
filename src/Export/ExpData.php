@@ -4,7 +4,6 @@ namespace SMW\Export;
 
 use SMW\DataItems\DataItem;
 use SMW\Exporter\Element;
-use SMW\Exporter\Element\ExpElement;
 use SMW\Exporter\Element\ExpLiteral;
 use SMW\Exporter\Element\ExpNsResource;
 use SMW\Exporter\Element\ExpResource;
@@ -227,7 +226,7 @@ class ExpData implements Element {
 	 * parseType="Collection" in RDF/XML, i.e. only lists of non-literal
 	 * resources.
 	 *
-	 * @return ExpElement[]|false array of ExpElement (but not ExpLiteral) or false
+	 * @return Element[]|false array of Element (but not ExpLiteral) or false
 	 */
 	public function getCollection(): bool|array {
 		$exporter = Exporter::getInstance();
@@ -249,7 +248,7 @@ class ExpData implements Element {
 			 ( count( $this->m_children[$rdfrestUri] ) == 1 ) ) {
 			$typedata = end( $this->m_children[$rdftypeUri] );
 			$rdflistUri = $exporter->newExpNsResourceById( 'rdf', 'List' )->getUri();
-			if ( $typedata->getSubject()->getUri() == $rdflistUri ) {
+			if ( $typedata instanceof ExpData && $typedata->getSubject()->getUri() == $rdflistUri ) {
 				$first = end( $this->m_children[$rdffirstUri] );
 				$rest  = end( $this->m_children[$rdfrestUri] );
 				if ( $rest instanceof ExpData ) {

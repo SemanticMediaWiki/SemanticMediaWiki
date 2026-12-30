@@ -4,6 +4,7 @@ namespace SMW\Elastic\Jobs;
 
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\Title\Title;
+use RuntimeException;
 use SMW\DataItems\WikiPage;
 use SMW\Elastic\Connection\Client as ElasticClient;
 use SMW\Elastic\ElasticStore;
@@ -125,6 +126,10 @@ class IndexerRecoveryJob extends Job {
 			: ApplicationFactory::getInstance()->getStore( ElasticStore::class );
 
 		$connection = $store->getConnection( 'elastic' );
+
+		if ( !$connection instanceof ElasticClient ) {
+			throw new RuntimeException( 'Expected an Elasticsearch client, got ' . get_debug_type( $connection ) );
+		}
 
 		// Make sure a node is available
 		if ( $connection->hasLock( ElasticClient::TYPE_DATA ) || !$connection->ping() ) {

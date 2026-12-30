@@ -14,6 +14,7 @@ use SMW\SPARQLStore\QueryEngine\Condition\FalseCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreter;
 use SMW\Utils\ConceptExpansionGuard;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -51,6 +52,10 @@ class ConceptDescriptionInterpreter implements DescriptionInterpreter {
 	 * {@inheritDoc}
 	 */
 	public function interpretDescription( Description $description ) {
+		if ( !$description instanceof ConceptDescription ) {
+			throw new UnexpectedValueException( 'Expected ConceptDescription' );
+		}
+
 		// Bound the total concept expansion for this query build. The circular
 		// reference guard below only blocks a true cycle; an acyclic fan-out
 		// (shared sub-concepts reached by several disjuncts) is otherwise

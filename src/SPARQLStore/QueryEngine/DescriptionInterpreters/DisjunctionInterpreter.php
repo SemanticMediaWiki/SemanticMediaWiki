@@ -16,6 +16,7 @@ use SMW\SPARQLStore\QueryEngine\Condition\WhereCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreter;
 use stdClass;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -50,6 +51,10 @@ class DisjunctionInterpreter implements DescriptionInterpreter {
 	 * {@inheritDoc}
 	 */
 	public function interpretDescription( Description $description ) {
+		if ( !$description instanceof Disjunction ) {
+			throw new UnexpectedValueException( 'Expected Disjunction description' );
+		}
+
 		$joinVariable = $this->conditionBuilder->getJoinVariable();
 		$orderByProperty = $this->conditionBuilder->getOrderByProperty();
 

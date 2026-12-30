@@ -239,14 +239,18 @@ class TurtleSerializer extends Serializer {
 					if ( $collection !== false ) { // RDF-style collection (list)
 						$this->post_ns_buffer .= "( ";
 						foreach ( $collection as $subvalue ) {
-							if ( count( $subvalue->getProperties() ) > 0 ) {
+							$member = $subvalue instanceof ExpData ? $subvalue->getSubject() : $subvalue;
+
+							if ( $subvalue instanceof ExpData && count( $subvalue->getProperties() ) > 0 ) {
 								$this->serializeNestedExpData( $subvalue, $indent . "\t\t" );
 							} else {
-								$this->serializeExpResource( $subvalue->getSubject() );
-								$this->post_ns_buffer .= ' ';
+								$this->serializeExpResource( $member );
 							}
+
+							$this->post_ns_buffer .= ' ';
+
 							if ( $class_type_prop ) {
-								$this->requireDeclaration( $subvalue->getSubject(), SMW_SERIALIZER_DECL_CLASS );
+								$this->requireDeclaration( $member, SMW_SERIALIZER_DECL_CLASS );
 							}
 						}
 						$this->post_ns_buffer .= " )";

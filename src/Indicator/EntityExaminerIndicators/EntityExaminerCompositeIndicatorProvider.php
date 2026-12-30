@@ -3,6 +3,7 @@
 namespace SMW\Indicator\EntityExaminerIndicators;
 
 use SMW\DataItems\WikiPage;
+use SMW\Indicator\IndicatorProvider;
 use SMW\Indicator\IndicatorProviders\CompositeIndicatorProvider;
 use SMW\MediaWiki\Permission\PermissionAware;
 use SMW\MediaWiki\Permission\PermissionExaminer;
@@ -24,6 +25,9 @@ class EntityExaminerCompositeIndicatorProvider implements CompositeIndicatorProv
 
 	/**
 	 * @since 3.2
+	 *
+	 * @param CompositeIndicatorHtmlBuilder $compositeIndicatorHtmlBuilder
+	 * @param IndicatorProvider[] $indicatorProviders
 	 */
 	public function __construct(
 		private readonly CompositeIndicatorHtmlBuilder $compositeIndicatorHtmlBuilder,
