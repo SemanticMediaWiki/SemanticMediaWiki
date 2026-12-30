@@ -102,7 +102,7 @@ class SchemaFactory {
 	public function newSchema( $name, $data ) {
 		if ( is_string( $data ) ) {
 			$data = json_decode( $data, true );
-			if ( $data === null || json_last_error() !== JSON_ERROR_NONE ) {
+			if ( json_last_error() !== JSON_ERROR_NONE ) {
 				throw new RuntimeException( "Invalid JSON format." );
 			}
 		}
