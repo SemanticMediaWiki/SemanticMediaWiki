@@ -25,7 +25,7 @@ class StoreFactory {
 	 *
 	 * @template T of Store
 	 * @param class-string<T>|null $class
-	 * @return T
+	 * @return T|Store
 	 * @throws RuntimeException
 	 * @throws StoreNotFoundException
 	 */

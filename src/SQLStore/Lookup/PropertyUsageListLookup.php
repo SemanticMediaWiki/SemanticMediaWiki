@@ -24,6 +24,8 @@ class PropertyUsageListLookup implements ListLookup {
 
 	/**
 	 * @since 2.2
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,

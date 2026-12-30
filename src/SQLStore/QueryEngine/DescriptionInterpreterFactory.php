@@ -11,6 +11,7 @@ use SMW\SQLStore\QueryEngine\DescriptionInterpreters\NamespaceDescriptionInterpr
 use SMW\SQLStore\QueryEngine\DescriptionInterpreters\SomePropertyInterpreter;
 use SMW\SQLStore\QueryEngine\DescriptionInterpreters\ThingDescriptionInterpreter;
 use SMW\SQLStore\QueryEngine\DescriptionInterpreters\ValueDescriptionInterpreter;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 use SMW\Utils\CircularReferenceGuard;
 use SMW\Utils\ConceptExpansionGuard;
@@ -25,6 +26,8 @@ class DescriptionInterpreterFactory {
 
 	/**
 	 * @since 2.4
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,

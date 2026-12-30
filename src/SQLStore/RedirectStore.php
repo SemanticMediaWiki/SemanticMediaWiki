@@ -30,6 +30,8 @@ class RedirectStore {
 
 	/**
 	 * @since 2.1
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,

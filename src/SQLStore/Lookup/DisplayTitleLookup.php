@@ -18,6 +18,8 @@ class DisplayTitleLookup {
 
 	/**
 	 * @since 3.1
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct( private readonly Store $store ) {
 	}
@@ -62,7 +64,7 @@ class DisplayTitleLookup {
 				->fetchResultSet();
 
 			foreach ( $rows as $row ) {
-				$hashes[$connection->unescape_bytea( $row->smw_hash )] = $row->smw_id;
+				$hashes[(string)$connection->unescape_bytea( $row->smw_hash )] = $row->smw_id;
 			}
 
 			foreach ( $chunk as $sha1 => $dataItem ) {

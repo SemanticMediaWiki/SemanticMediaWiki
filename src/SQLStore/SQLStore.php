@@ -11,7 +11,6 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
-use SMW\DataValues\WikiPageValue;
 use SMW\Lookup\CachedListLookup;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Query\Query;
@@ -580,7 +579,7 @@ class SQLStore extends Store {
 	 *
 	 * @since 1.8
 	 *
-	 * @param Title|WikiPageValue $concept
+	 * @param Title|WikiPage $concept
 	 *
 	 * @return Concept|null
 	 */

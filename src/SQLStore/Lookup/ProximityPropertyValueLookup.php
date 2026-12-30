@@ -23,6 +23,8 @@ class ProximityPropertyValueLookup {
 
 	/**
 	 * @since 3.0
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct( private readonly Store $store ) {
 	}

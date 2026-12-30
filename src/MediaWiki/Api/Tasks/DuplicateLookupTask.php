@@ -2,7 +2,6 @@
 
 namespace SMW\MediaWiki\Api\Tasks;
 
-use Iterator;
 use SMW\Store;
 use Wikimedia\ObjectCache\BagOStuff;
 
@@ -51,11 +50,6 @@ class DuplicateLookupTask extends Task {
 		}
 
 		$rows = $this->store->getObjectIds()->findDuplicates();
-
-		// Avoid "Exception caught: Serialization of 'Closure' is not allowedException ..."
-		if ( $rows instanceof Iterator ) {
-			$rows = iterator_to_array( $rows );
-		}
 
 		$result = [
 			'list'  => $rows,

@@ -8,6 +8,7 @@ use SMW\Query\Language\Description;
 use SMW\SQLStore\QueryEngine\ConditionBuilder;
 use SMW\SQLStore\QueryEngine\DescriptionInterpreter;
 use SMW\SQLStore\QueryEngine\QuerySegment;
+use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
 /**
@@ -22,6 +23,8 @@ class ClassDescriptionInterpreter implements DescriptionInterpreter {
 
 	/**
 	 * @since 2.2
+	 *
+	 * @param SQLStore $store
 	 */
 	public function __construct(
 		private readonly Store $store,
