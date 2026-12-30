@@ -3,6 +3,7 @@
 namespace SMW\DataValues;
 
 use MediaWiki\Html\Html;
+use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 
@@ -48,12 +49,14 @@ class ExternalIdentifierValue extends StringValue {
 	 * @param string|null $linker
 	 */
 	public function getShortWikiText( $linker = null ) {
-		if ( !$this->isValid() ) {
+		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		if ( !$this->m_caption ) {
-			$this->m_caption = $this->m_dataitem->getString();
+			$this->m_caption = $dataItem->getString();
 		}
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
@@ -63,7 +66,7 @@ class ExternalIdentifierValue extends StringValue {
 		}
 
 		$uri = $this->makeUri(
-			$this->m_dataitem->getString()
+			$dataItem->getString()
 		);
 
 		if ( !$this->isValid() ) {
@@ -89,12 +92,14 @@ class ExternalIdentifierValue extends StringValue {
 	 * @see StringValue::getShortHTMLText
 	 */
 	public function getShortHTMLText( $linker = null ) {
-		if ( !$this->isValid() ) {
+		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		if ( !$this->m_caption ) {
-			$this->m_caption = $this->m_dataitem->getString();
+			$this->m_caption = $dataItem->getString();
 		}
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
@@ -104,7 +109,7 @@ class ExternalIdentifierValue extends StringValue {
 		}
 
 		$uri = $this->makeUri(
-			$this->m_dataitem->getString()
+			$dataItem->getString()
 		);
 
 		if ( !$this->isValid() ) {
@@ -141,13 +146,15 @@ class ExternalIdentifierValue extends StringValue {
 	 * @return DataItem|string
 	 */
 	public function getUri() {
-		if ( !$this->isValid() ) {
+		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		$dataValue = $this->dataValueServiceFactory->getDataValueFactory()->newDataValueByType(
 			'_uri',
-			$this->makeUri( $this->m_dataitem->getString() )
+			$this->makeUri( $dataItem->getString() )
 		);
 
 		return $dataValue->getDataItem();

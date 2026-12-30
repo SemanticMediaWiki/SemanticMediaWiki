@@ -4,6 +4,7 @@ namespace SMW\SQLStore\EntityStore\DataItemHandlers;
 
 use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Error;
 use SMW\SQLStore\EntityStore\DataItemHandler;
 use SMW\SQLStore\EntityStore\Exception\DataItemHandlerException;
 use SMW\SQLStore\TableBuilder\FieldType;
@@ -98,11 +99,16 @@ class DIBlobHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getWhereConds( DataItem $dataItem ): array {
+		// An Error also has a string and has always been accepted here
+		if ( !$dataItem instanceof Blob && !$dataItem instanceof Error ) {
+			throw DataItemHandlerException::newForUnexpectedType( Blob::class, $dataItem );
+		}
+
 		$isKeyword = $dataItem->getOption( 'is.keyword' );
 		$text = $dataItem->getString();
 
 		return [
-			'o_hash' => $isKeyword ? $dataItem->normalize( $text ) : $this->makeHash( $text )
+			'o_hash' => $isKeyword ? Blob::normalize( $text ) : $this->makeHash( $text )
 		];
 	}
 
@@ -112,10 +118,14 @@ class DIBlobHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Blob ) {
+			throw DataItemHandlerException::newForUnexpectedType( Blob::class, $dataItem );
+		}
+
 		$isKeyword = $dataItem->getOption( 'is.keyword' );
 
 		$text = htmlspecialchars_decode( trim( $dataItem->getString() ), ENT_QUOTES );
-		$hash = $isKeyword ? $dataItem->normalize( $text ) : $this->makeHash( $text );
+		$hash = $isKeyword ? Blob::normalize( $text ) : $this->makeHash( $text );
 
 		if ( $this->isDbType( 'postgres' ) ) {
 			$connection = $this->store->getConnection( 'mw.db' );

@@ -91,4 +91,27 @@ class ProximityPropertyValueLookupTest extends TestCase {
 		$instance->lookup( new Property( 'Foo' ), '', new RequestOptions() );
 	}
 
+	public function testTextThatIsNoDateHasNoSuggestionsForADateProperty() {
+		$instance = new ProximityPropertyValueLookup( $this->store );
+
+		$this->assertSame(
+			[],
+			$instance->lookup( new Property( '_MDAT' ), 'Jan', new RequestOptions() )
+		);
+	}
+
+	public function testDateHasSuggestionsForADateProperty() {
+		$this->elasticClient->method( 'search' )
+			->willReturn( [ [ 'aggregations' => [ 'value_terms' => [ 'buckets' => [ [ 'key' => '1/2020/1/2' ] ] ] ] ], [] ] );
+
+		$requestOptions = new RequestOptions();
+		$requestOptions->limit = 10;
+
+		$this->assertCount(
+			1,
+			( new ProximityPropertyValueLookup( $this->store ) )
+				->lookup( new Property( '_MDAT' ), '2020-01-02', $requestOptions )
+		);
+	}
+
 }

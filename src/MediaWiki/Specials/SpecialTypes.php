@@ -8,6 +8,7 @@ use MediaWiki\Linker\Linker;
 use MediaWiki\Navigation\PagerNavigationBuilder;
 use MediaWiki\SpecialPage\SpecialPage;
 use SMW\DataItems\Property;
+use SMW\DataItems\Uri;
 use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
@@ -86,10 +87,10 @@ class SpecialTypes extends SpecialPage {
 	 * @return string
 	 */
 	public function formatItem( $dataValue, $linker ) {
-		// Outdated property? Predefined property definition no longer exists?
-		if ( $dataValue->getDataItem()->getInterwiki() === SMW_SQL3_SMWIW_OUTDATED ) {
-			$dataItem = $dataValue->getDataItem();
+		$dataItem = $dataValue->getDataItem();
 
+		// Outdated property? Predefined property definition no longer exists?
+		if ( $dataItem instanceof WikiPage && $dataItem->getInterwiki() === SMW_SQL3_SMWIW_OUTDATED ) {
 			$dataValue = DataValueFactory::getInstance()->newDataValueByItem(
 				new WikiPage( $dataItem->getDBKey(), SMW_NS_PROPERTY ),
 				null
@@ -190,7 +191,9 @@ class SpecialTypes extends SpecialPage {
 			$typeLabel
 		);
 
-		if ( !$typeValue->isValid() ) {
+		$typeItem = $typeValue->getDataItem();
+
+		if ( !$typeItem instanceof Uri ) {
 			return Html::rawElement(
 				'div',
 				[
@@ -239,7 +242,7 @@ class SpecialTypes extends SpecialPage {
 
 		$dataItems = $this->store->getPropertySubjects(
 			new Property( '_TYPE' ),
-			$typeValue->getDataItem(),
+			$typeItem,
 			$requestOptions
 		);
 
@@ -251,7 +254,7 @@ class SpecialTypes extends SpecialPage {
 			$dataItems = array_reverse( $dataItems );
 		}
 
-		$typeId = $typeValue->getDataItem()->getFragment();
+		$typeId = $typeItem->getFragment();
 
 		$dataValue = DataValueFactory::getInstance()->newDataValueByType(
 			$typeId

@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\Elastic\Indexer;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Boolean;
+use SMW\DataItems\DataItem;
 use SMW\DataItems\Number;
 use SMW\DataItems\Property;
 use SMW\DataItems\Time;
@@ -379,7 +380,7 @@ class DocumentCreatorTest extends TestCase {
 		);
 	}
 
-	private function newDocument( WikiPage $value, ?WikiPage $subject = null, ?array $idAndSortKey = null ): Document {
+	private function newDocument( DataItem $value, ?WikiPage $subject = null, ?array $idAndSortKey = null ): Document {
 		$subject ??= WikiPage::newFromText( 'Foo' );
 		$property = new Property( 'FooProp' );
 
@@ -451,6 +452,22 @@ class DocumentCreatorTest extends TestCase {
 		yield 'dat_type' => [
 			[ Time::newFromTimestamp( '1362200400' ) ]
 		];
+	}
+
+	/**
+	 * @dataProvider indexedValueProvider
+	 */
+	public function testValueIsIndexed( DataItem $value, $expected ) {
+		$fields = $this->newDocument( $value )->getData()['P:1001'];
+
+		$this->assertContains( $expected, array_merge( ...array_values( $fields ) ) );
+	}
+
+	public static function indexedValueProvider(): iterable {
+		yield 'text' => [ new Blob( 'Salt &amp; pepper' ), 'Salt & pepper' ];
+		yield 'number' => [ new Number( 9999 ), 9999 ];
+		yield 'boolean' => [ new Boolean( true ), true ];
+		yield 'date' => [ new Time( Time::CM_GREGORIAN, 2000, 1, 1, 12 ), 2451545.0 ];
 	}
 
 }

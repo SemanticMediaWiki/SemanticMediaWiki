@@ -4,6 +4,7 @@ namespace SMW\MediaWiki\Specials\PageProperty;
 
 use MediaWiki\Html\Html;
 use MediaWiki\Linker\Linker;
+use SMW\DataItems\Property;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
 use SMW\Formatters\Infolink;
@@ -65,8 +66,8 @@ class PageBuilder {
 	 * @since 3.0
 	 */
 	public function buildHtml( array $results ): string {
-		if ( count( $results ) == 0 ) {
-			return Message::get( 'smw_result_noresults', Message::TEXT, Message::USER_LANGUAGE );
+		if ( $results === [] ) {
+			return Message::get( 'smw_result_noresults', Message::ESCAPED, Message::USER_LANGUAGE );
 		}
 
 		$limit = (int)$this->options->get( 'limit' );
@@ -77,6 +78,10 @@ class PageBuilder {
 		);
 
 		$property = $propertyValue->getDataItem();
+
+		if ( !$property instanceof Property ) {
+			return Message::get( 'smw_result_noresults', Message::ESCAPED, Message::USER_LANGUAGE );
+		}
 
 		$isBrowsableType = DataTypeRegistry::getInstance()->isBrowsableType(
 			$property->findPropertyValueType()

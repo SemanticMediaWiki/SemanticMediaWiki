@@ -127,6 +127,21 @@ class RecordValueTest extends TestCase {
 		);
 	}
 
+	public function testFieldWithoutValueIsNull() {
+		$this->propertySpecificationLookup->method( 'getFieldListBy' )
+			->willReturn( $this->dataItemFactory->newDIBlob( 'Bar;Foobar' ) );
+
+		$instance = new RecordValue();
+		$instance->setDataValueServiceFactory( $this->dataValueServiceFactory );
+		$instance->setProperty(
+			$this->dataItemFactory->newDIProperty( 'Foo' )
+		);
+
+		$instance->setUserValue( '123;?' );
+
+		$this->assertNull( $instance->getDataItemByIndex( 'Foobar' ) );
+	}
+
 	public function testParseValueOnMissingValues() {
 		$instance = new RecordValue();
 		$instance->setProperty(

@@ -6,6 +6,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\Request\FauxRequest;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Specials\SpecialPageProperty;
+use SMW\Property\SpecificationLookup;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 
@@ -96,6 +97,29 @@ class SpecialPagePropertyTest extends TestCase {
 		$this->stringValidator->assertThatStringContains(
 			$expected,
 			$instance->getOutput()->getHtml()
+		);
+	}
+
+	public function testPropertyWithAPreferredLabelIsLookedUpByItsName() {
+		$specificationLookup = $this->createMock( SpecificationLookup::class );
+		$specificationLookup->method( 'getPreferredPropertyLabelByLanguageCode' )->willReturn( 'No. of pages' );
+		$this->testEnvironment->registerObject( 'PropertySpecificationLookup', $specificationLookup );
+
+		$instance = new SpecialPageProperty( $this->store );
+
+		$instance->getContext()->setTitle(
+			MediaWikiServices::getInstance()->getTitleFactory()->newFromText( 'PageProperty' )
+		);
+
+		$instance->getContext()->setRequest(
+			new FauxRequest( [ 'type' => 'Number of pages', 'from' => 'Bar' ], true )
+		);
+
+		$instance->execute( null );
+
+		$this->assertStringContainsString(
+			'value="Number of pages"',
+			$instance->getOutput()->getHTML()
 		);
 	}
 

@@ -421,13 +421,15 @@ class TimeValueFormatter extends DataValueFormatter {
 	 * @note MediaWiki's date functions are not applicable for the range
 	 * of historic dates we support.
 	 *
-	 * @return string
+	 * @return string|float a number for the formats that ask for one
 	 */
 	protected function getPreferredCaption( bool $asHtml ) {
-		/**
-		 * @var Time $dataItem
-		 */
 		$dataItem = $this->dataValue->getDataItem();
+
+		if ( !$dataItem instanceof Time ) {
+			return '';
+		}
+
 		$format = strtoupper( $this->dataValue->getOutputFormat() );
 
 		if ( $format == 'ISO' || $this->dataValue->getOutputFormat() == '-' ) {

@@ -7,6 +7,7 @@ use MediaWiki\Linker\Linker;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Title\Title;
+use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 use SMW\Localizer\Localizer;
@@ -207,12 +208,12 @@ class WikiPageValue extends DataValue {
 	 * @see DataValue::loadDataItem()
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() == DataItem::TYPE_CONTAINER ) {
+		if ( $dataItem instanceof Container ) {
 			// might throw an exception, we just pass it through
 			$dataItem = $dataItem->getSemanticData()->getSubject();
 		}
 
-		if ( $dataItem->getDIType() !== DataItem::TYPE_WIKIPAGE ) {
+		if ( !$dataItem instanceof WikiPage ) {
 			return false;
 		}
 

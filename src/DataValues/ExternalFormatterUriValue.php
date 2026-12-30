@@ -2,6 +2,8 @@
 
 namespace SMW\DataValues;
 
+use SMW\DataItems\Uri;
+
 /**
  * https://www.ietf.org/rfc/rfc3986.txt describes:
  *
@@ -55,6 +57,11 @@ class ExternalFormatterUriValue extends URIValue {
 	 */
 	public function hasMultiSubstitute(): bool {
 		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Uri ) {
+			return false;
+		}
+
 		$uri = str_replace( [ '%24' ], [ '$' ], $dataItem->getUri() );
 
 		// Has at least $1 and $2 (...)
@@ -69,13 +76,15 @@ class ExternalFormatterUriValue extends URIValue {
 	 * @return string
 	 */
 	public function substituteAndFormatUri( $value, $parameters = [] ): string|array {
-		if ( !$this->isValid() ) {
+		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Uri ) {
 			return '';
 		}
 
 		// Convert MediWiki's ` ` as `_`
 		$value = str_replace( ' ', '_', $value );
-		$uri = $this->getDataItem()->getUri();
+		$uri = $dataItem->getUri();
 
 		// Avoid already encoded values like `W%D6LLEKLA01` to be
 		// encoded twice

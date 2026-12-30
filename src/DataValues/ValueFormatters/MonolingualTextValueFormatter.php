@@ -3,7 +3,10 @@
 namespace SMW\DataValues\ValueFormatters;
 
 use RuntimeException;
+use SMW\DataItems\Container;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
+use SMW\DataModel\SemanticData;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\MonolingualTextValue;
@@ -46,7 +49,9 @@ class MonolingualTextValueFormatter extends DataValueFormatter {
 	}
 
 	protected function getOutputText( $type, $linker = null ) {
-		if ( !$this->dataValue->isValid() ) {
+		$container = $this->dataValue->getDataItem();
+
+		if ( !$container instanceof Container ) {
 			return ( ( $type == self::WIKI_SHORT ) || ( $type == self::HTML_SHORT ) ) ? '' : $this->dataValue->getErrorText();
 		}
 
@@ -54,27 +59,25 @@ class MonolingualTextValueFormatter extends DataValueFormatter {
 		// for Foo annotated with [[Bar::abc@en]] -> [[-Bar::Foo]]
 		if ( $this->dataValue->getProperty() !== null && $this->dataValue->getProperty()->isInverse() ) {
 
-			$dataItems = $this->dataValue->getDataItem()->getSemanticData()->getPropertyValues(
+			$dataItems = $container->getSemanticData()->getPropertyValues(
 				new Property( $this->dataValue->getProperty()->getKey() )
 			);
 
 			$dataItem = reset( $dataItems );
 
-			if ( !$dataItem ) {
+			if ( !$dataItem instanceof WikiPage ) {
 				return '';
 			}
 
 			return $dataItem->getDBKey();
 		}
 
-		return $this->doFormatFinalOutputFor( $type, $linker );
+		return $this->doFormatFinalOutputFor( $container->getSemanticData(), $type, $linker );
 	}
 
-	private function doFormatFinalOutputFor( $type, $linker ): string {
+	private function doFormatFinalOutputFor( SemanticData $semanticData, $type, $linker ): string {
 		$text = '';
 		$languagecode = '';
-
-		$semanticData = $this->dataValue->getDataItem()->getSemanticData();
 
 		foreach ( $this->dataValue->getPropertyDataItems() as $property ) {
 

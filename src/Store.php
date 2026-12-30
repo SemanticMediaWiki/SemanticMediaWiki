@@ -167,38 +167,31 @@ abstract class Store implements QueryEngine {
 	 * @return DataItem
 	 */
 	public function getRedirectTarget( DataItem $dataItem ) {
-		$type = $dataItem->getDIType();
+		if ( $dataItem instanceof WikiPage ) {
+			return $this->findRedirectTarget( $dataItem, $dataItem );
+		}
 
-		if ( $type !== DataItem::TYPE_WIKIPAGE && $type !== DataItem::TYPE_PROPERTY ) {
+		if ( !$dataItem instanceof Property ) {
 			throw new InvalidArgumentException(
 				'Store::getRedirectTarget expects a Property or WikiPage object.'
 			);
 		}
 
-		if ( $type === DataItem::TYPE_PROPERTY ) {
-
-			if ( !$dataItem->isUserDefined() ) {
-				return $dataItem;
-			}
-
-			$wikipage = $dataItem->getDiWikiPage();
-		} elseif ( $type === DataItem::TYPE_WIKIPAGE ) {
-			$wikipage = $dataItem;
-		}
-
-		if ( !isset( $wikipage ) || !$wikipage instanceof WikiPage ) {
+		if ( !$dataItem->isUserDefined() ) {
 			return $dataItem;
 		}
 
-		if ( $type === DataItem::TYPE_WIKIPAGE ) {
-			return $this->findRedirectTarget( $dataItem, $wikipage );
+		$wikipage = $dataItem->getDiWikiPage();
+
+		if ( !$wikipage instanceof WikiPage ) {
+			return $dataItem;
 		}
 
 		$entityCache = ApplicationFactory::getInstance()->getEntityCache();
 
 		try {
 			return DataItem::newFromSerialization(
-				$type,
+				DataItem::TYPE_PROPERTY,
 				$entityCache->getWithSetCallback(
 					$wikipage,
 					$entityCache->makeKey( 'redirect', $wikipage->getHash() ),
@@ -220,7 +213,7 @@ abstract class Store implements QueryEngine {
 
 		$redirectDataItem = end( $dataItems );
 
-		if ( $dataItem->getDIType() === DataItem::TYPE_PROPERTY && $redirectDataItem instanceof WikiPage ) {
+		if ( $dataItem instanceof Property && $redirectDataItem instanceof WikiPage ) {
 			return Property::newFromUserLabel( $redirectDataItem->getDBkey() );
 		}
 

@@ -4,6 +4,7 @@ namespace SMW\DataValues\ValueFormatters;
 
 use MediaWiki\Html\Html;
 use RuntimeException;
+use SMW\DataItems\Container;
 use SMW\DataItems\Time;
 use SMW\DataItems\Uri;
 use SMW\DataItems\WikiPage;
@@ -99,10 +100,15 @@ class ReferenceValueFormatter extends DataValueFormatter {
 
 	private function getListOfFormattedPropertyDataItems( $type, $linker, $propertyDataItems ): array {
 		$results = [];
+		$container = $this->dataValue->getDataItem();
+
+		if ( !$container instanceof Container ) {
+			return $results;
+		}
 
 		foreach ( $propertyDataItems as $propertyDataItem ) {
 
-			$propertyValues = $this->dataValue->getDataItem()->getSemanticData()->getPropertyValues( $propertyDataItem );
+			$propertyValues = $container->getSemanticData()->getPropertyValues( $propertyDataItem );
 			$dataItem = reset( $propertyValues );
 
 			// By definition the first element in the list is the VALUE other

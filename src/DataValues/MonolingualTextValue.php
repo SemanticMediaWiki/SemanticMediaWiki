@@ -173,10 +173,10 @@ class MonolingualTextValue extends AbstractMultiValue {
 	 * @see DataValue::loadDataItem
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() === DataItem::TYPE_CONTAINER ) {
+		if ( $dataItem instanceof Container ) {
 			$this->m_dataitem = $dataItem;
 			return true;
-		} elseif ( $dataItem->getDIType() === DataItem::TYPE_WIKIPAGE ) {
+		} elseif ( $dataItem instanceof WikiPage ) {
 
 			$semanticData = null;
 			$subobjectName = $dataItem->getSubobjectName();
@@ -300,11 +300,13 @@ class MonolingualTextValue extends AbstractMultiValue {
 	 * @since 2.5
 	 */
 	public function toArray(): array {
-		if ( !$this->isValid() ) {
+		$dataItem = $this->getDataItem();
+
+		if ( !$dataItem instanceof Container ) {
 			return [];
 		}
 
-		$semanticData = $this->getDataItem()->getSemanticData();
+		$semanticData = $dataItem->getSemanticData();
 
 		$list = [
 			'_TEXT' => '',
@@ -314,14 +316,14 @@ class MonolingualTextValue extends AbstractMultiValue {
 		$dataItems = $semanticData->getPropertyValues( new Property( '_TEXT' ) );
 		$dataItem = reset( $dataItems );
 
-		if ( $dataItem !== false ) {
+		if ( $dataItem instanceof Blob ) {
 			$list['_TEXT'] = $dataItem->getString();
 		}
 
 		$dataItems = $semanticData->getPropertyValues( new Property( '_LCODE' ) );
 		$dataItem = reset( $dataItems );
 
-		if ( $dataItem !== false ) {
+		if ( $dataItem instanceof Blob ) {
 			$list['_LCODE'] = $dataItem->getString();
 		}
 

@@ -3,9 +3,11 @@
 namespace SMW\Exporter;
 
 use RuntimeException;
+use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\DataItems\Time;
+use SMW\DataItems\Uri;
 use SMW\DataItems\WikiPage;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
@@ -126,6 +128,10 @@ class ElementFactory {
 	 * @return ExpResource
 	 */
 	public function newFromURI( DataItem $dataItem ): ExpResource {
+		if ( !$dataItem instanceof Uri ) {
+			throw new RuntimeException( 'Expected a Uri, got a ' . $dataItem::class );
+		}
+
 		return new ExpResource( $dataItem->getURI(), $dataItem );
 	}
 
@@ -167,6 +173,10 @@ class ElementFactory {
 	 * @since 3.1
 	 */
 	public function newFromContainer( DataItem $dataItem ): ExpData {
+		if ( !$dataItem instanceof Container ) {
+			throw new RuntimeException( 'Expected a Container, got a ' . $dataItem::class );
+		}
+
 		return Exporter::getInstance()->makeExportData( $dataItem->getSemanticData() );
 	}
 

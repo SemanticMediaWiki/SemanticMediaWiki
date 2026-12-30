@@ -242,7 +242,7 @@ class TurtleTriplesBuilder {
 		}
 
 		$diWikiPage = $elementTarget->getDataItem();
-		if ( !$exists && $diWikiPage instanceof WikiPage && $elementTarget->getDataItem()->getDBKey() !== '' ) {
+		if ( !$exists && $diWikiPage instanceof WikiPage && $diWikiPage->getDBKey() !== '' ) {
 			$hash = $diWikiPage->getHash();
 
 			if ( !$this->cache->contains( $hash ) ) {

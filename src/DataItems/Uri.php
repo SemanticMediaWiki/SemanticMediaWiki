@@ -158,7 +158,7 @@ class Uri extends DataItem {
 	}
 
 	public function equals( DataItem $di ): bool {
-		if ( $di->getDIType() !== DataItem::TYPE_URI ) {
+		if ( !$di instanceof self ) {
 			return false;
 		}
 

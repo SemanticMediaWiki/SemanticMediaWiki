@@ -6,6 +6,7 @@ use MediaWiki\Html\Html;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
+use SMW\DataItems\Boolean;
 use SMW\DataItems\Property;
 use SMW\Localizer\Message;
 use SMW\Property\Annotator;
@@ -135,7 +136,7 @@ class EditProtectedPropertyAnnotator extends PropertyAnnotatorDecorator {
 		// In case of two competing values, true always wins
 		foreach ( $dataItems as $dataItem ) {
 
-			$isEnabledProtection = $dataItem->getBoolean();
+			$isEnabledProtection = $dataItem instanceof Boolean && $dataItem->getBoolean();
 
 			if ( $isEnabledProtection ) {
 				break;

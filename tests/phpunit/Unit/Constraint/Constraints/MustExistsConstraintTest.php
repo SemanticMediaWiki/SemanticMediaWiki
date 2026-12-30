@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\Constraint\Constraints\MustExistsConstraint;
 use SMW\DataItemFactory;
-use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 use SMW\DataValues\DataValue;
 
@@ -70,10 +69,6 @@ class MustExistsConstraintTest extends TestCase {
 		$dataItem = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
-
-		$dataItem->expects( $this->atLeastOnce() )
-			->method( 'getDIType' )
-			->willReturn( DataItem::TYPE_WIKIPAGE );
 
 		$dataItem->expects( $this->atLeastOnce() )
 			->method( 'getTitle' )

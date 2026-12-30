@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\DataValues;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Blob;
 use SMW\DataItems\Container;
+use SMW\DataItems\Property;
 use SMW\DataValues\MonolingualTextValue;
 use SMW\DataValues\ValueFormatters\MonolingualTextValueFormatter;
 use SMW\DataValues\ValueParsers\MonolingualTextValueParser;
@@ -214,6 +215,21 @@ class MonolingualTextValueTest extends TestCase {
 				'_LCODE' => 'en'
 			],
 			$instance->toArray()
+		);
+	}
+
+	public function testInvalidValueHasNoFieldValue() {
+		$instance = new MonolingualTextValue();
+
+		$instance->setDataValueServiceFactory(
+			$this->dataValueServiceFactory
+		);
+
+		$instance->setOption( 'smwgDVFeatures', SMW_DV_MLTV_LCODE );
+		$instance->setUserValue( 'Foo' );
+
+		$this->assertNull(
+			$instance->getDataItemByIndex( ( new Property( '_TEXT' ) )->getLabel() )
 		);
 	}
 

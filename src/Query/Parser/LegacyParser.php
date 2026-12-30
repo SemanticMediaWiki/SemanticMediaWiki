@@ -593,8 +593,10 @@ class LegacyParser implements Parser {
 
 			$propertyValue = $dataValueFactory->newPropertyValueByLabel( $name );
 
+			$property = $propertyValue->getDataItem();
+
 			// Illegal property identifier
-			if ( !$propertyValue->isValid() ) {
+			if ( !$property instanceof Property ) {
 				$this->descriptionProcessor->addError( $propertyValue->getErrors() );
 
 				// TODO: read some more chunks and try to finish [[ ]]
@@ -612,7 +614,6 @@ class LegacyParser implements Parser {
 				return null;
 			}
 
-			$property = $propertyValue->getDataItem();
 			$propertyValueList[] = $propertyValue;
 
 			$typeid = $property->findPropertyValueType();

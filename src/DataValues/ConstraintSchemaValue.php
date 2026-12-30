@@ -3,6 +3,7 @@
 namespace SMW\DataValues;
 
 use SMW\Constraint\Constraint;
+use SMW\DataItems\Blob;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\Property\SpecificationLookup;
@@ -51,7 +52,9 @@ class ConstraintSchemaValue extends WikiPageValue {
 		);
 
 		foreach ( $definitions as $definition ) {
-			$schema = json_decode( $definition->getString(), true );
+			if ( $definition instanceof Blob ) {
+				$schema = json_decode( $definition->getString(), true );
+			}
 		}
 
 		if ( $schema === null ) {

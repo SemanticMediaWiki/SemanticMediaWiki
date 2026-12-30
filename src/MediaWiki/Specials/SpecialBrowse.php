@@ -5,6 +5,7 @@ namespace SMW\MediaWiki\Specials;
 use MediaWiki\Html\Html;
 use MediaWiki\Html\TemplateParser;
 use MediaWiki\SpecialPage\SpecialPage;
+use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
 use SMW\Encoder;
 use SMW\Formatters\Infolink;
@@ -208,9 +209,9 @@ class SpecialBrowse extends SpecialPage {
 			return;
 		}
 
-		if ( $dataValue->isValid() ) {
-			$dataItem = $dataValue->getDataItem();
+		$dataItem = $dataValue->getDataItem();
 
+		if ( $dataItem instanceof WikiPage ) {
 			$title = SpecialPage::getTitleFor( 'ExportRDF', $dataItem->getTitle()->getPrefixedText() );
 
 			$this->getOutput()->setIndicators( [

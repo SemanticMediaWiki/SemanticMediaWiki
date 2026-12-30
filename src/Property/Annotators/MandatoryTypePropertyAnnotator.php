@@ -4,6 +4,7 @@ namespace SMW\Property\Annotators;
 
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
@@ -66,15 +67,16 @@ class MandatoryTypePropertyAnnotator extends PropertyAnnotatorDecorator {
 		$property = new Property( '_SUBP' );
 		$semanticData = $this->getSemanticData();
 
-		if ( !$semanticData->hasProperty( $property ) ) {
-			return;
-		}
-
 		$dataItems = $semanticData->getPropertyValues(
 			$property
 		);
 
 		$dataItem = end( $dataItems );
+
+		if ( !$dataItem instanceof WikiPage ) {
+			return;
+		}
+
 		$parentProperty = Property::newFromUserLabel( $dataItem->getDBKey() );
 
 		if ( $parentProperty->isUserDefined() ) {

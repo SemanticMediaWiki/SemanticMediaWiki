@@ -3,8 +3,10 @@
 namespace SMW\Property;
 
 use RuntimeException;
+use SMW\DataItems\Blob;
 use SMW\DataItems\Boolean;
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Number;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
@@ -191,7 +193,8 @@ class SpecificationLookup {
 		$dataItems = $this->getSpecification( $property, new Property( '_PVUC' ) );
 
 		if ( is_array( $dataItems ) && $dataItems !== [] ) {
-			$hasUniquenessConstraint = end( $dataItems )->getBoolean();
+			$dataItem = end( $dataItems );
+			$hasUniquenessConstraint = $dataItem instanceof Boolean && $dataItem->getBoolean();
 		}
 
 		return $hasUniquenessConstraint;
@@ -257,7 +260,11 @@ class SpecificationLookup {
 		$dataItems = $this->getSpecification( $property, new Property( '_PVAP' ) );
 
 		if ( is_array( $dataItems ) && $dataItems !== [] ) {
-			$allowsPattern = end( $dataItems )->getString();
+			$dataItem = end( $dataItems );
+
+			if ( $dataItem instanceof Blob ) {
+				$allowsPattern = $dataItem->getString();
+			}
 		}
 
 		return $allowsPattern;
@@ -312,7 +319,10 @@ class SpecificationLookup {
 
 		if ( $dataItems !== false && $dataItems !== [] ) {
 			$dataItem = end( $dataItems );
-			$displayPrecision = abs( (int)$dataItem->getNumber() );
+
+			if ( $dataItem instanceof Number ) {
+				$displayPrecision = abs( (int)$dataItem->getNumber() );
+			}
 		}
 
 		return $displayPrecision;
@@ -331,7 +341,9 @@ class SpecificationLookup {
 
 		if ( $dataItems !== false && $dataItems !== [] ) {
 			foreach ( $dataItems as $dataItem ) {
-				$units = array_merge( $units, preg_split( '/\s*,\s*/u', $dataItem->getString() ) );
+				if ( $dataItem instanceof Blob ) {
+					$units = array_merge( $units, preg_split( '/\s*,\s*/u', $dataItem->getString() ) );
+				}
 			}
 		}
 

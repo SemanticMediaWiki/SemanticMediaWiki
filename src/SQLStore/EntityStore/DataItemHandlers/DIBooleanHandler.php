@@ -5,6 +5,7 @@ namespace SMW\SQLStore\EntityStore\DataItemHandlers;
 use SMW\DataItems\Boolean;
 use SMW\DataItems\DataItem;
 use SMW\SQLStore\EntityStore\DataItemHandler;
+use SMW\SQLStore\EntityStore\Exception\DataItemHandlerException;
 use SMW\SQLStore\TableBuilder\FieldType;
 
 /**
@@ -52,6 +53,10 @@ class DIBooleanHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getWhereConds( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Boolean ) {
+			throw DataItemHandlerException::newForUnexpectedType( Boolean::class, $dataItem );
+		}
+
 		// PgSQL returns as t and f and need special handling http://archives.postgresql.org/pgsql-php/2010-02/msg00005.php
 		if ( $this->isDbType( 'postgres' ) ) {
 			$value = $dataItem->getBoolean() ? 't' : 'f';
@@ -70,6 +75,10 @@ class DIBooleanHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Boolean ) {
+			throw DataItemHandlerException::newForUnexpectedType( Boolean::class, $dataItem );
+		}
+
 		// PgSQL returns as t and f and need special handling http://archives.postgresql.org/pgsql-php/2010-02/msg00005.php
 		if ( $this->isDbType( 'postgres' ) ) {
 			$value = $dataItem->getBoolean() ? 't' : 'f';

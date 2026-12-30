@@ -207,14 +207,13 @@ class PropertyValue extends DataValue {
 	 * @return bool
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() !== DataItem::TYPE_PROPERTY ) {
+		if ( !$dataItem instanceof Property ) {
 			return false;
 		}
 
-		// @phan-suppress-next-line PhanTypeMismatchProperty
 		$this->inceptiveProperty = $dataItem;
 		$this->m_dataitem = $dataItem;
-		$this->preferredLabel = $this->m_dataitem->getPreferredLabel();
+		$this->preferredLabel = $dataItem->getPreferredLabel();
 
 		// @phan-suppress-next-line PhanTypeObjectUnsetDeclaredProperty
 		unset( $this->m_wikipage );

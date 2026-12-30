@@ -86,6 +86,8 @@ class Serializer {
 		$label = $printRequest->getLabel();
 		$data = $printRequest->getData();
 
+		$property = $printRequest->getProperty();
+
 		if ( $data->isVisible() ) {
 			// #1564
 			// Use the canonical form for predefined properties to ensure
@@ -96,21 +98,20 @@ class Serializer {
 				// If the preferred label and invoked label are the same
 				// then no additional label is required as the label is
 				// recognized as being available by the system
-				if ( $label === $data->getLastPropertyChainValue()->getDataItem()->getPreferredLabel() ) {
+				if ( $property !== null && $label === $property->getPreferredLabel() ) {
 					$label = $printname;
 				}
-			} else {
+			} elseif ( $property !== null ) {
+				$printname = $property->getCanonicalLabel();
 
-				$printname = $data->getDataItem()->getCanonicalLabel();
-
-				if ( $label === $data->getDataItem()->getPreferredLabel() ) {
+				if ( $label === $property->getPreferredLabel() ) {
 					$label = $printname;
 				}
 
 				// Don't carry a localized label for a predefined property
 				// (fetched via the wikiValue)
-				if ( !$data->getDataItem()->isUserDefined() && $label === $data->getWikiValue() ) {
-					$label = $data->getDataItem()->getCanonicalLabel();
+				if ( !$property->isUserDefined() && $label === $data->getWikiValue() ) {
+					$label = $printname;
 				}
 			}
 		}

@@ -66,13 +66,9 @@ class NumberValueDescriptionBuilder extends DescriptionBuilder {
 
 		$this->dataValue->setUserValue( $value );
 
-		if ( !$this->dataValue->isValid() ) {
-			return $this->descriptionFactory->newThingDescription();
-		}
-
 		$dataItem = $this->dataValue->getDataItem();
 
-		if ( $this->getErrors() !== [] ) {
+		if ( !$dataItem instanceof Number ) {
 			return $this->descriptionFactory->newThingDescription();
 		}
 

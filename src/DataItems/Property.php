@@ -382,7 +382,7 @@ class Property extends DataItem {
 	 * @since 1.6
 	 */
 	public function equals( DataItem $di ): bool {
-		if ( $di->getDIType() !== DataItem::TYPE_PROPERTY ) {
+		if ( !$di instanceof self ) {
 			return false;
 		}
 

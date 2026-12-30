@@ -107,6 +107,12 @@ class QueryResultLookup {
 	 * @param bool $greater Should the values be bigger? Set false for smaller values.
 	 */
 	public function doQueryForNearbyResults( PageRequestOptions $pageRequestOptions, $count, $greater = true ): array {
+		$property = $pageRequestOptions->property->getDataItem();
+
+		if ( !$property instanceof Property ) {
+			return [];
+		}
+
 		$comparator = $greater ? SMW_CMP_GRTR : SMW_CMP_LESS;
 		$sortOrder = $greater ? 'ASC' : 'DESC';
 
@@ -121,12 +127,12 @@ class QueryResultLookup {
 		} else {
 			$description = $descriptionFactory->newValueDescription(
 				$pageRequestOptions->value->getDataItem(),
-				$pageRequestOptions->property->getDataItem(),
+				$property,
 				$comparator
 			);
 
 			$description = $descriptionFactory->newSomeProperty(
-				$pageRequestOptions->property->getDataItem(),
+				$property,
 				$description
 			);
 		}
@@ -137,7 +143,7 @@ class QueryResultLookup {
 		$query->setOffset( $pageRequestOptions->offset );
 		$query->sort = true;
 		$query->sortkeys = [
-			$pageRequestOptions->property->getDataItem()->getKey() => $sortOrder
+			$property->getKey() => $sortOrder
 		];
 
 		// Note: printrequests change the caption of properties they
@@ -229,6 +235,10 @@ class QueryResultLookup {
 
 		$DIProperty = $pageRequestOptions->property->getDataItem();
 		$dataItem = $pageRequestOptions->value->getDataItem();
+
+		if ( !$DIProperty instanceof Property ) {
+			return [];
+		}
 
 		// override $DIProperty for reference datatype
 		// with the first multiValue property

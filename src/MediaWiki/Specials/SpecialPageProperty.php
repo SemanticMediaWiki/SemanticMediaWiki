@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki\Specials;
 
 use MediaWiki\SpecialPage\SpecialPage;
+use SMW\DataItems\Property;
 use SMW\DataModel\SequenceMap;
 use SMW\DataValueFactory;
 use SMW\Encoder;
@@ -123,8 +124,11 @@ class SpecialPageProperty extends SpecialPage {
 			$pagename = $subject->getPrefixedText();
 		}
 
-		if ( $propertyValue->isValid() ) {
-			$propname = $propertyValue->getWikiValue();
+		$property = $propertyValue->getDataItem();
+
+		// Not the preferred label, which need not work as a property name
+		if ( $property instanceof Property ) {
+			$propname = $property->getLabel();
 		}
 
 		$options->set( 'from', $pagename );
@@ -152,7 +156,7 @@ class SpecialPageProperty extends SpecialPage {
 			$requestOptions = new RequestOptions();
 			$requestOptions->setLimit( (int)$options->get( 'limit' ) + 1 );
 			$requestOptions->setOffset( (int)$options->get( 'offset' ) );
-			$requestOptions->sort = !SequenceMap::canMap( $propertyValue->getDataItem() );
+			$requestOptions->sort = !SequenceMap::canMap( $property );
 
 			// Restrict the request otherwise the entire SemanticData record
 			// is fetched which can in case of a subject with a large
@@ -164,7 +168,7 @@ class SpecialPageProperty extends SpecialPage {
 
 			$results = $this->store->getPropertyValues(
 				$dataItem,
-				$propertyValue->getDataItem(),
+				$property,
 				$requestOptions
 			);
 

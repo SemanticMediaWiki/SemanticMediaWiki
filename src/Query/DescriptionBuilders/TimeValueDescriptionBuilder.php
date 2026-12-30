@@ -67,18 +67,15 @@ class TimeValueDescriptionBuilder extends DescriptionBuilder {
 		$this->dataValue->setOption( TimeValue::OPT_QUERY_COMP_CONTEXT, true );
 		$this->dataValue->setUserValue( $value );
 
-		if ( !$this->dataValue->isValid() ) {
+		$dataItem = $this->dataValue->getDataItem();
+
+		if ( !$dataItem instanceof Time ) {
 			return $this->descriptionFactory->newThingDescription();
 		}
 
-		$dataItem = $this->dataValue->getDataItem();
 		$property = $this->dataValue->getProperty();
 
 		$upperLimitDataItem = $this->getUpperLimit( $dataItem );
-
-		if ( $this->getErrors() !== [] ) {
-			return $this->descriptionFactory->newThingDescription();
-		}
 
 		if ( $comparator === SMW_CMP_LIKE ) {
 			$description = $this->descriptionFactory->newConjunction( [
@@ -97,13 +94,9 @@ class TimeValueDescriptionBuilder extends DescriptionBuilder {
 		return $description ?? $this->descriptionFactory->newThingDescription();
 	}
 
-	private function getUpperLimit( $dataItem ) {
+	private function getUpperLimit( Time $dataItem ): Time {
 		$prec = $dataItem->getPrecision();
 		$dateTime = $dataItem->asDateTime();
-
-		if ( $dateTime === false ) {
-			return $this->addError( 'Cannot compute interval for ' . $dataItem->getSerialization() );
-		}
 
 		if ( $prec === Time::PREC_Y ) {
 			$dateTime->add( new DateInterval( 'P1Y' ) );

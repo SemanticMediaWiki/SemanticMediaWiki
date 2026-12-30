@@ -82,6 +82,10 @@ class DIGeoCoordinateHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof GeoCoord ) {
+			throw DataItemHandlerException::newForUnexpectedType( GeoCoord::class, $dataItem );
+		}
+
 		return [
 			'o_serialized' => $dataItem->getSerialization(),
 			'o_lat' => (string)$dataItem->getLatitude(),

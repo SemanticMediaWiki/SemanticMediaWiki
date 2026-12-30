@@ -106,17 +106,17 @@ class ValueMatchConditionBuilder {
 	}
 
 	protected function getMatchableTextFromDescription( ValueDescription $description ): string|false {
-		$matchableText = false;
+		$dataItem = $description->getDataItem();
 
-		if ( $description->getDataItem() instanceof Blob ) {
-			$matchableText = $description->getDataItem()->getString();
+		if ( $dataItem instanceof Blob ) {
+			return $dataItem->getString();
 		}
 
-		if ( $description->getDataItem() instanceof Uri || $description->getDataItem() instanceof WikiPage ) {
-			$matchableText = $description->getDataItem()->getSortKey();
+		if ( $dataItem instanceof Uri || $dataItem instanceof WikiPage ) {
+			return $dataItem->getSortKey();
 		}
 
-		return $matchableText;
+		return false;
 	}
 
 }

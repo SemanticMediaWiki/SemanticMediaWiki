@@ -84,14 +84,16 @@ class QueryToken {
 
 		$isProximate = $description->getComparator() === SMW_CMP_LIKE || $description->getComparator() === SMW_CMP_PRIM_LIKE;
 
+		$dataItem = $description->getDataItem();
+
 		// [[SomeProperty::~*Foo*]] / [[SomeProperty::like:*Foo*]]
-		if ( $isProximate && $description->getDataItem() instanceof Blob ) {
-			return $this->addTokensFromText( $description->getDataItem()->getString() );
+		if ( $isProximate && $dataItem instanceof Blob ) {
+			return $this->addTokensFromText( $dataItem->getString() );
 		}
 
 		// [[~~* ... *]]
-		if ( $description->getDataItem() instanceof WikiPage && strpos( $description->getDataItem()->getDBKey(), '~' ) !== false ) {
-			return $this->addTokensFromText( $description->getDataItem()->getDBKey() );
+		if ( $dataItem instanceof WikiPage && strpos( $dataItem->getDBKey(), '~' ) !== false ) {
+			return $this->addTokensFromText( $dataItem->getDBKey() );
 		}
 	}
 

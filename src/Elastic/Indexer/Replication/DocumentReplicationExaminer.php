@@ -6,6 +6,7 @@ use Elasticsearch\Common\Exceptions\BadRequest400Exception;
 use Exception;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\Time;
 use SMW\DataItems\WikiPage;
 use SMW\RequestOptions;
 use SMW\Store;
@@ -224,6 +225,10 @@ class DocumentReplicationExaminer {
 
 		if ( $dataItem->equals( $status['modification_date'] ) ) {
 			return false;
+		}
+
+		if ( !$dataItem instanceof Time ) {
+			return $this->newReplicationError( ReplicationError::TYPE_MODIFICATION_DATE_MISSING, [ 'id' => $id ] );
 		}
 
 		$data = [

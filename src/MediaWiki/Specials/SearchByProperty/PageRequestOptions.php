@@ -2,6 +2,7 @@
 
 namespace SMW\MediaWiki\Specials\SearchByProperty;
 
+use SMW\DataItems\Property;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\NumberValue;
@@ -90,12 +91,14 @@ class PageRequestOptions {
 			str_replace( [ '_' ], [ ' ' ], $property )
 		);
 
-		if ( !$this->property->isValid() ) {
+		$dataItem = $this->property->getDataItem();
+
+		if ( !$dataItem instanceof Property ) {
 			$this->propertyString = $property;
 			$this->value = null;
 			$this->valueString = $value;
 		} else {
-			$this->propertyString = $this->property->getDataItem()->getLabel();
+			$this->propertyString = $dataItem->getLabel();
 			$this->valueString = $this->getValue( (string)$value, $escaped );
 		}
 

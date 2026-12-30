@@ -201,6 +201,10 @@ class ExportController {
 				$inprops = StoreFactory::getStore()->getInProperties( $diWikiPage );
 
 				foreach ( $inprops as $inprop ) {
+					if ( !$inprop instanceof Property ) {
+						continue;
+					}
+
 					$propWikiPage = $inprop->getCanonicalDiWikiPage();
 
 					if ( $propWikiPage !== null ) {

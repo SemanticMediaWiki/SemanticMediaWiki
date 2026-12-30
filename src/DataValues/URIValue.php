@@ -159,7 +159,7 @@ class URIValue extends DataValue {
 	 * @see DataValue::loadDataItem()
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() !== DataItem::TYPE_URI ) {
+		if ( !$dataItem instanceof Uri ) {
 			return false;
 		}
 

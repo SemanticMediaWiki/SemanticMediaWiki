@@ -4,9 +4,11 @@ namespace SMW\DataModel;
 
 use MediaWiki\Json\JsonDeserializable;
 use MediaWiki\Json\JsonDeserializer;
+use SMW\DataItems\Blob;
 use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\Time;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
@@ -449,7 +451,7 @@ class SemanticData implements JsonDeserializable {
 			$dataItem = $dataItem->getSemanticData()->getSubject();
 		}
 
-		if ( $property->getKey() === Property::TYPE_MODIFICATION_DATE ) {
+		if ( $property->getKey() === Property::TYPE_MODIFICATION_DATE && $dataItem instanceof Time ) {
 			$this->setOption( self::OPT_LAST_MODIFIED, $dataItem->getMwTimestamp() );
 		}
 
@@ -485,10 +487,10 @@ class SemanticData implements JsonDeserializable {
 		if ( !isset( $this->mPropVals[$key][$hash] ) ) {
 
 			// Count categories differently
-			if ( $key === '_INST' ) {
-				$this->countMap[$key][$dataItem->getDBKey()] = 1;
-			} else {
+			if ( $key !== '_INST' ) {
 				$this->countMap[$key]++;
+			} elseif ( $dataItem instanceof WikiPage ) {
+				$this->countMap[$key][$dataItem->getDBKey()] = 1;
 			}
 		}
 
@@ -510,7 +512,7 @@ class SemanticData implements JsonDeserializable {
 		// Account for things like DISPLAYTITLE or DEFAULTSORT which are only set
 		// after #subobject has been processed therefore keep them in-memory
 		// for a post process
-		if ( $this->mSubject->getSubobjectName() === '' && $key === Property::TYPE_SORTKEY ) {
+		if ( $this->mSubject->getSubobjectName() === '' && $key === Property::TYPE_SORTKEY && $dataItem instanceof Blob ) {
 			foreach ( $this->getSubSemanticData() as $subSemanticData ) {
 				$subSemanticData->setExtensionData( 'sort.extension', $dataItem->getString() );
 			}

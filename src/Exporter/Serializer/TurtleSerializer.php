@@ -3,6 +3,7 @@
 namespace SMW\Exporter\Serializer;
 
 use InvalidArgumentException;
+use SMW\DataItems\WikiPage;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
 use SMW\Exporter\Element\ExpElement;
@@ -174,12 +175,11 @@ class TurtleSerializer extends Serializer {
 		}
 
 		$subject = $data->getSubject();
+		$dataItem = $subject->getDataItem();
 
 		// Avoid posting turtle property declarations already known for the
 		// subject more than once
-		if (
-			$subject->getDataItem() !== null &&
-			$subject->getDataItem()->getNamespace() === SMW_NS_PROPERTY ) {
+		if ( $dataItem instanceof WikiPage && $dataItem->getNamespace() === SMW_NS_PROPERTY ) {
 
 			$hash = $data->getHash();
 			$poolCache = InMemoryPoolCache::getInstance()->getPoolCacheById( 'turtle.serializer' );

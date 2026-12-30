@@ -59,13 +59,19 @@ class ValueDescriptionInterpreter implements DescriptionInterpreter {
 	public function interpretDescription( Description $description ): QuerySegment {
 		$query = new QuerySegment();
 
-		if ( !$description instanceof ValueDescription || !$description->getDataItem() instanceof WikiPage ) {
+		if ( !$description instanceof ValueDescription ) {
+			return $query;
+		}
+
+		$dataItem = $description->getDataItem();
+
+		if ( !$dataItem instanceof WikiPage ) {
 			return $query;
 		}
 
 		$comparator = $description->getComparator();
 		$property = $description->getProperty();
-		$value = $description->getDataItem()->getSortKey();
+		$value = $dataItem->getSortKey();
 
 		// A simple value match using the `~~Foo` will initiate a fulltext
 		// search without being bound to a property allowing a broad match
@@ -86,8 +92,6 @@ class ValueDescriptionInterpreter implements DescriptionInterpreter {
 
 		if ( $comparator === SMW_CMP_EQ ) {
 			$query->type = QuerySegment::Q_VALUE;
-			$dataItem = $description->getDataItem();
-
 			$oid = $this->store->getObjectIds()->getSMWPageID(
 				$dataItem->getDBkey(),
 				$dataItem->getNamespace(),

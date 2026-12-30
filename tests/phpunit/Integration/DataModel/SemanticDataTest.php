@@ -5,6 +5,7 @@ namespace SMW\Tests\Integration\DataModel;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use SMW\DataItems\Error;
 use SMW\DataItems\Property;
 use SMW\DataItems\Time;
 use SMW\DataItems\WikiPage;
@@ -470,6 +471,24 @@ class SemanticDataTest extends TestCase {
 			1272508903,
 			$instance->getOption( SemanticData::OPT_LAST_MODIFIED )
 		);
+	}
+
+	/**
+	 * @dataProvider valueOfAnotherKindProvider
+	 */
+	public function testValueOfAnotherKindIsKept( string $propertyKey ) {
+		$instance = new SemanticData( new WikiPage( 'Foo', NS_MAIN ) );
+		$property = new Property( $propertyKey );
+		$value = new Error( [ 'No such value' ] );
+
+		$instance->addPropertyObjectValue( $property, $value );
+
+		$this->assertSame( [ $value ], $instance->getPropertyValues( $property ) );
+	}
+
+	public static function valueOfAnotherKindProvider(): iterable {
+		yield 'modification date' => [ '_MDAT' ];
+		yield 'category' => [ '_INST' ];
 	}
 
 	public function testVisibility() {

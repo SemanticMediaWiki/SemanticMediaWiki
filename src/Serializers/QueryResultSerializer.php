@@ -5,7 +5,12 @@ namespace SMW\Serializers;
 use MediaWiki\Title\Title;
 use OutOfBoundsException;
 use Serializers\DispatchableSerializer;
+use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
+use SMW\DataItems\GeoCoord;
+use SMW\DataItems\Number;
+use SMW\DataItems\Time;
+use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
 use SMW\Query\PrintRequest;
 use SMW\Query\QueryResult;
@@ -74,8 +79,8 @@ class QueryResultSerializer implements DispatchableSerializer {
 	 * @return array|string|int|float
 	 */
 	public static function getSerialization( DataItem $dataItem, $printRequest = null ): array|string|int|float {
-		switch ( $dataItem->getDIType() ) {
-			case DataItem::TYPE_WIKIPAGE:
+		switch ( true ) {
+			case $dataItem instanceof WikiPage:
 				// Support for a deserializable _rec type with 0.6
 				if ( $printRequest !== null && strpos( $printRequest->getTypeID(), '_rec' ) !== false ) {
 					$recordValue = DataValueFactory::getInstance()->newDataValueByItem(
@@ -86,7 +91,9 @@ class QueryResultSerializer implements DispatchableSerializer {
 					// A record that cannot be resolved (e.g. a monolingual text value
 					// without a container reference) carries an error item instead of
 					// the semantic data the loop below relies on.
-					if ( $recordValue->getDataItem()->getDIType() === DataItem::TYPE_ERROR ) {
+					$container = $recordValue->getDataItem();
+
+					if ( !$container instanceof Container ) {
 						$result = [];
 						break;
 					}
@@ -103,7 +110,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 							'item'   => []
 						];
 
-						foreach ( $recordValue->getDataItem()->getSemanticData()->getPropertyValues( $property ) as $value ) {
+						foreach ( $container->getSemanticData()->getPropertyValues( $property ) as $value ) {
 
 							if ( $property->findPropertyValueType() === '_qty' ) {
 								$dataValue = DataValueFactory::getInstance()->newDataValueByItem( $value, $property );
@@ -134,7 +141,7 @@ class QueryResultSerializer implements DispatchableSerializer {
 					];
 				}
 				break;
-			case DataItem::TYPE_NUMBER:
+			case $dataItem instanceof Number:
 				// dataitems and datavalues
 				// Quantity is a datavalue type that belongs to dataitem
 				// type number which means in order to identify the correct
@@ -152,10 +159,10 @@ class QueryResultSerializer implements DispatchableSerializer {
 					$result = $dataItem->getNumber();
 				}
 				break;
-			case DataItem::TYPE_GEO:
+			case $dataItem instanceof GeoCoord:
 				$result = $dataItem->getCoordinateSet();
 				break;
-			case DataItem::TYPE_TIME:
+			case $dataItem instanceof Time:
 				$result = [
 					'timestamp' => $dataItem->getMwTimestamp(),
 					'raw' => $dataItem->getSerialization()

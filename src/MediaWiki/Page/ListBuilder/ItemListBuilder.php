@@ -7,6 +7,7 @@ use MediaWiki\Html\Html;
 use MediaWiki\Skin\SkinComponentUtils;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\Localizer\Message;
 use SMW\MediaWiki\Page\ListBuilder as ColsListBuilder;
 use SMW\RequestOptions;
@@ -171,13 +172,16 @@ class ItemListBuilder {
 
 		if ( $more ) {
 			$message = $this->msg( [ 'smw-propertylist-count-more-available', $this->itemCount ] );
-			$colsListBuilder->setLastItemFormatter( $this->getLastItemFormatter( $property, $dataItem ) );
+
+			if ( $dataItem instanceof WikiPage ) {
+				$colsListBuilder->setLastItemFormatter( $this->getLastItemFormatter( $property, $dataItem ) );
+			}
 		}
 
 		return "\n<p>" . $message . $colsListBuilder->getColumnList( $subjectList, 5 );
 	}
 
-	private function getLastItemFormatter( Property $property, DataItem $dataItem ) {
+	private function getLastItemFormatter( Property $property, WikiPage $dataItem ) {
 		return function () use ( $property, $dataItem ) {
 			return Html::element(
 				'a',

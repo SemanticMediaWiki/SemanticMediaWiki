@@ -2,6 +2,7 @@
 
 namespace SMW\Query\Processor;
 
+use SMW\DataItems\Property;
 use SMW\DataValueFactory;
 use SMW\DataValues\PropertyValue;
 use SMW\Localizer\Localizer;
@@ -409,8 +410,10 @@ class QueryCreator implements QueryContext {
 					$this->normalize_sort( trim( $sort ) )
 				);
 
-				if ( $propertyValue->isValid() ) {
-					$sortKey = $propertyValue->getDataItem()->getKey();
+				$property = $propertyValue->getDataItem();
+
+				if ( $property instanceof Property ) {
+					$sortKey = $property->getKey();
 				} else {
 					$sortErros = array_merge( $sortErros, $propertyValue->getErrors() );
 				}

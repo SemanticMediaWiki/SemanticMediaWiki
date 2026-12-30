@@ -61,8 +61,9 @@ class RepositoryRedirectLookup {
 			return $expNsResource;
 		}
 
-		if ( ( $expNsResource->getDataItem() instanceof WikiPage ) &&
-			   $expNsResource->getDataItem()->getSubobjectName() !== '' ) {
+		$dataItem = $expNsResource->getDataItem();
+
+		if ( $dataItem instanceof WikiPage && $dataItem->getSubobjectName() !== '' ) {
 			return $expNsResource;
 		}
 

@@ -2,8 +2,12 @@
 
 namespace SMW\Elastic\Indexer;
 
-use SMW\DataItems\DataItem;
+use SMW\DataItems\Blob;
+use SMW\DataItems\Boolean;
+use SMW\DataItems\Number;
 use SMW\DataItems\Property;
+use SMW\DataItems\Time;
+use SMW\DataItems\Uri;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataTypeRegistry;
@@ -181,13 +185,11 @@ class DocumentCreator {
 
 			foreach ( $semanticData->getPropertyValues( $property ) as $dataItem ) {
 
-				$type = $dataItem->getDIType();
-
-				if ( $type === DataItem::TYPE_NUMBER ) {
+				if ( $dataItem instanceof Number ) {
 					$values["$fieldType"][] = $dataItem->getNumber();
-				} elseif ( $type === DataItem::TYPE_BOOLEAN ) {
+				} elseif ( $dataItem instanceof Boolean ) {
 					$values["$fieldType"][] = $dataItem->getBoolean();
-				} elseif ( $type === DataItem::TYPE_TIME ) {
+				} elseif ( $dataItem instanceof Time ) {
 					// `datField` (time value) is a numeric field (JD number) to
 					// enable us to use ranges on dates with values being representable
 					// from January 1, 4713 BC (proleptic Julian calendar)
@@ -258,14 +260,14 @@ class DocumentCreator {
 							Document::TYPE_UPSERT
 						) );
 					}
-				} elseif ( $type === DataItem::TYPE_BLOB ) {
+				} elseif ( $dataItem instanceof Blob ) {
 
 					// Used for `compatibilityMode`
 					$val = htmlspecialchars_decode( trim( $dataItem->getString() ), ENT_QUOTES );
 
 					// #3020, 3035
 					if ( $valueType === '_keyw' ) {
-						$val = $dataItem->normalize( $val );
+						$val = Blob::normalize( $val );
 					}
 
 					// Remove control chars and avoid Elasticsearch to throw a
@@ -274,7 +276,7 @@ class DocumentCreator {
 					$values["$fieldType"][] = TextSanitizer::removeLinks(
 						mb_convert_encoding( $val, 'UTF-8', 'UTF-8' )
 					);
-				} elseif ( $type === DataItem::TYPE_URI ) {
+				} elseif ( $dataItem instanceof Uri ) {
 
 					// Used for `compatibilityMode`
 					$values["$fieldType"][] = $dataItem->getSerialization();

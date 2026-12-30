@@ -166,11 +166,15 @@ class PrintRequest {
 	/**
 	 * @since 3.0
 	 *
-	 * @return string
+	 * @return string|null
 	 */
 	public function getCanonicalLabel() {
 		if ( $this->m_mode === self::PRINT_PROP ) {
-			return $this->m_data->getDataItem()->getCanonicalLabel();
+			$property = $this->getProperty();
+
+			if ( $property !== null ) {
+				return $property->getCanonicalLabel();
+			}
 		} elseif ( $this->m_mode === self::PRINT_CHAIN ) {
 			return $this->m_data->getDataItem()->getString();
 		} elseif ( $this->m_mode === self::PRINT_CATS ) {
