@@ -10,41 +10,11 @@ use Phan\PluginV3\SuppressionCapability;
 use Phan\Suggestion;
 
 /**
- * Leaves out the undeclared methods that are no mistake, so that Phan can report
- * all others, such as those that a MediaWiki version removed.
+ * Leaves out the methods that SMW calls only on the MediaWiki versions that have them,
+ * so that Phan can report all other undeclared methods.
  */
 class UndeclaredMethodPlugin extends PluginV3 implements SuppressionCapability {
 
-	/**
-	 * Types on which SMW calls methods that only a subclass or an implementation has.
-	 */
-	private const BASE_TYPES = [
-		'\ParamProcessor\ParamDefinition',
-		'\SMW\DataValues\ValueFormatters\ValueFormatter',
-		'\SMW\DataValues\ValueParsers\ValueParser',
-		'\SMW\EventDispatcher\EventDispatcher',
-		'\SMW\EventDispatcher\EventListenerCollection',
-		'\SMW\Exporter\Element',
-		'\SMW\Exporter\Element\ExpElement',
-		'\SMW\MediaWiki\Connection\Database',
-		'\SMW\MediaWiki\Permission\PermissionAware',
-		'\SMW\MediaWiki\Specials\Admin\ActionableTask',
-		'\SMW\MediaWiki\Specials\Admin\TaskHandler',
-		'\SMW\Query\DescriptionBuilders\DescriptionBuilder',
-		'\SMW\Query\Language\Description',
-		'\SMW\Query\Language\ValueDescription',
-		'\SMW\Query\ProfileAnnotator',
-		'\SMW\Query\ResultPrinter',
-		'\SMW\SPARQLStore\RepositoryConnection',
-		'\SMW\SQLStore\EntityStore\DataItemHandler',
-		'\SMW\Schema\Filters\FilterTrait',
-		'\SMW\Schema\Schema',
-		'\SMW\Schema\SchemaFilter',
-	];
-
-	/**
-	 * Methods that SMW calls only on the MediaWiki versions that have them.
-	 */
 	private const SINCE_VERSION = [
 		'\MediaWiki\Feed\ChannelFeed::outputFooter' => '1.46',
 		'\MediaWiki\Feed\ChannelFeed::outputHeader' => '1.46',
@@ -80,10 +50,7 @@ class UndeclaredMethodPlugin extends PluginV3 implements SuppressionCapability {
 			return false;
 		}
 
-		$method = (string)$parameters[0];
-
-		return in_array( strstr( $method, '::', true ), self::BASE_TYPES, true ) ||
-			$this->isMissingInThisVersion( $method );
+		return $this->isMissingInThisVersion( (string)$parameters[0] );
 	}
 
 	private function isMissingInThisVersion( string $method ): bool {

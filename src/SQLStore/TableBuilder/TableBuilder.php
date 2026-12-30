@@ -9,6 +9,7 @@ use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\TableBuilder as TableBuilderInterface;
 use SMW\Utils\CliMsgFormatter;
 use Wikimedia\Rdbms\IDatabase;
+use Wikimedia\Rdbms\IMaintainableDatabase;
 
 /**
  * @license GPL-2.0-or-later
@@ -34,6 +35,8 @@ abstract class TableBuilder implements TableBuilderInterface, MessageReporterAwa
 
 	/**
 	 * @since 2.5
+	 *
+	 * @param IMaintainableDatabase $connection
 	 */
 	protected function __construct( protected $connection ) {
 	}

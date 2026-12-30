@@ -12,6 +12,7 @@ use SMW\SPARQLStore\QueryEngine\Condition\FalseCondition;
 use SMW\SPARQLStore\QueryEngine\Condition\WhereCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreter;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -46,6 +47,10 @@ class ClassDescriptionInterpreter implements DescriptionInterpreter {
 	 * {@inheritDoc}
 	 */
 	public function interpretDescription( Description $description ): Condition {
+		if ( !$description instanceof ClassDescription ) {
+			throw new UnexpectedValueException( 'Expected ClassDescription' );
+		}
+
 		$joinVariable = $this->conditionBuilder->getJoinVariable();
 		$orderByProperty = $this->conditionBuilder->getOrderByProperty();
 

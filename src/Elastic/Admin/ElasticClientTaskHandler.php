@@ -236,11 +236,9 @@ class ElasticClientTaskHandler extends TaskHandler implements ActionableTask {
 
 		foreach ( $this->taskHandlers as $taskHandler ) {
 
-			if ( !$taskHandler instanceof ActionableTask ) {
-				continue;
+			if ( $taskHandler instanceof TaskHandler ) {
+				$list .= $taskHandler->getHtml();
 			}
-
-			$list .= $taskHandler->getHtml();
 		}
 
 		$info = ( new JsonView() )->create(

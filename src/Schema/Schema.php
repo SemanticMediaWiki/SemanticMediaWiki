@@ -3,6 +3,11 @@
 namespace SMW\Schema;
 
 /**
+ * Every schema must also have the following method, although this interface does
+ * not declare it:
+ *
+ * @method string jsonSerialize()
+ *
  * @license GPL-2.0-or-later
  * @since 3.0
  *

@@ -542,6 +542,7 @@ abstract class DataValue {
 		$descriptionBuilder = $descriptionBuilderRegistry->getDescriptionBuilder( $this );
 
 		$descriptionBuilder->clearErrors();
+		// @phan-suppress-next-line PhanUndeclaredMethod Every description builder has it, with differing parameter types
 		$description = $descriptionBuilder->newDescription( $this, $value );
 
 		foreach ( $descriptionBuilder->getErrors() as $error ) {

@@ -5,6 +5,21 @@ namespace SMW\SPARQLStore;
 use SMW\SPARQLStore\QueryEngine\RepositoryResult;
 
 /**
+ * Every connection must also have the following methods. SMW calls them on any connection,
+ * although this interface does not declare them:
+ *
+ * @method string|null getEndpoint( $type )
+ * @method int getLastErrorCode()
+ * @method bool shouldPing()
+ * @method bool ping( $endpointType = self::QUERY_ENDPOINT )
+ * @method bool insertData( string $triples, array $extraNamespaces = [] )
+ * @method bool insertDelete( $insertPattern, $deletePattern, $where, array $extraNamespaces = [] )
+ * @method bool deleteContentByValue( $propertyName, $objectName, $extraNamespaces = [] )
+ * @method bool deleteAll()
+ * @method RepositoryResult selectCount( string $variable, string $where, array $options = [], array $extraNamespaces = [] )
+ * @method string getSparqlForAsk( string $where, array $extraNamespaces = [] )
+ * @method string getSparqlForSelect( $vars, string $where, array $options = [], array $extraNamespaces = [] )
+ *
  * @license GPL-2.0-or-later
  * @since 2.2
  *

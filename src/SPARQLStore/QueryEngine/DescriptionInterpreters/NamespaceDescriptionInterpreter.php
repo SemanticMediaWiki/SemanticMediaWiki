@@ -11,6 +11,7 @@ use SMW\Query\Language\NamespaceDescription;
 use SMW\SPARQLStore\QueryEngine\Condition\WhereCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreter;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -45,6 +46,10 @@ class NamespaceDescriptionInterpreter implements DescriptionInterpreter {
 	 * {@inheritDoc}
 	 */
 	public function interpretDescription( Description $description ): WhereCondition {
+		if ( !$description instanceof NamespaceDescription ) {
+			throw new UnexpectedValueException( 'Expected NamespaceDescription' );
+		}
+
 		$joinVariable = $this->conditionBuilder->getJoinVariable();
 		$orderByProperty = $this->conditionBuilder->getOrderByProperty();
 

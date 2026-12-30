@@ -280,6 +280,7 @@ class SomePropertyInterpreter implements DescriptionInterpreter {
 		if ( method_exists( $description, 'getSQLCondition' ) ) {
 			$fields = $diHandler->getTableFields();
 
+			// @phan-suppress-next-line PhanUndeclaredMethod
 			$where = $description->getSQLCondition(
 				$query->alias,
 				array_keys( $fields ),

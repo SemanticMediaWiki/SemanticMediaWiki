@@ -9,6 +9,8 @@ use SMW\Schema\SchemaFilter;
 /**
  * @private
  *
+ * @method string getName()
+ *
  * @license GPL-2.0-or-later
  * @since 3.2
  *
@@ -63,6 +65,8 @@ trait FilterTrait {
 	 * found as part of the filtering process.
 	 *
 	 * @since 3.2
+	 *
+	 * @return array
 	 */
 	public function getLog(): iterable {
 		$matches = $this->getMatches();
@@ -71,7 +75,8 @@ trait FilterTrait {
 			$this->getName() => count( $matchArray )
 		];
 
-		if ( $this->nodeFilter instanceof SchemaFilter ) {
+		if ( $this->nodeFilter !== null && method_exists( $this->nodeFilter, 'getLog' ) ) {
+			// @phan-suppress-next-line PhanUndeclaredMethod
 			$log += $this->nodeFilter->getLog();
 		}
 

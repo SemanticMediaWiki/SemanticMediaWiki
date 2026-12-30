@@ -10,6 +10,7 @@ use SMW\Query\ProfileAnnotators\DurationProfileAnnotator;
 use SMW\Query\ProfileAnnotators\FormatProfileAnnotator;
 use SMW\Query\ProfileAnnotators\NullProfileAnnotator;
 use SMW\Query\ProfileAnnotators\ParametersProfileAnnotator;
+use SMW\Query\ProfileAnnotators\ProfileAnnotatorDecorator;
 use SMW\Query\ProfileAnnotators\SchemaLinkProfileAnnotator;
 use SMW\Query\ProfileAnnotators\SourceProfileAnnotator;
 use SMW\Query\ProfileAnnotators\StatusCodeProfileAnnotator;
@@ -28,7 +29,7 @@ class ProfileAnnotatorFactory {
 	 * @param Query $query
 	 * @param string $format
 	 *
-	 * @return ProfileAnnotator
+	 * @return ProfileAnnotatorDecorator
 	 */
 	public function newProfileAnnotator( Query $query, $format ): ProfileAnnotator {
 		$profileAnnotator = $this->newDescriptionProfileAnnotator(
@@ -92,7 +93,7 @@ class ProfileAnnotatorFactory {
 		return new FormatProfileAnnotator( $profileAnnotator, $format );
 	}
 
-	private function newParametersProfileAnnotator( ProfileAnnotator $profileAnnotator, Query $query ): ProfileAnnotator {
+	private function newParametersProfileAnnotator( ProfileAnnotatorDecorator $profileAnnotator, Query $query ): ProfileAnnotatorDecorator {
 		if ( $query->getOption( Query::OPT_PARAMETERS ) === false ) {
 			return $profileAnnotator;
 		}
@@ -100,7 +101,7 @@ class ProfileAnnotatorFactory {
 		return new ParametersProfileAnnotator( $profileAnnotator, $query );
 	}
 
-	private function newDurationProfileAnnotator( ProfileAnnotator $profileAnnotator, $duration ): ProfileAnnotator {
+	private function newDurationProfileAnnotator( ProfileAnnotatorDecorator $profileAnnotator, $duration ): ProfileAnnotatorDecorator {
 		if ( $duration == 0 ) {
 			return $profileAnnotator;
 		}
@@ -108,7 +109,7 @@ class ProfileAnnotatorFactory {
 		return new DurationProfileAnnotator( $profileAnnotator, $duration );
 	}
 
-	private function newSourceProfileAnnotator( ProfileAnnotator $profileAnnotator, $querySource ): ProfileAnnotator {
+	private function newSourceProfileAnnotator( ProfileAnnotatorDecorator $profileAnnotator, $querySource ): ProfileAnnotatorDecorator {
 		if ( $querySource === '' || $querySource === null ) {
 			return $profileAnnotator;
 		}
@@ -116,7 +117,7 @@ class ProfileAnnotatorFactory {
 		return new SourceProfileAnnotator( $profileAnnotator, $querySource );
 	}
 
-	private function newStatusCodeProfileAnnotator( ProfileAnnotator $profileAnnotator, $statusCodes ): ProfileAnnotator {
+	private function newStatusCodeProfileAnnotator( ProfileAnnotatorDecorator $profileAnnotator, $statusCodes ): ProfileAnnotatorDecorator {
 		if ( $statusCodes === false || $statusCodes === null || $statusCodes === [] ) {
 			return $profileAnnotator;
 		}
@@ -124,7 +125,7 @@ class ProfileAnnotatorFactory {
 		return new StatusCodeProfileAnnotator( $profileAnnotator, $statusCodes );
 	}
 
-	private function newSchemaLinkProfileAnnotator( ProfileAnnotator $profileAnnotator, $schemaLink ): ProfileAnnotator {
+	private function newSchemaLinkProfileAnnotator( ProfileAnnotatorDecorator $profileAnnotator, $schemaLink ): ProfileAnnotatorDecorator {
 		if ( $schemaLink === false || $schemaLink === null ) {
 			return $profileAnnotator;
 		}

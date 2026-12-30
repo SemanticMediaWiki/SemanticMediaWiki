@@ -4,6 +4,7 @@ namespace SMW\SQLStore\TableBuilder;
 
 use Onoi\MessageReporter\MessageReporterAwareTrait;
 use Onoi\MessageReporter\NullMessageReporter;
+use RuntimeException;
 use SMW\PropertyRegistry;
 use SMW\SQLStore\EntityStore\EntityIdManager;
 use SMW\SQLStore\SQLStore;
@@ -48,6 +49,10 @@ class TableBuildExaminer {
 		$connection = $this->store->getConnection(
 			DB_PRIMARY
 		);
+
+		if ( !$connection instanceof IDatabase ) {
+			throw new RuntimeException( 'Expected a MediaWiki database connection, got ' . get_debug_type( $connection ) );
+		}
 
 		return $connection->getType() . ' (' . $connection->getServerInfo() . ')';
 	}

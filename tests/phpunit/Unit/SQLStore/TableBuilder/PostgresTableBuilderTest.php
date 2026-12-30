@@ -113,33 +113,46 @@ class PostgresTableBuilderTest extends TestCase {
 		$instance->create( $table );
 	}
 
-	public function testCreateIndex() {
-		$this->connection->expects( $this->any() )
-			->method( 'tableExists' )
-			->willReturn( false );
+	public function testCreatesAMissingIndex() {
+		$this->assertContains(
+			'CREATE INDEX foo_idx_bar ON foo (bar)',
+			$this->getQueriesForTableWithIndex( false )
+		);
+	}
 
-		$this->connection->expects( $this->any() )
-			->method( 'indexInfo' )
-			->willReturn( false );
+	public function testDoesNotCreateAnExistingIndex() {
+		$this->assertNotContains(
+			'CREATE INDEX foo_idx_bar ON foo (bar)',
+			$this->getQueriesForTableWithIndex( true )
+		);
+	}
 
-		$this->connection->expects( $this->atLeastOnce() )
-			->method( 'query' )
-			->willReturnCallback( static function ( $sql ) {
-				if ( strpos( $sql, 'SELECT  i.relname AS indexname' ) !== false ) {
-					return [];
-				}
-				if ( strpos( $sql, 'CREATE INDEX foo_idx_bar ON foo (bar)' ) !== false ) {
-					return new FakeResultWrapper( [] );
-				}
+	/**
+	 * @return string[]
+	 */
+	private function getQueriesForTableWithIndex( bool $indexExists ): array {
+		$queries = [];
+
+		$this->connection->method( 'tableExists' )->willReturn( false );
+
+		$this->connection->method( 'indexExists' )
+			->willReturnCallback(
+				static fn ( $table, $index ) => $indexExists && $table === 'foo' && $index === 'foo_idx_bar'
+			);
+
+		$this->connection->method( 'query' )
+			->willReturnCallback( static function ( $sql ) use ( &$queries ) {
+				$queries[] = $sql;
+				return new FakeResultWrapper( [] );
 			} );
-
-		$instance = PostgresTableBuilder::factory( $this->connection );
 
 		$table = new Table( 'foo' );
 		$table->addColumn( 'bar', 'text' );
 		$table->addIndex( 'bar' );
 
-		$instance->create( $table );
+		PostgresTableBuilder::factory( $this->connection )->create( $table );
+
+		return $queries;
 	}
 
 	public function testDropTable() {

@@ -10,6 +10,7 @@ use SMW\SQLStore\QueryEngine\DescriptionInterpreter;
 use SMW\SQLStore\QueryEngine\QuerySegment;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -49,6 +50,10 @@ class ClassDescriptionInterpreter implements DescriptionInterpreter {
 	 * @return QuerySegment
 	 */
 	public function interpretDescription( Description $description ): QuerySegment {
+		if ( !$description instanceof ClassDescription ) {
+			throw new UnexpectedValueException( 'Expected ClassDescription' );
+		}
+
 		$query = new QuerySegment();
 
 		$cqid = QuerySegment::$qnum;

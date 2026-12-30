@@ -17,6 +17,7 @@ use SMW\SPARQLStore\QueryEngine\Condition\WhereCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreter;
 use stdClass;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -51,6 +52,10 @@ class ConjunctionInterpreter implements DescriptionInterpreter {
 	 * {@inheritDoc}
 	 */
 	public function interpretDescription( Description $description ): Condition {
+		if ( !$description instanceof Conjunction ) {
+			throw new UnexpectedValueException( 'Expected Conjunction description' );
+		}
+
 		$joinVariable = $this->conditionBuilder->getJoinVariable();
 		$orderByProperty = $this->conditionBuilder->getOrderByProperty();
 

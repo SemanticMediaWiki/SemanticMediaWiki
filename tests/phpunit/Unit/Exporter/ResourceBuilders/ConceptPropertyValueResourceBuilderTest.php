@@ -56,7 +56,7 @@ class ConceptPropertyValueResourceBuilderTest extends TestCase {
 
 	public function testAddResourceValueForConcProperty() {
 		$property = $this->dataItemFactory->newDIProperty( '_CONC' );
-		$dataItem = $this->dataItemFactory->newDIConcept( 'Foo' );
+		$dataItem = $this->dataItemFactory->newDIConcept( '[[Category:Foo]] [[Category:Bar]]' );
 
 		$expData = new ExpData(
 			new ExpNsResource( 'Foobar', 'Bar', 'Mo', null )
@@ -72,6 +72,11 @@ class ConceptPropertyValueResourceBuilderTest extends TestCase {
 
 		$this->assertTrue(
 			$instance->isResourceBuilderFor( $property )
+		);
+
+		$this->assertCount(
+			1,
+			$expData->getValues( Exporter::getInstance()->newExpNsResourceById( 'owl', 'intersectionOf' ) )
 		);
 	}
 

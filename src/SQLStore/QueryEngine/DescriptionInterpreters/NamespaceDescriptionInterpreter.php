@@ -9,6 +9,7 @@ use SMW\SQLStore\QueryEngine\DescriptionInterpreter;
 use SMW\SQLStore\QueryEngine\QuerySegment;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
+use UnexpectedValueException;
 
 /**
  * @license GPL-2.0-or-later
@@ -48,6 +49,10 @@ class NamespaceDescriptionInterpreter implements DescriptionInterpreter {
 	 * @return QuerySegment
 	 */
 	public function interpretDescription( Description $description ): QuerySegment {
+		if ( !$description instanceof NamespaceDescription ) {
+			throw new UnexpectedValueException( 'Expected NamespaceDescription' );
+		}
+
 		$connection = $this->store->getConnection( 'mw.db.queryengine' );
 
 		$query = new QuerySegment();

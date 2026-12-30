@@ -7,6 +7,15 @@ use ParamProcessor\ParamDefinition;
 /**
  * Interface for SMW result printers.
  *
+ * Every result printer must also have the following methods. SMW calls them on any result printer,
+ * although this interface does not declare them:
+ *
+ * @method void setContext( int $context )
+ * @method void setRecursiveTextProcessor( \SMW\Parser\RecursiveTextProcessor $recursiveTextProcessor )
+ * @method bool isDeferrable()
+ * @method bool supportsRecursiveAnnotation()
+ * @method string getDefaultSort()
+ *
  * @license GPL-2.0-or-later
  * @since 1.8
  *

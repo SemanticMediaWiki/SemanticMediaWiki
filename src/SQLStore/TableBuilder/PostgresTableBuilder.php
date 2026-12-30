@@ -360,7 +360,7 @@ EOT;
 			$indexType = 'UNIQUE INDEX';
 		}
 
-		if ( $this->connection->indexInfo( $tableName, $indexName ) === false ) {
+		if ( !$this->connection->indexExists( $tableName, $indexName, __METHOD__ ) ) {
 			$this->connection->query( "CREATE $indexType $indexName ON $tableName ($columns)", __METHOD__, ISQLPlatform::QUERY_CHANGE_SCHEMA );
 		}
 

@@ -6,7 +6,6 @@ use SMW\DataItems\DataItem;
 use SMW\DataItems\Number;
 use SMW\DataValues\Number\IntlNumberFormatter;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
-use SMW\DataValues\ValueFormatters\ValueFormatter;
 use SMW\Localizer\Localizer;
 use SMW\Localizer\Message;
 
@@ -89,11 +88,6 @@ class NumberValue extends DataValue {
 	protected $precision = null;
 
 	private IntlNumberFormatter $intlNumberFormatter;
-
-	/**
-	 * @var ValueFormatter
-	 */
-	private $valueFormatter;
 
 	/**
 	 * @since 2.4
@@ -282,13 +276,7 @@ class NumberValue extends DataValue {
 	 * @return string
 	 */
 	public function getShortWikiText( $linker = null ) {
-		if ( $this->valueFormatter === null ) {
-			$this->valueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
-		}
-
-		$this->valueFormatter->setDataValue( $this );
-
-		return $this->valueFormatter->format( DataValueFormatter::WIKI_SHORT, $linker );
+		return $this->dataValueServiceFactory->getValueFormatter( $this )->format( DataValueFormatter::WIKI_SHORT, $linker );
 	}
 
 	/**
@@ -297,13 +285,7 @@ class NumberValue extends DataValue {
 	 * @return string
 	 */
 	public function getShortHTMLText( $linker = null ) {
-		if ( $this->valueFormatter === null ) {
-			$this->valueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
-		}
-
-		$this->valueFormatter->setDataValue( $this );
-
-		return $this->valueFormatter->format( DataValueFormatter::HTML_SHORT, $linker );
+		return $this->dataValueServiceFactory->getValueFormatter( $this )->format( DataValueFormatter::HTML_SHORT, $linker );
 	}
 
 	/**
@@ -312,13 +294,7 @@ class NumberValue extends DataValue {
 	 * @return string
 	 */
 	public function getLongWikiText( $linker = null ) {
-		if ( $this->valueFormatter === null ) {
-			$this->valueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
-		}
-
-		$this->valueFormatter->setDataValue( $this );
-
-		return $this->valueFormatter->format( DataValueFormatter::WIKI_LONG, $linker );
+		return $this->dataValueServiceFactory->getValueFormatter( $this )->format( DataValueFormatter::WIKI_LONG, $linker );
 	}
 
 	/**
@@ -327,13 +303,7 @@ class NumberValue extends DataValue {
 	 * @return string
 	 */
 	public function getLongHTMLText( $linker = null ) {
-		if ( $this->valueFormatter === null ) {
-			$this->valueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
-		}
-
-		$this->valueFormatter->setDataValue( $this );
-
-		return $this->valueFormatter->format( DataValueFormatter::HTML_LONG, $linker );
+		return $this->dataValueServiceFactory->getValueFormatter( $this )->format( DataValueFormatter::HTML_LONG, $linker );
 	}
 
 	/**
@@ -342,13 +312,7 @@ class NumberValue extends DataValue {
 	 * @return string
 	 */
 	public function getWikiValue() {
-		if ( $this->valueFormatter === null ) {
-			$this->valueFormatter = $this->dataValueServiceFactory->getValueFormatter( $this );
-		}
-
-		$this->valueFormatter->setDataValue( $this );
-
-		return $this->valueFormatter->format( DataValueFormatter::VALUE );
+		return $this->dataValueServiceFactory->getValueFormatter( $this )->format( DataValueFormatter::VALUE );
 	}
 
 	/**

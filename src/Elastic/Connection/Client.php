@@ -141,7 +141,7 @@ class Client {
 	/**
 	 * @since 3.0
 	 *
-	 * @return ?int
+	 * @return ?string
 	 */
 	public function getVersion() {
 		$info = $this->info();

@@ -53,4 +53,40 @@ class TurtleSerializerTest extends TestCase {
 		);
 	}
 
+	public function testListCanHoldResourcesAndExpData() {
+		$this->assertMatchesRegularExpression(
+			'/Foo:members\s+\(\s*Foo:Berlin\s+Foo:Paris\s*\)/',
+			$this->serializeList( [
+				$this->newResource( 'Berlin' ),
+				new ExpData( $this->newResource( 'Paris' ) )
+			] )
+		);
+	}
+
+	public function testListSeparatesANameWithDataFromTheNextName() {
+		$berlin = new ExpData( $this->newResource( 'Berlin' ) );
+		$berlin->addPropertyObjectValue( $this->newResource( 'in' ), $this->newResource( 'Germany' ) );
+
+		$this->assertMatchesRegularExpression(
+			'/Foo:members\s+\(\s*Foo:Berlin\s+Foo:Paris\s*\)/',
+			$this->serializeList( [ $berlin, new ExpData( $this->newResource( 'Paris' ) ) ] )
+		);
+	}
+
+	private function serializeList( array $members ): string {
+		$expData = new ExpData( $this->newResource( 'Cities' ) );
+		$expData->addPropertyObjectValue( $this->newResource( 'members' ), ExpData::makeCollection( $members ) );
+
+		$instance = new TurtleSerializer();
+		$instance->startSerialization();
+		$instance->serializeExpData( $expData );
+		$instance->finishSerialization();
+
+		return $instance->flushContent();
+	}
+
+	private function newResource( string $name ): ExpNsResource {
+		return new ExpNsResource( $name, 'Bar', 'Foo' );
+	}
+
 }
