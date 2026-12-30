@@ -19,7 +19,7 @@ trait SeekableIteratorTrait {
 
 	private array $container = [];
 
-	private int|string|null $position = 0;
+	private int|string $position = 0;
 
 	/**
 	 * @var int
@@ -51,7 +51,18 @@ trait SeekableIteratorTrait {
 			throw new OutOfBoundsException( "Invalid seek position ($position)" );
 		}
 
-		$this->position = $position;
+		$this->moveTo( $position );
+	}
+
+	private function moveTo( int|string $position ): void {
+		reset( $this->container );
+
+		// Compared as strings, since PHP turns a numeric string key into an integer
+		while ( key( $this->container ) !== null && (string)key( $this->container ) !== (string)$position ) {
+			next( $this->container );
+		}
+
+		$this->syncPosition();
 	}
 
 	/**
@@ -62,6 +73,11 @@ trait SeekableIteratorTrait {
 	 */
 	public function rewind(): void {
 		reset( $this->container );
+		$this->syncPosition();
+	}
+
+	private function syncPosition(): void {
+		$this->position = key( $this->container ) ?? $this->position;
 	}
 
 	/**
@@ -72,11 +88,7 @@ trait SeekableIteratorTrait {
 	 */
 	#[ReturnTypeWillChange]
 	public function current() {
-		if ( $this->position !== null ) {
-			return $this->container[$this->position];
-		}
-
-		return current( $this->container );
+		return $this->container[$this->position];
 	}
 
 	/**
@@ -97,6 +109,7 @@ trait SeekableIteratorTrait {
 	 */
 	public function next(): void {
 		next( $this->container );
+		$this->syncPosition();
 	}
 
 	/**

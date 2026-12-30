@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Listener\ChangeListener;
 
+use LimitIterator;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\Listener\ChangeListener\ChangeRecord;
@@ -72,16 +73,39 @@ class ChangeRecordTest extends TestCase {
 	public function testIterateOuterRecord() {
 		$changeRecord = new ChangeRecord(
 			[
-				new ChangeRecord( [ 's_id' => 42 ] )
+				new ChangeRecord( [ 's_id' => 42 ] ),
+				new ChangeRecord( [ 's_id' => 1001 ] ),
+				new ChangeRecord( [ 's_id' => 9000 ] ),
 			]
 		);
 
+		$ids = [];
+
 		foreach ( $changeRecord as $record ) {
-			$this->assertEquals(
-				42,
-				$record->get( 's_id' )
-			);
+			$ids[] = $record->get( 's_id' );
 		}
+
+		$this->assertSame(
+			[ 42, 1001, 9000 ],
+			$ids
+		);
+	}
+
+	public function testReadingAnotherKeyDoesNotDisturbIteration() {
+		$changeRecord = new ChangeRecord( [ 's_id' => 1000, 'p_id' => 2000, 'o_id' => 42 ] );
+
+		$keys = [];
+
+		foreach ( new LimitIterator( $changeRecord, 0, 5 ) as $key => $value ) {
+			$keys[] = $key;
+			$changeRecord->has( 's_id' );
+			$changeRecord->get( 's_id' );
+		}
+
+		$this->assertSame(
+			[ 's_id', 'p_id', 'o_id' ],
+			$keys
+		);
 	}
 
 	public function testHas_NonExistingKey() {

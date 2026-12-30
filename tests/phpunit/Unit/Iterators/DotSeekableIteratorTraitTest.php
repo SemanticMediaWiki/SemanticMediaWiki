@@ -58,6 +58,29 @@ class DotSeekableIteratorTraitTest extends TestCase {
 		);
 	}
 
+	public function testIterate_AfterDotSeek() {
+		$container = [
+			'foo' => 1, 'bar' => [ 'foobar' => 42 ], 'foobar' => 1001
+		];
+
+		$instance = $this->newDotSeekableIterator( $container );
+		$instance->seek( 'bar.foobar' );
+
+		$this->assertSame(
+			$container,
+			iterator_to_array( $instance )
+		);
+	}
+
+	public function testIterationContinuesFromSeekPosition() {
+		$instance = $this->newDotSeekableIterator( [ 'foo' => 1, 'bar' => 42, 'foobar' => 1001 ] );
+		$instance->seek( 'bar' );
+		$instance->next();
+
+		$this->assertSame( 'foobar', $instance->key() );
+		$this->assertSame( 1001, $instance->current() );
+	}
+
 	public function testInvalidSeekPositionThrowsException() {
 		$instance = $this->newDotSeekableIterator();
 

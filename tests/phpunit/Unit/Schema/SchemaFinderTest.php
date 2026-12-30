@@ -13,6 +13,7 @@ use SMW\Schema\SchemaFinder;
 use SMW\Schema\SchemaList;
 use SMW\Store;
 use Wikimedia\ObjectCache\BagOStuff;
+use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
  * @covers \SMW\Schema\SchemaFinder
@@ -207,6 +208,40 @@ class SchemaFinderTest extends TestCase {
 		);
 
 		$instance->invalidateCache( new Property( '_SCHEMA_TYPE' ), $changeRecord );
+	}
+
+	public function testSchemaIsListedUnderItsNewTypeAfterTypeChange() {
+		$subjectsByType = [ 'OLD_TYPE' => [ WikiPage::newFromText( 'Demo' ) ], 'NEW_TYPE' => [] ];
+
+		$this->store->method( 'getPropertySubjects' )
+			->willReturnCallback( static function ( $property, Blob $type ) use ( &$subjectsByType ) {
+				return $subjectsByType[$type->getString()];
+			} );
+
+		$this->propertySpecificationLookup->method( 'getSpecification' )
+			->willReturn( [ new Blob( '{}' ) ] );
+
+		$instance = new SchemaFinder(
+			$this->store,
+			$this->propertySpecificationLookup,
+			new HashBagOStuff()
+		);
+
+		$instance->getSchemaListByType( 'OLD_TYPE' );
+		$instance->getSchemaListByType( 'NEW_TYPE' );
+
+		$subjectsByType = [ 'OLD_TYPE' => [], 'NEW_TYPE' => [ WikiPage::newFromText( 'Demo' ) ] ];
+
+		$instance->invalidateCache(
+			new Property( '_SCHEMA_TYPE' ),
+			new ChangeRecord( [
+				new ChangeRecord( [ 'row' => [ 'o_hash' => 'OLD_TYPE' ] ] ),
+				new ChangeRecord( [ 'row' => [ 'o_hash' => 'NEW_TYPE' ] ] )
+			] )
+		);
+
+		$this->assertCount( 0, $instance->getSchemaListByType( 'OLD_TYPE' )->getList() );
+		$this->assertCount( 1, $instance->getSchemaListByType( 'NEW_TYPE' )->getList() );
 	}
 
 	public function testInvalidateCacheFromChangeRecord_InvalidKey() {
