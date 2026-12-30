@@ -166,13 +166,14 @@ class ExternalIdentifierValue extends StringValue {
 		}
 
 		$property = $this->getProperty();
-		$dataItem = null;
 
-		if ( $property !== null ) {
-			$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getExternalFormatterUri(
-				$property
-			);
+		if ( $property === null ) {
+			return null;
 		}
+
+		$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getExternalFormatterUri(
+			$property
+		);
 
 		if ( $dataItem === null ) {
 			$this->addErrorMsg( 'smw-datavalue-external-identifier-formatter-missing' );
