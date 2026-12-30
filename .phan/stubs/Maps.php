@@ -1,6 +1,6 @@
 <?php
 
-namespace Maps\Semantic\ValueDescriptions;
+namespace Maps\SemanticMW;
 
 use SMW\Query\Language\ValueDescription;
 
