@@ -159,7 +159,7 @@ class SchemaFinder {
 		foreach ( $definitions as $definition ) {
 			$content = [];
 
-			if ( $definition->getString() !== '' ) {
+			if ( $definition instanceof Blob && $definition->getString() !== '' ) {
 				$content = json_decode( $definition->getString(), true ) ?? [];
 			}
 

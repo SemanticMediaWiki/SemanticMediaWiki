@@ -61,6 +61,10 @@ class DIConceptHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getWhereConds( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Concept ) {
+			throw DataItemHandlerException::newForUnexpectedType( Concept::class, $dataItem );
+		}
+
 		return [
 			'concept_txt' => $dataItem->getConceptQuery(),
 			'concept_docu' => $dataItem->getDocumentation(),
@@ -76,6 +80,10 @@ class DIConceptHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Concept ) {
+			throw DataItemHandlerException::newForUnexpectedType( Concept::class, $dataItem );
+		}
+
 		return [
 			'concept_txt' => $dataItem->getConceptQuery(),
 			'concept_docu' => $dataItem->getDocumentation(),

@@ -97,6 +97,10 @@ class DINumberHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getWhereConds( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Number ) {
+			throw DataItemHandlerException::newForUnexpectedType( Number::class, $dataItem );
+		}
+
 		return [
 			'o_sortkey' => floatval( $dataItem->getNumber() )
 			];
@@ -108,6 +112,10 @@ class DINumberHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof Number ) {
+			throw DataItemHandlerException::newForUnexpectedType( Number::class, $dataItem );
+		}
+
 		return [
 			'o_serialized' => $dataItem->getSerialization(),
 			'o_sortkey' => floatval( $dataItem->getNumber() )

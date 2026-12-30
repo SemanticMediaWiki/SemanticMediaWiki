@@ -370,6 +370,7 @@ class SemanticDataLookup {
 		// distinct o_blob, so dedup must remain on the [ o_blob, o_hash ] pair.
 		if ( !$isSubject
 			&& $propTable->getDIType() === DataItem::TYPE_BLOB
+			&& $dataItem instanceof Property
 			&& $dataItem->findPropertyValueType() !== KeywordValue::TYPE_ID
 		) {
 			return $this->fetchDistinctBlobValuesFromTable( $qb, $propTable, $id, $requestOptions );

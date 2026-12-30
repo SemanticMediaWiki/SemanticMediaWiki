@@ -5,7 +5,7 @@ namespace SMW\Constraint\Constraints;
 use RuntimeException;
 use SMW\Constraint\Constraint;
 use SMW\Constraint\ConstraintError;
-use SMW\DataItems\DataItem;
+use SMW\DataItems\WikiPage;
 use SMW\DataValues\DataValue;
 
 /**
@@ -64,7 +64,7 @@ class MustExistsConstraint implements Constraint {
 	private function check( $must_exists, DataValue $dataValue ): void {
 		$dataItem = $dataValue->getDataItem();
 
-		if ( $must_exists === false || $dataItem->getDIType() !== DataItem::TYPE_WIKIPAGE ) {
+		if ( $must_exists === false || !$dataItem instanceof WikiPage ) {
 			return;
 		}
 

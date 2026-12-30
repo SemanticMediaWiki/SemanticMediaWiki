@@ -406,8 +406,7 @@ class Exporter {
 		} else { // pre-defined property, only exported if known
 			$diSubject = $expData->getSubject()->getDataItem();
 			// subject wikipage required for disambiguating special properties:
-			if ( $diSubject === null ||
-				 $diSubject->getDIType() != DataItem::TYPE_WIKIPAGE ) {
+			if ( !$diSubject instanceof WikiPage ) {
 				return;
 			}
 

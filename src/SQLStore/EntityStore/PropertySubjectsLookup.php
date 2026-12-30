@@ -6,6 +6,7 @@ use RuntimeException;
 use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\IteratorFactory;
 use SMW\MediaWiki\Connection\LegacyOptionsApplier;
 use SMW\Options;
@@ -153,7 +154,10 @@ class PropertySubjectsLookup {
 			];
 
 			$dataItem = $this->dataItemHandler->dataItemFromDBKeys( $keys );
-			$dataItem->setId( $row->smw_id );
+
+			if ( $dataItem instanceof WikiPage ) {
+				$dataItem->setId( $row->smw_id );
+			}
 
 			$result[$row->id][] = $dataItem;
 			$warmupCache[] = $dataItem;
@@ -428,7 +432,7 @@ class PropertySubjectsLookup {
 
 				$dataItem = $this->dataItemHandler->dataItemFromDBKeys( $keys );
 
-				if ( isset( $row->smw_id ) ) {
+				if ( $dataItem instanceof WikiPage && isset( $row->smw_id ) ) {
 					$dataItem->setId( $row->smw_id );
 				}
 

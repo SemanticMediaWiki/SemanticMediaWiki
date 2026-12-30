@@ -5,7 +5,7 @@ namespace SMW\Constraint\Constraints;
 use RuntimeException;
 use SMW\Constraint\Constraint;
 use SMW\Constraint\ConstraintError;
-use SMW\DataItems\DataItem;
+use SMW\DataItems\WikiPage;
 use SMW\DataValues\DataValue;
 
 /**
@@ -65,7 +65,7 @@ class NamespaceConstraint implements Constraint {
 		$dataItem = $dataValue->getDataItem();
 		$property = $dataValue->getProperty();
 
-		if ( $dataItem->getDIType() !== DataItem::TYPE_WIKIPAGE ) {
+		if ( !$dataItem instanceof WikiPage ) {
 
 			$error = [
 				'smw-constraint-violation-allowed-namespaces-requires-page-type'

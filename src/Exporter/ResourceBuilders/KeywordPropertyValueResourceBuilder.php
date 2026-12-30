@@ -34,9 +34,9 @@ class KeywordPropertyValueResourceBuilder extends PropertyValueResourceBuilder {
 	 * {@inheritDoc}
 	 */
 	public function addResourceValue( ExpData $expData, Property $property, DataItem $dataItem ): void {
-		$dataItem = new Blob(
-			Blob::normalize( $dataItem->getString() )
-		);
+		if ( $dataItem instanceof Blob ) {
+			$dataItem = new Blob( Blob::normalize( $dataItem->getString() ) );
+		}
 
 		parent::addResourceValue( $expData, $property, $dataItem );
 

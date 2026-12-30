@@ -61,7 +61,7 @@ class Number extends DataItem {
 	}
 
 	public function equals( DataItem $di ): bool {
-		if ( $di->getDIType() !== DataItem::TYPE_NUMBER ) {
+		if ( !$di instanceof self ) {
 			return false;
 		}
 

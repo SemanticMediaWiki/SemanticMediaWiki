@@ -4,6 +4,7 @@ namespace SMW\MediaWiki\Specials\Browse;
 
 use MediaWiki\User\User;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\PropertyValue;
@@ -34,10 +35,12 @@ class ValueFormatter {
 	public function getFormattedSubject( DataValue $dataValue ): string {
 		$extra = '';
 
-		if ( $dataValue->getDataItem()->getNamespace() === SMW_NS_PROPERTY ) {
+		$dataItem = $dataValue->getDataItem();
+
+		if ( $dataItem instanceof WikiPage && $dataItem->getNamespace() === SMW_NS_PROPERTY ) {
 
 			$dv = DataValueFactory::getInstance()->newDataValueByItem(
-				Property::newFromUserLabel( $dataValue->getDataItem()->getDBKey() )
+				Property::newFromUserLabel( $dataItem->getDBKey() )
 			);
 
 			$label = $dv->getFormattedLabel( DataValueFormatter::WIKI_LONG );
@@ -113,7 +116,9 @@ class ValueFormatter {
 		$dataValue->setOutputFormat( $outputFormat );
 
 		// For a redirect, disable the DisplayTitle to show the original (aka source) page
-		if ( $propertyValue->isValid() && $propertyValue->getDataItem()->getKey() == '_REDI' ) {
+		$property = $propertyValue->getDataItem();
+
+		if ( $property instanceof Property && $property->getKey() == '_REDI' ) {
 			$dataValue->setOption( 'smwgDVFeatures', ( $dataValue->getOption( 'smwgDVFeatures' ) & ~SMW_DV_WPV_DTITLE ) );
 		}
 
@@ -130,8 +135,8 @@ class ValueFormatter {
 			$infolink = Infolink::newBrowsingLink( '+', $dataValue->getLongWikiText() );
 			$infolink->setCompactLink( $isCompactLink );
 			$html .= "&#160;" . $infolink->getHTML( $linker );
-		} elseif ( $incoming && $propertyValue->isVisible() ) {
-			$infolink = Infolink::newInversePropertySearchLink( '+', $dataValue->getTitle(), $propertyValue->getDataItem()->getLabel(), 'smwsearch' );
+		} elseif ( $incoming && $propertyValue->isVisible() && $property instanceof Property ) {
+			$infolink = Infolink::newInversePropertySearchLink( '+', $dataValue->getTitle(), $property->getLabel(), 'smwsearch' );
 			$infolink->setCompactLink( $isCompactLink );
 			$html .= "&#160;" . $infolink->getHTML( $linker );
 		} elseif ( $dataValue->getProperty() instanceof Property && !in_array( $dataValue->getProperty()->getKey(), $noInfolinks ) ) {
@@ -158,8 +163,12 @@ class ValueFormatter {
 		$linker = smwfGetLinker();
 		$property = $propertyValue->getDataItem();
 
+		if ( !$property instanceof Property ) {
+			return null;
+		}
+
 		if ( $propertyValue->isVisible() ) {
-			$propertyValue->setCaption( $this->findPropertyLabel( $propertyValue, $incoming, $showInverse ) );
+			$propertyValue->setCaption( $this->findPropertyLabel( $property, $propertyValue, $incoming, $showInverse ) );
 			$proptext = $propertyValue->getShortHTMLText( $linker ) . "\n";
 		} elseif ( $property->getKey() == '_INST' ) {
 			$proptext = $linker->specialLink( 'Categories', 'smw-category' );
@@ -171,11 +180,11 @@ class ValueFormatter {
 	}
 
 	private function findPropertyLabel(
+		Property $property,
 		PropertyValue $propertyValue,
 		bool $incoming = false,
 		bool $showInverse = false
 	): string|array|null {
-		$property = $propertyValue->getDataItem();
 		$contextPage = $propertyValue->getContextPage();
 
 		// Change caption for the incoming, Has query instance
@@ -200,8 +209,10 @@ class ValueFormatter {
 			);
 		}
 
-		if ( $dataItems !== [] ) {
-			$text = str_replace( '_', ' ', end( $dataItems )->getDBKey() );
+		$inverseLabel = end( $dataItems );
+
+		if ( $inverseLabel instanceof WikiPage ) {
+			$text = str_replace( '_', ' ', $inverseLabel->getDBKey() );
 		} else {
 			$text = wfMessage( 'smw_inverse_label_default', $propertyValue->getWikiValue() )->text();
 		}

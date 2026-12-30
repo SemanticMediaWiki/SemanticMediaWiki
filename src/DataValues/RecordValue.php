@@ -149,10 +149,10 @@ class RecordValue extends AbstractMultiValue {
 	 * @see DataValue::loadDataItem()
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() == DataItem::TYPE_CONTAINER ) {
+		if ( $dataItem instanceof Container ) {
 			$this->m_dataitem = $dataItem;
 			return true;
-		} elseif ( $dataItem->getDIType() == DataItem::TYPE_WIKIPAGE ) {
+		} elseif ( $dataItem instanceof WikiPage ) {
 
 			$semanticData = null;
 			$subobjectName = $dataItem->getSubobjectName();
@@ -173,9 +173,7 @@ class RecordValue extends AbstractMultiValue {
 					$semanticData->findSubSemanticData( $subobjectName )
 				);
 			} else {
-				// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 				$semanticData = new ContainerSemanticData( $dataItem );
-				// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
 				$semanticData->copyDataFrom( $this->dataValueServiceFactory->getStore()->getSemanticData( $dataItem ) );
 				$this->m_dataitem = new Container( $semanticData );
 			}

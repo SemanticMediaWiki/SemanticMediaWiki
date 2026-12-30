@@ -106,6 +106,9 @@ class ValueFormatterTest extends TestCase {
 			->method( 'isVisible' )
 			->willReturn( true );
 
+		$propertyValue->method( 'getDataItem' )
+			->willReturn( new Property( 'Foo' ) );
+
 		$propertyValue->expects( $this->once() )
 			->method( 'getShortHTMLText' )
 			->willReturn( 'Foo' );
@@ -132,6 +135,15 @@ class ValueFormatterTest extends TestCase {
 				DataValueFactory::getInstance()->newPropertyValueByLabel( 'Has child' ),
 				true,
 				true
+			)
+		);
+	}
+
+	public function testCategoriesRowLinksToTheListOfCategories() {
+		$this->assertStringContainsString(
+			'Special:Categories',
+			(string)$this->valueFormatter->getPropertyLabel(
+				DataValueFactory::getInstance()->newDataValueByItem( new Property( '_INST' ) )
 			)
 		);
 	}

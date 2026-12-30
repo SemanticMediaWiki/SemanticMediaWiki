@@ -65,7 +65,8 @@ class PageRendering {
 
 			if ( $data instanceof PropertyChainValue ) {
 				foreach ( $data->getPropertyChainValues() as $propertyValue ) {
-					$keys[] = $propertyValue->getDataItem()->getKey();
+					$property = $propertyValue->getDataItem();
+					$keys[] = $property instanceof Property ? $property->getKey() : null;
 				}
 			}
 

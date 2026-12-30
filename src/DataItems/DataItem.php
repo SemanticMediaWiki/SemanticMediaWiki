@@ -277,6 +277,7 @@ abstract class DataItem implements JsonDeserializable {
 	 * @return static
 	 */
 	public static function newFromJsonArray( JsonDeserializer $deserializer, array $json ) {
+		// @phan-suppress-next-line PhanUndeclaredStaticMethod Every data item has it, with differing parameter types
 		$obj = static::doUnserialize( $json['value'] );
 		$obj->options = $json['options'] ? SemanticData::maybeDeserialize( $deserializer, $json['options'] ) : null;
 		return $obj;

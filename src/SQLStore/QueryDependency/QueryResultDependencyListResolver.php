@@ -249,8 +249,10 @@ class QueryResultDependencyListResolver {
 		foreach ( $printRequests as $printRequest ) {
 			$data = $printRequest->getData();
 
-			if ( $data instanceof PropertyValue ) {
-				$subjects[] = $data->getDataItem()->getCanonicalDiWikiPage();
+			$dataItem = $data instanceof PropertyValue ? $data->getDataItem() : null;
+
+			if ( $dataItem instanceof Property ) {
+				$subjects[] = $dataItem->getCanonicalDiWikiPage();
 			}
 
 			// Category

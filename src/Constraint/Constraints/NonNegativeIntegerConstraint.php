@@ -5,7 +5,7 @@ namespace SMW\Constraint\Constraints;
 use RuntimeException;
 use SMW\Constraint\Constraint;
 use SMW\Constraint\ConstraintError;
-use SMW\DataItems\DataItem;
+use SMW\DataItems\Number;
 use SMW\DataValues\DataValue;
 
 /**
@@ -63,7 +63,7 @@ class NonNegativeIntegerConstraint implements Constraint {
 	private function check( DataValue $dataValue ): void {
 		$dataItem = $dataValue->getDataItem();
 
-		if ( $dataItem->getDIType() !== DataItem::TYPE_NUMBER ) {
+		if ( !$dataItem instanceof Number ) {
 			return;
 		}
 

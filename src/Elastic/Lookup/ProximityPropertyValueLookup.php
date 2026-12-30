@@ -75,9 +75,16 @@ class ProximityPropertyValueLookup {
 				$value
 			);
 
+			$dataItem = $dataValue->getDataItem();
+
+			// Text that is not a date yet has no suggestions
+			if ( !$dataItem instanceof Time ) {
+				return [];
+			}
+
 			$params = $this->fieldMapper->bool(
 				'must',
-				$this->fieldMapper->range( "$pid.$field", $dataValue->getDataItem()->getJD(), SMW_CMP_GEQ )
+				$this->fieldMapper->range( "$pid.$field", $dataItem->getJD(), SMW_CMP_GEQ )
 			);
 		} elseif ( $diType === DataItem::TYPE_NUMBER ) {
 			$limit = 500;

@@ -5,6 +5,7 @@ namespace SMW\Property\DeclarationExaminer;
 use MediaWiki\Registration\ExtensionRegistry;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\DataTypeRegistry;
 use SMW\DataValues\MonolingualTextValue;
 use SMW\Localizer\Message;
@@ -179,7 +180,7 @@ class UserdefinedPropertyExaminer extends DeclarationExaminer {
 			MandatoryTypePropertyAnnotator::ENFORCED_PARENTTYPE_INHERITANCE
 		);
 
-		if ( $dataItem instanceof DataItem ) {
+		if ( $dataItem instanceof WikiPage ) {
 
 			$parentProperty = new Property( $dataItem->getDBKey() );
 
@@ -195,12 +196,13 @@ class UserdefinedPropertyExaminer extends DeclarationExaminer {
 			new Property( '_SUBP' )
 		);
 
-		if ( $pv === [] ) {
+		$parent = end( $pv );
+
+		if ( !$parent instanceof WikiPage ) {
 			return;
 		}
 
-		$key = end( $pv )->getDBKey();
-		$parentProperty = new Property( $key );
+		$parentProperty = new Property( $parent->getDBKey() );
 
 		if ( $type === $parentProperty->findPropertyValueType() ) {
 			return;

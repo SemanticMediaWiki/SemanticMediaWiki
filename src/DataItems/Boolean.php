@@ -59,7 +59,7 @@ class Boolean extends DataItem {
 	}
 
 	public function equals( DataItem $di ): bool {
-		if ( $di->getDIType() !== DataItem::TYPE_BOOLEAN ) {
+		if ( !$di instanceof self ) {
 			return false;
 		}
 		return $di->getBoolean() === $this->m_boolean;

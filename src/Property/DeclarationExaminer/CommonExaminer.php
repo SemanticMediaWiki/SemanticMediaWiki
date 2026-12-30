@@ -2,7 +2,9 @@
 
 namespace SMW\Property\DeclarationExaminer;
 
+use SMW\DataItems\Blob;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\DataValueFactory;
 use SMW\Localizer\Message;
@@ -120,12 +122,18 @@ class CommonExaminer extends DeclarationExaminer {
 		$messages = [];
 
 		foreach ( $pv as $v ) {
+			if ( !$v instanceof WikiPage ) {
+				continue;
+			}
+
 			$subSemanticData = $this->semanticData->findSubSemanticData(
 				$v->getSubobjectName()
 			);
 
 			foreach ( $subSemanticData->getPropertyValues( new Property( '_ERRT' ) ) as $error ) {
-				$messages[] = Message::decode( $error->getString(), Message::PARSE, Message::USER_LANGUAGE );
+				if ( $error instanceof Blob ) {
+					$messages[] = Message::decode( $error->getString(), Message::PARSE, Message::USER_LANGUAGE );
+				}
 			}
 		}
 

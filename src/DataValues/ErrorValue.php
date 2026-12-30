@@ -3,6 +3,7 @@
 namespace SMW\DataValues;
 
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Error;
 
 /**
  * This datavalue implements error datavalues, a kind of pseudo data value that
@@ -40,7 +41,7 @@ class ErrorValue extends DataValue {
 	 * @return bool
 	 */
 	protected function loadDataItem( DataItem $dataItem ): bool {
-		if ( $dataItem->getDIType() == DataItem::TYPE_ERROR ) {
+		if ( $dataItem instanceof Error ) {
 			$this->addError( $dataItem->getErrors() );
 			$this->m_caption = $this->getErrorText();
 			return true;
@@ -70,7 +71,7 @@ class ErrorValue extends DataValue {
 	}
 
 	public function getWikiValue() {
-		if ( $this->m_dataitem !== null ) {
+		if ( $this->m_dataitem instanceof Error ) {
 			return $this->m_dataitem->getString();
 		}
 

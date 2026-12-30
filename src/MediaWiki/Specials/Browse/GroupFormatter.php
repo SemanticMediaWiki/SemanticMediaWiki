@@ -3,7 +3,6 @@
 namespace SMW\MediaWiki\Specials\Browse;
 
 use MediaWiki\Html\Html;
-use SMW\DataItems\DataItem;
 use SMW\DataItems\WikiPage;
 use SMW\Localizer\Message;
 use SMW\Property\SpecificationLookup;
@@ -169,7 +168,7 @@ class GroupFormatter {
 		} else {
 			$dataItem = $this->propertySpecificationLookup->getPropertyGroup( $property );
 
-			if ( $dataItem instanceof DataItem ) {
+			if ( $dataItem instanceof WikiPage ) {
 				$group = str_replace( '_', ' ', $dataItem->getDBKey() );
 			} elseif ( $list !== [] ) {
 				$group = $this->findGroupFromList( $list, $property, $dataItem, $msg_key );
@@ -204,7 +203,7 @@ class GroupFormatter {
 			);
 		}
 
-		if ( $dataItem instanceof DataItem ) {
+		if ( $dataItem instanceof WikiPage ) {
 			$link = Html::element(
 				'a',
 				[

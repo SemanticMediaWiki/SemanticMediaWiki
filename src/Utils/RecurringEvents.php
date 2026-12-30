@@ -305,9 +305,7 @@ class RecurringEvents {
 				$date_str = "$cur_year-$display_month-$cur_day $cur_time";
 				$cur_date = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str );
 				$all_date_strings = array_merge( $all_date_strings, $included_dates );
-				if ( $cur_date->isValid() ) {
-					$cur_date_jd = $cur_date->getDataItem()->getJD();
-				}
+				$cur_date_jd = $this->getJulianDay( $cur_date ) ?? $cur_date_jd;
 			} elseif ( $unit == 'dayofweekinmonth' ) {
 				// e.g., "3rd Monday of every month"
 				$prev_month = $cur_date->getMonth();

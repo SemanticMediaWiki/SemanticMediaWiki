@@ -69,11 +69,13 @@ class KeywordValue extends StringValue {
 	 * @see DataValue::getDataItem
 	 */
 	public function getDataItem() {
-		if ( $this->isValid() && $this->getOption( 'is.search' ) ) {
-			return new Blob( Blob::normalize( $this->m_dataitem->getString() ) );
+		$dataItem = parent::getDataItem();
+
+		if ( $dataItem instanceof Blob && $this->getOption( 'is.search' ) ) {
+			return new Blob( Blob::normalize( $dataItem->getString() ) );
 		}
 
-		return parent::getDataItem();
+		return $dataItem;
 	}
 
 	/**
@@ -82,12 +84,14 @@ class KeywordValue extends StringValue {
 	 * @param string|null $linker
 	 */
 	public function getShortWikiText( $linker = null ) {
-		if ( !$this->isValid() ) {
+		$dataItem = parent::getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		if ( !$this->m_caption ) {
-			$this->m_caption = $this->m_dataitem->getString();
+			$this->m_caption = $dataItem->getString();
 		}
 
 		if ( $linker === null ) {
@@ -95,7 +99,7 @@ class KeywordValue extends StringValue {
 		}
 
 		$uri = $this->makeUri(
-			$this->m_dataitem->getString(),
+			$dataItem->getString(),
 			SMW_OUTPUT_WIKI
 		);
 
@@ -110,12 +114,14 @@ class KeywordValue extends StringValue {
 	 * @see StringValue::getShortHTMLText
 	 */
 	public function getShortHTMLText( $linker = null ) {
-		if ( !$this->isValid() ) {
+		$dataItem = parent::getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		if ( !$this->m_caption ) {
-			$this->m_caption = $this->m_dataitem->getString();
+			$this->m_caption = $dataItem->getString();
 		}
 
 		if ( $linker === null ) {
@@ -123,7 +129,7 @@ class KeywordValue extends StringValue {
 		}
 
 		$uri = $this->makeUri(
-			$this->m_dataitem->getString(),
+			$dataItem->getString(),
 			SMW_OUTPUT_HTML
 		);
 
@@ -154,12 +160,14 @@ class KeywordValue extends StringValue {
 	 * @return DataItem|string
 	 */
 	public function getUri() {
-		if ( !$this->isValid() ) {
+		$dataItem = parent::getDataItem();
+
+		if ( !$dataItem instanceof Blob ) {
 			return '';
 		}
 
 		$uri = $this->makeUri(
-			$this->m_dataitem->getString(),
+			$dataItem->getString(),
 			SMW_OUTPUT_RAW
 		);
 
@@ -222,6 +230,10 @@ class KeywordValue extends StringValue {
 	}
 
 	private function getFormatLink( $dataItem, $value ): string|Infolink {
+		if ( !$dataItem instanceof Blob ) {
+			return '';
+		}
+
 		$infolink = '';
 
 		$data = json_decode(

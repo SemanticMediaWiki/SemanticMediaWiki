@@ -372,6 +372,7 @@ class TableResultPrinter extends ResultPrinter {
 
 		$values = [];
 		foreach ( $dataValues as $dv ) {
+			$dataItem = $dv->getDataItem();
 
 			// Dates use the HTML accessor so the formatter's semantic <time>
 			// element is emitted even when the table is produced in wiki output
@@ -385,8 +386,8 @@ class TableResultPrinter extends ResultPrinter {
 			// Restore output in Special:Ask on:
 			// - file/image parsing
 			// - text formatting on string elements including italic, bold etc.
-			} elseif ( ( $outputMode === SMW_OUTPUT_HTML && $dv->getDataItem() instanceof WikiPage && $dv->getDataItem()->getNamespace() === NS_FILE ) ||
-				( $outputMode === SMW_OUTPUT_HTML && $dv->getDataItem() instanceof Blob ) ) {
+			} elseif ( $outputMode === SMW_OUTPUT_HTML &&
+				( $dataItem instanceof Blob || ( $dataItem instanceof WikiPage && $dataItem->getNamespace() === NS_FILE ) ) ) {
 				$value = $this->wikitextToHtml( $dv->$dataValueMethod( SMW_OUTPUT_WIKI, $this->getLinker( $isSubject ) ) );
 			} else {
 				$value = $dv->$dataValueMethod( $outputMode, $this->getLinker( $isSubject ) );

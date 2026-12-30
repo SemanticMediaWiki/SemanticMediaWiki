@@ -375,8 +375,10 @@ class PageBuilder {
 	}
 
 	private function isAskQueryLinksRelatedRequest(): bool {
-		return $this->pageRequestOptions->property !== '' &&
-			$this->pageRequestOptions->property->getDataItem()->getKey() === '_ASK' &&
+		$property = $this->pageRequestOptions->property->getDataItem();
+
+		return $property instanceof Property &&
+			$property->getKey() === '_ASK' &&
 			$this->pageRequestOptions->value->isValid() &&
 			strpos( $this->pageRequestOptions->value->getWikiValue(), '_QUERY' ) === false;
 	}

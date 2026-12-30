@@ -4,6 +4,7 @@ namespace SMW\DataValues\ValueFormatters;
 
 use MediaWiki\Html\Html;
 use RuntimeException;
+use SMW\DataItems\Property;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\PropertyValue;
 use SMW\Formatters\Highlighter;
@@ -57,23 +58,25 @@ class PropertyValueFormatter extends DataValueFormatter {
 		$type = $options[0];
 		$linker = $options[1] ?? null;
 
-		if ( !$this->dataValue->isVisible() ) {
+		$property = $this->dataValue->getDataItem();
+
+		if ( !$this->dataValue->isVisible() || !$property instanceof Property ) {
 			return '';
 		}
 
 		if ( $type === self::VALUE ) {
-			return $this->getWikiValue();
+			return $this->getWikiValue( $property );
 		}
 
 		if ( $type === PropertyValue::FORMAT_LABEL ) {
-			return $this->getFormattedLabel( $linker );
+			return $this->getFormattedLabel( $property, $linker );
 		}
 
 		if ( $type === PropertyValue::SEARCH_LABEL ) {
-			return $this->getSearchLabel();
+			return $this->getSearchLabel( $property );
 		}
 
-		$wikiPageValue = $this->prepareWikiPageValue();
+		$wikiPageValue = $this->prepareWikiPageValue( $property );
 		$text = '';
 
 		if ( $wikiPageValue === null ) {
@@ -81,22 +84,22 @@ class PropertyValueFormatter extends DataValueFormatter {
 		}
 
 		if ( $type === self::WIKI_SHORT ) {
-			$text = $this->doHighlightText( $wikiPageValue->getShortWikiText( $linker ) );
+			$text = $this->doHighlightText( $property, $wikiPageValue->getShortWikiText( $linker ) );
 		}
 
 		if ( $type === self::HTML_SHORT ) {
-			$text = $this->doHighlightText( $wikiPageValue->getShortHTMLText( $linker ) );
+			$text = $this->doHighlightText( $property, $wikiPageValue->getShortHTMLText( $linker ) );
 		}
 
 		if ( $type === self::WIKI_LONG ) {
-			$text = $this->doHighlightText( $wikiPageValue->getLongWikiText( $linker ) );
+			$text = $this->doHighlightText( $property, $wikiPageValue->getLongWikiText( $linker ) );
 		}
 
 		if ( $type === self::HTML_LONG ) {
-			$text = $this->doHighlightText( $wikiPageValue->getLongHTMLText( $linker ) );
+			$text = $this->doHighlightText( $property, $wikiPageValue->getLongHTMLText( $linker ) );
 		}
 
-		return $text . $this->hintPreferredLabelUse();
+		return $text . $this->hintPreferredLabelUse( $property );
 	}
 
 	/**
@@ -105,8 +108,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 	 * - displayTitle goes before translation
 	 * - translation goes before "normal" label
 	 */
-	private function getFormattedLabel( $linker = null ): string {
-		$property = $this->dataValue->getDataItem();
+	private function getFormattedLabel( Property $property, $linker = null ): string {
 		$output = '';
 		$displayTitle = '';
 
@@ -167,8 +169,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 		return $output;
 	}
 
-	private function getWikiValue() {
-		$property = $this->dataValue->getDataItem();
+	private function getWikiValue( Property $property ) {
 		$languageCode = $this->dataValue->getOption( PropertyValue::OPT_USER_LANGUAGE );
 		$asCanonicalLabel = $this->dataValue->getOption( PropertyValue::OPT_CANONICAL_LABEL, false );
 
@@ -188,7 +189,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 			return $translatedPropertyLabel;
 		}
 
-		return $this->dataValue->getDataItem()->getLabel();
+		return $property->getLabel();
 	}
 
 	/**
@@ -196,7 +197,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 	 * (foo:Bar vs. Foo:Bar vs. FOO:bar) therefore select a possible DisplayTitle
 	 * before any other label preference.
 	 */
-	private function getSearchLabel() {
+	private function getSearchLabel( Property $property ) {
 		$wikiPageValue = $this->dataValue->getWikiPageValue();
 
 		if ( $wikiPageValue !== null ) {
@@ -206,17 +207,16 @@ class PropertyValueFormatter extends DataValueFormatter {
 			}
 		}
 
-		return $this->dataValue->getDataItem()->getLabel();
+		return $property->getLabel();
 	}
 
-	private function prepareWikiPageValue() {
+	private function prepareWikiPageValue( Property $property ) {
 		$wikiPageValue = $this->dataValue->getWikiPageValue();
 
 		if ( $wikiPageValue === null ) {
 			return null;
 		}
 
-		$property = $this->dataValue->getDataItem();
 		$caption = $this->dataValue->getCaption();
 
 		if ( $caption !== false && $caption !== '' ) {
@@ -248,10 +248,10 @@ class PropertyValueFormatter extends DataValueFormatter {
 		return $wikiPageValue;
 	}
 
-	private function doHighlightText( string $text ): string {
+	private function doHighlightText( Property $property, string $text ): string {
 		$content = '';
 
-		if ( !$this->canHighlight( $content ) ) {
+		if ( !$this->canHighlight( $property, $content ) ) {
 			return $text;
 		}
 
@@ -267,7 +267,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 
 		$highlighter->setContent(
 			[
-				'userDefined' => $this->dataValue->getDataItem()->isUserDefined(),
+				'userDefined' => $property->isUserDefined(),
 				'caption' => $text,
 				'content' => $content !== '' ? $content : Message::get( 'smw_isspecprop' ),
 				'data-content' => $content !== '' ? $content : null
@@ -277,32 +277,28 @@ class PropertyValueFormatter extends DataValueFormatter {
 		return $highlighter->getHtml();
 	}
 
-	private function canHighlight( string &$propertyDescription ): bool {
+	private function canHighlight( Property $property, string &$propertyDescription ): bool {
 		if ( $this->dataValue->getOption( PropertyValue::OPT_NO_HIGHLIGHT ) === true ) {
 			return false;
 		}
-
-		$dataItem = $this->dataValue->getDataItem();
 
 		// The popup renders the description as HTML on every surface, so the
 		// rendered form is requested here rather than left to the surrounding
 		// page parse, which would re-process it and turn bare URLs inside
 		// pre-rendered markup into nested, broken links (#5494)
 		$propertyDescription = $this->propertySpecificationLookup->getPropertyDescriptionAsHtml(
-			$dataItem,
+			$property,
 			$this->dataValue->getOption( PropertyValue::OPT_USER_LANGUAGE )
 		);
 
-		return !$dataItem->isUserDefined() || $propertyDescription !== '';
+		return !$property->isUserDefined() || $propertyDescription !== '';
 	}
 
-	private function hintPreferredLabelUse(): string {
+	private function hintPreferredLabelUse( Property $property ): string {
 		if ( !$this->dataValue->hasFeature( SMW_DV_PROV_LHNT ) ||
 			$this->dataValue->getOption( PropertyValue::OPT_NO_PREF_LHNT ) ) {
 			return '';
 		}
-
-		$property = $this->dataValue->getDataItem();
 
 		$preferredLabel = $property->getPreferredLabel(
 			$this->dataValue->getOption( PropertyValue::OPT_USER_LANGUAGE )
@@ -335,7 +331,7 @@ class PropertyValueFormatter extends DataValueFormatter {
 		);
 	}
 
-	private function findTranslatedPropertyLabel( $property ): string {
+	private function findTranslatedPropertyLabel( Property $property ): string {
 		// User-defined properties don't have any translatable label (this is
 		// what the preferred label is for)
 		if ( $property->isUserDefined() ) {

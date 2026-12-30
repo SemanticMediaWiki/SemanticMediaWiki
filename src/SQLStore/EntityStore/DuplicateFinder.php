@@ -5,6 +5,8 @@ namespace SMW\SQLStore\EntityStore;
 use InvalidArgumentException;
 use Iterator;
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\IteratorFactory;
 use SMW\Iterators\MappingIterator;
 use SMW\SQLStore\PropertyTableInfoFetcher;
@@ -38,9 +40,7 @@ class DuplicateFinder {
 	 * @return bool
 	 */
 	public function hasDuplicate( DataItem $dataItem ): bool {
-		$type = $dataItem->getDIType();
-
-		if ( $type !== DataItem::TYPE_WIKIPAGE && $type !== DataItem::TYPE_PROPERTY ) {
+		if ( !$dataItem instanceof WikiPage && !$dataItem instanceof Property ) {
 			throw new InvalidArgumentException( 'Expects a DIProperty or DIWikiPage object.' );
 		}
 
@@ -51,7 +51,7 @@ class DuplicateFinder {
 			->select( [ 'smw_id', 'smw_sortkey' ] )
 			->limit( 2 );
 
-		if ( $type === DataItem::TYPE_WIKIPAGE ) {
+		if ( $dataItem instanceof WikiPage ) {
 			$qb->where( [
 				'smw_title' => $dataItem->getDBKey(),
 				'smw_namespace' => $dataItem->getNamespace(),

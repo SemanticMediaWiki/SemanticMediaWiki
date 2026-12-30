@@ -131,6 +131,10 @@ class DIWikiPageHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getWhereConds( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof WikiPage ) {
+			throw DataItemHandlerException::newForUnexpectedType( WikiPage::class, $dataItem );
+		}
+
 		$oid = $this->store->getObjectIds()->getSMWPageID(
 			$dataItem->getDBkey(),
 			$dataItem->getNamespace(),
@@ -147,6 +151,10 @@ class DIWikiPageHandler extends DataItemHandler {
 	 * {@inheritDoc}
 	 */
 	public function getInsertValues( DataItem $dataItem ): array {
+		if ( !$dataItem instanceof WikiPage ) {
+			throw DataItemHandlerException::newForUnexpectedType( WikiPage::class, $dataItem );
+		}
+
 		$oid = $this->store->getObjectIds()->makeSMWPageID(
 			$dataItem->getDBkey(),
 			$dataItem->getNamespace(),

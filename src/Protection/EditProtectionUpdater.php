@@ -6,6 +6,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\User\UserIdentity;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
+use SMW\DataItems\Boolean;
 use SMW\DataItems\Property;
 use SMW\DataModel\SemanticData;
 use SMW\Localizer\Message;
@@ -129,7 +130,7 @@ class EditProtectionUpdater implements LoggerAwareInterface {
 			// In case of two competing values, true always wins
 			foreach ( $dataItems as $dataItem ) {
 
-				$isEditProtected = $dataItem->getBoolean();
+				$isEditProtected = $dataItem instanceof Boolean && $dataItem->getBoolean();
 
 				if ( $isEditProtected ) {
 					break;

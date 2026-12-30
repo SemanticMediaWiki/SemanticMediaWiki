@@ -3,6 +3,7 @@
 namespace SMW\Query\ResultPrinters;
 
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Number;
 use SMW\Query\QueryResult;
 
 /**
@@ -230,9 +231,8 @@ abstract class AggregatablePrinter extends ResultPrinter {
 						// array forward which means the first column
 						// ( $subject[0] == $field ) contains a possible value
 						// and has to be collected as well
-						if ( ( $subject[0] == $field ) && $dataValue->getDataItem()->getDIType() === DataItem::TYPE_NUMBER ) {
-							$value = $dataValue->getDataItem()->getNumber();
-							$values[$name] = isset( $values[$name] ) ? $values[$name] + $value : $value;
+						if ( $subject[0] == $field ) {
+							$this->addNumbersForDataItem( $dataValue->getDataItem(), $values, $name );
 						}
 					}
 
@@ -250,7 +250,7 @@ abstract class AggregatablePrinter extends ResultPrinter {
 	}
 
 	/**
-	 * Adds all numbers contained in a dataitem to the list.
+	 * Adds the number a dataitem holds to the list.
 	 *
 	 * @since 1.7
 	 *
@@ -259,21 +259,8 @@ abstract class AggregatablePrinter extends ResultPrinter {
 	 * @param string $name
 	 */
 	protected function addNumbersForDataItem( DataItem $dataItem, array &$values, $name ): void {
-		switch ( $dataItem->getDIType() ) {
-			case DataItem::TYPE_NUMBER:
-				// Collect and aggregate values for the same array key
-				$value = $dataItem->getNumber();
-				if ( !isset( $values[$name] ) ) {
-					$values[$name] = 0;
-				}
-				$values[$name] += $value;
-				break;
-			case DataItem::TYPE_CONTAINER:
-				foreach ( $dataItem->getDataItems() as $di ) {
-					$this->addNumbersForDataItem( $di, $values, $name );
-				}
-				break;
-			default:
+		if ( $dataItem instanceof Number ) {
+			$values[$name] = ( $values[$name] ?? 0 ) + $dataItem->getNumber();
 		}
 	}
 

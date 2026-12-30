@@ -4,6 +4,7 @@ namespace SMW\Exporter\ResourceBuilders;
 
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\Export\ExpData;
 
 /**
@@ -33,7 +34,7 @@ class PredefinedPropertyValueResourceBuilder extends PropertyValueResourceBuilde
 	public function addResourceValue( ExpData $expData, Property $property, DataItem $dataItem ): void {
 		$diSubject = $expData->getSubject()->getDataItem();
 
-		if ( $diSubject === null ) {
+		if ( !$diSubject instanceof WikiPage ) {
 			return;
 		}
 

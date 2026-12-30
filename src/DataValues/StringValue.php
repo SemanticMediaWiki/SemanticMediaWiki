@@ -123,7 +123,7 @@ class StringValue extends DataValue {
 	 * @return int
 	 */
 	public function getLength(): int {
-		if ( !$this->isValid() ) {
+		if ( !$this->isValid() || !$this->m_dataitem instanceof Blob ) {
 			return 0;
 		}
 

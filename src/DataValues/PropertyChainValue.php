@@ -5,6 +5,7 @@ namespace SMW\DataValues;
 use MediaWiki\Html\Html;
 use SMW\DataItems\Blob;
 use SMW\DataItems\DataItem;
+use SMW\DataItems\Property;
 use SMW\DataValueFactory;
 
 /**
@@ -134,7 +135,9 @@ class PropertyChainValue extends StringValue {
 	 * @see PropertyValue::isVisible
 	 */
 	public function isVisible(): bool {
-		return $this->isValid() && ( $this->lastPropertyChainValue->getDataItem()->isUserDefined() || $this->lastPropertyChainValue->getDataItem()->getLabel() !== '' );
+		$property = $this->lastPropertyChainValue?->getDataItem();
+
+		return $this->isValid() && $property instanceof Property && ( $property->isUserDefined() || $property->getLabel() !== '' );
 	}
 
 	/**

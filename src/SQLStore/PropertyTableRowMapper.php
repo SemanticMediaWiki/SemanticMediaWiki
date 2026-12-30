@@ -2,8 +2,10 @@
 
 namespace SMW\SQLStore;
 
-use SMW\DataItems\DataItem;
+use SMW\DataItems\Blob;
 use SMW\DataItems\Error;
+use SMW\DataItems\Uri;
+use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\Exception\PredefinedPropertyLabelMismatchException;
 use SMW\SQLStore\ChangeOp\ChangeOp;
@@ -212,11 +214,9 @@ class PropertyTableRowMapper {
 					$rows[$tableName] = [];
 				}
 
-				if ( $dataItem->getDIType() === DataItem::TYPE_BLOB ) {
+				if ( $dataItem instanceof Blob ) {
 					$textItems[$pid][] = $dataItem->getString();
-				} elseif ( $dataItem->getDIType() === DataItem::TYPE_URI ) {
-					$textItems[$pid][] = $dataItem->getSortKey();
-				} elseif ( $dataItem->getDIType() === DataItem::TYPE_WIKIPAGE ) {
+				} elseif ( $dataItem instanceof Uri || $dataItem instanceof WikiPage ) {
 					$textItems[$pid][] = $dataItem->getSortKey();
 				}
 

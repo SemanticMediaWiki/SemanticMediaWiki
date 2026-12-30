@@ -3,6 +3,7 @@
 namespace SMW\SQLStore\Lookup;
 
 use MediaWiki\MediaWikiServices;
+use SMW\DataItems\WikiPage;
 use SMW\Query\Language\ValueDescription;
 use SMW\Query\Query;
 use SMW\Query\QueryResult;
@@ -54,9 +55,9 @@ class SingleEntityQueryLookup implements QueryEngine {
 
 				// Instead of relying on Title::exists, find an associated revision
 				// ID to see whether it is a known page in MW or not
-				$associatedRev = $this->store->getObjectIds()->findAssociatedRev(
-					$dataItem->asBase()
-				);
+				$associatedRev = $dataItem instanceof WikiPage
+					? $this->store->getObjectIds()->findAssociatedRev( $dataItem->asBase() )
+					: 0;
 
 				// #3588
 				// Does the entity exists or not?

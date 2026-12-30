@@ -168,7 +168,7 @@ class ValueListBuilder {
 
 		$result = '';
 
-		if ( count( $dataItems ) < 1 && !$isValueSearch ) {
+		if ( !$dataItem instanceof WikiPage || ( count( $dataItems ) < 1 && !$isValueSearch ) ) {
 			return $result;
 		}
 
@@ -336,7 +336,7 @@ class ValueListBuilder {
 		return false;
 	}
 
-	private function createValueList( Property $property, DataItem $dataItem, $diWikiPages, int $limit, $until ): string {
+	private function createValueList( Property $property, WikiPage $dataItem, $diWikiPages, int $limit, $until ): string {
 		if ( $diWikiPages instanceof Iterator ) {
 			$diWikiPages = iterator_to_array( $diWikiPages );
 		}

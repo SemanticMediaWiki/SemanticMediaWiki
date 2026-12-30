@@ -2,6 +2,7 @@
 
 namespace SMW\DataValues;
 
+use SMW\DataItems\Container;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Property;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -62,7 +63,9 @@ abstract class AbstractMultiValue extends DataValue {
 	 * @return DataItem[]
 	 */
 	public function getDataItems(): array {
-		if ( !$this->isValid() ) {
+		$container = $this->getDataItem();
+
+		if ( !$container instanceof Container ) {
 			return [];
 		}
 
@@ -70,7 +73,7 @@ abstract class AbstractMultiValue extends DataValue {
 		$index = 0;
 
 		foreach ( $this->getPropertyDataItems() as $diProperty ) {
-			$values = $this->getDataItem()->getSemanticData()->getPropertyValues( $diProperty );
+			$values = $container->getSemanticData()->getPropertyValues( $diProperty );
 			$dataItems[$index] = count( $values ) > 0 ? reset( $values ) : null;
 			$index++;
 		}
@@ -98,9 +101,11 @@ abstract class AbstractMultiValue extends DataValue {
 		}
 
 		$property = $this->getPropertyDataItemByIndex( $index );
-		if ( $property !== null ) {
-			$values = $this->getDataItem()->getSemanticData()->getPropertyValues( $property );
-			return reset( $values );
+		$container = $this->getDataItem();
+
+		if ( $property !== null && $container instanceof Container ) {
+			$values = $container->getSemanticData()->getPropertyValues( $property );
+			return reset( $values ) ?: null;
 		}
 
 		return null;
