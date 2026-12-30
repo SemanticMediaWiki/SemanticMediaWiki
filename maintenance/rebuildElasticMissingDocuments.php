@@ -212,7 +212,7 @@ class RebuildElasticMissingDocuments extends Maintenance {
 
 		if ( array_sum( $errorCount ) == 0 ) {
 			$this->reportMessage(
-				$cliMsgFormatter->twoCols( "Total missing", 0, 0, '.' )
+				$cliMsgFormatter->twoCols( "Total missing", '0', 0, '.' )
 			);
 		}
 

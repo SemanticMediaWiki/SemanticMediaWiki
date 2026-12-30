@@ -105,4 +105,11 @@ class NamespaceExaminerTest extends TestCase {
 		);
 	}
 
+	public function testInNamespaceRejectsObjectsWithoutANamespace() {
+		$instance = new NamespaceExaminer( [ NS_MAIN => true ] );
+
+		$this->expectException( InvalidArgumentException::class );
+		$instance->inNamespace( 'Foo' );
+	}
+
 }

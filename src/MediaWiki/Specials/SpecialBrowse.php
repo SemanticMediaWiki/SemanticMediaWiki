@@ -114,7 +114,9 @@ class SpecialBrowse extends SpecialPage {
 			return $data;
 		}
 
-		if ( !$dataValue->isValid() ) {
+		$dataItem = $dataValue->getDataItem();
+
+		if ( !$dataValue->isValid() || !$dataItem instanceof WikiPage ) {
 			$error = '';
 			foreach ( $dataValue->getErrors() as $err ) {
 				$error .= Message::decode( $err, Message::TEXT, Message::USER_LANGUAGE );
@@ -136,8 +138,6 @@ class SpecialBrowse extends SpecialPage {
 			}
 			return $data;
 		}
-
-		$dataItem = $dataValue->getDataItem();
 
 		$htmlBuilder = $this->newHtmlBuilder(
 			$webRequest,
@@ -166,7 +166,7 @@ class SpecialBrowse extends SpecialPage {
 		return $htmlBuilder->getPlaceholderData();
 	}
 
-	private function newHtmlBuilder( $webRequest, $dataItem, Store $store, Settings $settings ): HtmlBuilder {
+	private function newHtmlBuilder( $webRequest, WikiPage $dataItem, Store $store, Settings $settings ): HtmlBuilder {
 		$htmlBuilder = new HtmlBuilder(
 			$store,
 			$dataItem,

@@ -232,6 +232,10 @@ class DataUpdater {
 		$user = null;
 		$title = $this->getSubject()->getTitle();
 
+		if ( $title === null ) {
+			return false;
+		}
+
 		$wikiPage = $this->pageCreator->createPage( $title );
 
 		// For example, when using `SemanticApprovedRevs` the guard here ensures
@@ -273,7 +277,7 @@ class DataUpdater {
 		} catch ( Throwable $e ) {
 			// The ID cache can hold IDs and hashes that the rollback removes, and the retry can run in this process
 			$this->store->getObjectIds()->initCache();
-			$this->queueRetry( $e );
+			$this->queueRetry( $title, $e );
 			throw $e;
 		} finally {
 			// Also when the update fails, as the store may already have saved the data
@@ -433,14 +437,12 @@ class DataUpdater {
 	 * Nothing else stores the page's data again once its update failed. Update jobs cannot create
 	 * update jobs; one that fails in the job queue is retried by the queue.
 	 */
-	private function queueRetry( Throwable $e ): void {
+	private function queueRetry( Title $title, Throwable $e ): void {
 		$applicationFactory = ApplicationFactory::getInstance();
 
 		if ( !$this->canCreateUpdateJob || !$applicationFactory->getSettings()->get( 'smwgEnableUpdateJobs' ) ) {
 			return;
 		}
-
-		$title = $this->getSubject()->getTitle();
 
 		try {
 			$applicationFactory->newJobFactory()->newUpdateJob(
@@ -510,12 +512,14 @@ class DataUpdater {
 		$sourceTitle = $semanticData->getSubject()->getTitle();
 		$targetTitle = $target->getTitle();
 
-		$this->store->changeTitle(
-			$sourceTitle,
-			$targetTitle,
-			$sourceTitle->getArticleID(),
-			$targetTitle->getArticleID()
-		);
+		if ( $sourceTitle !== null && $targetTitle !== null ) {
+			$this->store->changeTitle(
+				$sourceTitle,
+				$targetTitle,
+				$sourceTitle->getArticleID(),
+				$targetTitle->getArticleID()
+			);
+		}
 
 		return $this->newRedirectOnlyData( $semanticData, $target );
 	}

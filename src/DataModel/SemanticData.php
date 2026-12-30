@@ -554,7 +554,9 @@ class SemanticData implements JsonDeserializable {
 	 * @param DataValue $dataValue
 	 */
 	public function addDataValue( DataValue $dataValue ): void {
-		if ( !$dataValue->getProperty() instanceof Property || !$dataValue->isValid() ) {
+		$property = $dataValue->getProperty();
+
+		if ( !$property instanceof Property || !$dataValue->isValid() ) {
 
 			$processingErrorMsgHandler = new ProcessingErrorMsgHandler(
 				$this->getSubject()
@@ -570,7 +572,7 @@ class SemanticData implements JsonDeserializable {
 		}
 
 		$this->addPropertyObjectValue(
-			$dataValue->getProperty(),
+			$property,
 			$dataValue->getDataItem()
 		);
 	}

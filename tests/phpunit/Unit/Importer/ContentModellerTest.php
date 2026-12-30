@@ -56,4 +56,14 @@ class ContentModellerTest extends TestCase {
 		}
 	}
 
+	public function testContentsThatAreNeitherATextNorAFileAreAnError() {
+		$contents = ( new ContentModeller() )->makeContentList( 'Foo', [
+			'import' => [
+				[ 'page' => 'Foo', 'contents' => [ 'unknown' => 'Bar' ] ]
+			]
+		] );
+
+		$this->assertCount( 1, $contents[0]->getErrors() );
+	}
+
 }

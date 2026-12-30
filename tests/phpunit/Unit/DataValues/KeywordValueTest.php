@@ -231,4 +231,16 @@ class KeywordValueTest extends TestCase {
 			$instance->getShortHTMLText()
 		);
 	}
+
+	public function testValueWithoutAPropertyIsShownWithoutALink() {
+		$instance = new KeywordValue();
+		$instance->setDataValueServiceFactory( $this->dataValueServiceFactory );
+		$instance->setUserValue( 'foo' );
+
+		$this->assertSame(
+			'foo',
+			$instance->getShortWikiText( 'linker' )
+		);
+	}
+
 }

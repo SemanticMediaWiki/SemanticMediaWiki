@@ -108,6 +108,8 @@ class HtmlBuilder {
 			]
 		);
 
+		$size = (int)$urlArgs->getInt( 'size', 0 );
+
 		$searchOptions = $this->templateParser->processTemplate(
 			'options',
 			[
@@ -116,12 +118,12 @@ class HtmlBuilder {
 				'order-title' => $this->msg( 'smw-facetedsearch-order-options' ),
 				'format-title' => $this->msg( 'smw-facetedsearch-format-options' ),
 				'format-options' => $this->optionsBuilder->format( $urlArgs->get( 'format', '' ) ),
-				'size-options' => $this->optionsBuilder->size( $urlArgs->getInt( 'size', 0 ) ),
+				'size-options' => $this->optionsBuilder->size( $size ),
 				'order-options' => $this->optionsBuilder->order( $urlArgs->get( 'order', 'asc' ) ),
 				'limit' => $params['limit'] + $params['offset'],
 				'offset' => max( $params['offset'], 1 ),
-				'previous' => $this->optionsBuilder->previous( $urlArgs->getInt( 'size', 0 ), $params['offset'] ),
-				'next' => $this->optionsBuilder->next( $urlArgs->getInt( 'size', 0 ), $params['offset'], $params['hasFurtherResults'] ),
+				'previous' => $this->optionsBuilder->previous( $size, $params['offset'] ),
+				'next' => $this->optionsBuilder->next( $size, $params['offset'], $params['hasFurtherResults'] ),
 			]
 		);
 

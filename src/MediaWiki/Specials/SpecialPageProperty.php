@@ -82,8 +82,8 @@ class SpecialPageProperty extends SpecialPage {
 				'from' => $pagename,
 				'type' => $propname,
 				'property' => $propname,
-				'limit' => $request->getVal( 'limit', 20 ),
-				'offset' => $request->getVal( 'offset', 0 ),
+				'limit' => $request->getVal( 'limit', '20' ),
+				'offset' => $request->getVal( 'offset', '0' ),
 			]
 		);
 

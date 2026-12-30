@@ -168,11 +168,12 @@ class ValueListBuilder {
 
 		$result = '';
 
-		if ( !$dataItem instanceof WikiPage || ( count( $dataItems ) < 1 && !$isValueSearch ) ) {
+		$title = $dataItem instanceof WikiPage ? $dataItem->getTitle() : null;
+
+		if ( $title === null || ( count( $dataItems ) < 1 && !$isValueSearch ) ) {
 			return $result;
 		}
 
-		$title = $dataItem->getTitle();
 		$title->setFragment( '#SMWResults' );
 
 		$dataValue = DataValueFactory::getInstance()->newDataValueByItem(

@@ -51,10 +51,12 @@ class ExternalIdentifierPropertyValueResourceBuilder extends PropertyValueResour
 
 		$uri = $dataValue instanceof ExternalIdentifierValue ? $dataValue->getUri() : null;
 
-		if ( $uri instanceof Uri ) {
+		$expElement = $uri instanceof Uri ? $this->exporter->newExpElement( $uri ) : null;
+
+		if ( $expElement !== null ) {
 			$expData->addPropertyObjectValue(
 				$this->exporter->newExpNsResourceById( 'skos', 'exactMatch' ),
-				$this->exporter->newExpElement( $uri )
+				$expElement
 			);
 		}
 	}

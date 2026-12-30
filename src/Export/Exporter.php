@@ -296,7 +296,7 @@ class Exporter {
 
 			$expData->addPropertyObjectValue(
 				$this->newExpNsResourceById( 'swivt', 'masterPage' ),
-				$this->newExpElement( $masterPage )
+				$this->getResourceElementForWikiPage( $masterPage )
 			);
 
 			// #649

@@ -107,6 +107,11 @@ class KeepPortugueseUriTypes extends Maintenance {
 				}
 
 				$title = $subject->getTitle();
+
+				if ( $title === null ) {
+					continue;
+				}
+
 				$revision = $revisionLookup->getRevisionByTitle( $title );
 				$content = $revision?->getContent( SlotRecord::MAIN );
 

@@ -61,7 +61,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
 
-		if ( $linker === null ) {
+		if ( $linker === null || $this->getProperty() === null ) {
 			return $this->m_caption;
 		}
 
@@ -104,7 +104,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$this->m_caption = str_replace( '\,', ',', $this->m_caption );
 
-		if ( $linker === null ) {
+		if ( $linker === null || $this->getProperty() === null ) {
 			return smwfXMLContentEncode( $this->m_caption );
 		}
 
@@ -154,7 +154,7 @@ class ExternalIdentifierValue extends StringValue {
 
 		$dataValue = $this->dataValueServiceFactory->getDataValueFactory()->newDataValueByType(
 			'_uri',
-			$this->makeUri( $dataItem->getString() )
+			(string)$this->makeUri( $dataItem->getString() )
 		);
 
 		return $dataValue->getDataItem();
@@ -165,8 +165,14 @@ class ExternalIdentifierValue extends StringValue {
 			return $this->uri;
 		}
 
+		$property = $this->getProperty();
+
+		if ( $property === null ) {
+			return null;
+		}
+
 		$dataItem = $this->dataValueServiceFactory->getPropertySpecificationLookup()->getExternalFormatterUri(
-			$this->getProperty()
+			$property
 		);
 
 		if ( $dataItem === null ) {

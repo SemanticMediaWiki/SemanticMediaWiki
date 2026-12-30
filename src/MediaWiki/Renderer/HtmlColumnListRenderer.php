@@ -151,7 +151,7 @@ class HtmlColumnListRenderer {
 	/**
 	 * @since 2.1
 	 *
-	 * @param string[] $contentsByIndex
+	 * @param array<string[]> $contentsByIndex
 	 *
 	 * @return HtmlColumnListRenderer
 	 */

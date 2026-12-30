@@ -116,7 +116,7 @@ class SchemaFactory {
 
 		$schemaTypes = $this->getSchemaTypes();
 
-		if ( !$schemaTypes->isRegisteredType( $type ) ) {
+		if ( !is_array( $data ) || !$schemaTypes->isRegisteredType( $type ) ) {
 			throw new SchemaTypeNotFoundException( $type );
 		}
 

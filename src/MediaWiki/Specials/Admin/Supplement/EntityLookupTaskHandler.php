@@ -115,29 +115,29 @@ class EntityLookupTaskHandler extends TaskHandler implements ActionableTask {
 		if ( $this->hasFeature( SMW_ADM_DISPOSAL ) && $id > 0 && $webRequest->getText( 'dispose' ) === 'yes' ) {
 			// Disposing an entity changes state, so require a CSRF token that
 			// the request actually submitted (see T109652#1562641).
-			if ( !$this->user->matchEditToken( $webRequest->getVal( 'wpEditToken' ) ) ) {
+			if ( $this->user === null || !$this->user->matchEditToken( $webRequest->getVal( 'wpEditToken' ) ) ) {
 				$this->outputFormatter->addHtml( $this->msg( 'sessionfailure' ) );
 				return;
 			}
 
-			$this->doDispose( $id );
+			$this->doDispose( $id, $this->user );
 		}
 
 		$this->outputFormatter->addHtml( $this->getForm( $webRequest, $id ) );
 	}
 
-	private function doDispose( string $id ): void {
+	private function doDispose( string $id, User $user ): void {
 		$applicationFactory = ApplicationFactory::getInstance();
 
 		$entityIdDisposerJob = $applicationFactory->newJobFactory()->newEntityIdDisposerJob(
-			MediaWikiServices::getInstance()->getTitleFactory()->newFromText( __METHOD__ )
+			MediaWikiServices::getInstance()->getTitleFactory()->makeTitle( NS_MAIN, __METHOD__ )
 		);
 
 		$entityIdDisposerJob->dispose( intval( $id ) );
 
 		$logEntry = new ManualLogEntry( 'smw', 'admin' );
 		$logEntry->setTarget( Title::newFromText( 'Special:SMWAdmin' ) );
-		$logEntry->setPerformer( $this->user );
+		$logEntry->setPerformer( $user );
 		$logEntry->setParameters( [] );
 		$logEntry->setComment( 'Forced removal of ID ' . $id );
 		$logEntry->insert();

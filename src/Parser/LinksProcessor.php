@@ -153,7 +153,7 @@ class LinksProcessor {
 			$value = $semanticLink[2];
 		}
 
-		$value = LinksEncoder::removeLinkObfuscation( $value );
+		$value = LinksEncoder::removeLinkObfuscation( $value ?? '' );
 
 		if ( $value === '' ) { // silently ignore empty values
 			return '';

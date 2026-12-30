@@ -196,7 +196,7 @@ class ConceptPage extends Page {
 				'title' => $countMsg,
 				'class' => 'usage-count' . $indicatorClass
 			],
-			$cacheCount
+			(string)$cacheCount
 		);
 	}
 

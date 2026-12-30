@@ -133,7 +133,7 @@ class DistinctEntityDataRebuilder {
 		$this->reportMessage( "Find and rebuild $type pages ...\n" );
 
 		$this->reportMessage(
-			$cliMsgFormatter->twoCols( "... selected pages ...", $total, 3 )
+			$cliMsgFormatter->twoCols( "... selected pages ...", (string)$total, 3 )
 		);
 
 		foreach ( $pages as $key => $page ) {
@@ -232,7 +232,7 @@ class DistinctEntityDataRebuilder {
 			QueryProcessor::getProcessedParams( [] )
 		);
 
-		$query->setUnboundLimit( $result instanceof QueryResult ? $result->getCountValue() : $result );
+		$query->setUnboundLimit( $result instanceof QueryResult ? (int)$result->getCountValue() : $result );
 
 		return $this->store->getQueryResult( $query )->getResults();
 	}

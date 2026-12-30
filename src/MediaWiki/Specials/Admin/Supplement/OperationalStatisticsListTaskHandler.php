@@ -102,8 +102,10 @@ class OperationalStatisticsListTaskHandler extends TaskHandler implements Action
 					continue;
 				}
 
-				if ( $taskHandler instanceof TaskHandler ) {
-					$taskHandler->setStore( $this->getStore() );
+				$store = $this->getStore();
+
+				if ( $taskHandler instanceof TaskHandler && $store !== null ) {
+					$taskHandler->setStore( $store );
 				}
 
 				$taskHandler->handleRequest( $webRequest );

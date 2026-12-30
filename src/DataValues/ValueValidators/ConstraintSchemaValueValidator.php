@@ -7,7 +7,6 @@ use SMW\DataValues\DataValue;
 use SMW\MediaWiki\JobQueue;
 use SMW\MediaWiki\Jobs\DeferredConstraintCheckUpdateJob;
 use SMW\Schema\SchemaFinder;
-use SMW\Schema\SchemaList;
 
 /**
  * @private
@@ -61,14 +60,11 @@ class ConstraintSchemaValueValidator implements ConstraintValueValidator {
 	public function validate( $dataValue ): void {
 		$this->hasConstraintViolation = false;
 
-		if ( !$dataValue instanceof DataValue || $dataValue->getProperty() === null ) {
+		$property = $dataValue instanceof DataValue ? $dataValue->getProperty() : null;
+
+		if ( $property === null ) {
 			return;
 		}
-
-		$schemaList = null;
-		$dataItems = [];
-
-		$property = $dataValue->getProperty();
 
 		if ( $property->getKey() === '_INST' ) {
 			$dataItem = $dataValue->getDataItem();
@@ -79,17 +75,7 @@ class ConstraintSchemaValueValidator implements ConstraintValueValidator {
 		$key = $dataItem->getSerialization();
 
 		if ( !isset( $this->schemaLists[$key] ) ) {
-			$schemaList = $this->schemaFinder->getConstraintSchema( $dataItem );
-
-			if ( !$schemaList instanceof SchemaList && $dataItems !== [] ) {
-				$schemaList = new SchemaList( [] );
-			}
-
-			foreach ( $dataItems as $di ) {
-				$schemaList->add( $this->schemaFinder->getConstraintSchema( $di ) );
-			}
-
-			$this->schemaLists[$key] = $schemaList;
+			$this->schemaLists[$key] = $this->schemaFinder->getConstraintSchema( $dataItem );
 		}
 
 		$schemaList = $this->schemaLists[$key];
@@ -117,6 +103,10 @@ class ConstraintSchemaValueValidator implements ConstraintValueValidator {
 		}
 
 		$title = $contextPage->getTitle();
+
+		if ( $title === null ) {
+			return;
+		}
 
 		$job = new DeferredConstraintCheckUpdateJob( $title, [ 'waitOnCommandLine' => true ] );
 

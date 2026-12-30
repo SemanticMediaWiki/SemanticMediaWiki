@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\MediaWiki\Api\Browse;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
+use SMW\Exception\RedirectTargetUnresolvableException;
 use SMW\MediaWiki\Api\Browse\SubjectLookup;
 use SMW\SQLStore\SQLStore;
 
@@ -108,6 +109,13 @@ class SubjectLookupTest extends TestCase {
 			'meta',
 			$res
 		);
+	}
+
+	public function testInvalidPageNameIsReportedAsUnresolvable() {
+		$instance = new SubjectLookup( $this->store );
+
+		$this->expectException( RedirectTargetUnresolvableException::class );
+		$instance->lookup( [ 'subject' => 'Foo[bar', 'ns' => NS_MAIN ] );
 	}
 
 }

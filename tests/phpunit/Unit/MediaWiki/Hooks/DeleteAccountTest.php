@@ -96,4 +96,19 @@ class DeleteAccountTest extends TestCase {
 		);
 	}
 
+	public function testAccountNameThatIsNoPageNameIsSkipped() {
+		$this->namespaceExaminer->method( 'isSemanticEnabled' )->willReturn( true );
+		$this->articleDelete->expects( $this->never() )->method( 'scheduleDeleteFor' );
+
+		$instance = new DeleteAccount(
+			$this->namespaceExaminer,
+			$this->articleDelete,
+			$this->createStub( TitleFactory::class )
+		);
+
+		$this->assertTrue(
+			$instance->onDeleteAccount( 'Foo[bar' )
+		);
+	}
+
 }

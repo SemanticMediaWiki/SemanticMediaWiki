@@ -98,7 +98,7 @@ class PageRequestOptions {
 			$this->valueString = $value;
 		} else {
 			$this->propertyString = $dataItem->getLabel();
-			$this->valueString = $this->getValue( (string)$value, $escaped );
+			$this->valueString = $this->getValue( $dataItem, (string)$value, $escaped );
 		}
 
 		$this->setLimit();
@@ -106,10 +106,8 @@ class PageRequestOptions {
 		$this->setNearbySearch();
 	}
 
-	private function getValue( string $value, bool $escaped ): string {
-		$this->value = DataValueFactory::getInstance()->newDataValueByProperty(
-			$this->property->getDataItem()
-		);
+	private function getValue( Property $property, string $value, bool $escaped ): string {
+		$this->value = DataValueFactory::getInstance()->newDataValueByProperty( $property );
 
 		$value = $this->unescape( $value, $escaped );
 		$this->value->setUserValue( $value );

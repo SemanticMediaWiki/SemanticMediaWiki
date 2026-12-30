@@ -135,6 +135,7 @@ class OptimizeStore extends Maintenance {
 		);
 
 		$sqlStore->setMessageReporter(
+			// @phan-suppress-next-line PhanTypeMismatchArgumentNullable initMessageReporter() has set it
 			$this->messageReporter
 		);
 

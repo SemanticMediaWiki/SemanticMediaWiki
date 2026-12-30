@@ -4,6 +4,7 @@ namespace SMW\Elastic\Connection;
 
 use Elasticsearch\ClientBuilder;
 use Psr\Log\LoggerAwareTrait;
+use Psr\Log\NullLogger;
 use SMW\Connection\ConnectionProvider as IConnectionProvider;
 use SMW\Elastic\Config;
 use SMW\Elastic\Exception\ClientBuilderNotFoundException;
@@ -88,11 +89,11 @@ class ConnectionProvider implements IConnectionProvider {
 
 		$this->connection = $this->newClient( $clientBuilder );
 
-		$this->connection->setLogger(
-			$this->logger
-		);
+		$logger = $this->logger ?? new NullLogger();
 
-		$this->logger->info(
+		$this->connection->setLogger( $logger );
+
+		$logger->info(
 			'Connection {provider} : {hosts}',
 			[
 				'role' => 'developer',

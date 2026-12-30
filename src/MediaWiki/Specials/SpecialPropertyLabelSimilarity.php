@@ -73,11 +73,11 @@ class SpecialPropertyLabelSimilarity extends SpecialPage {
 			$htmlFormRenderer
 		);
 
-		$threshold = (int)$webRequest->getText( 'threshold', 90 );
-		$type = $webRequest->getText( 'type', false );
+		$threshold = (int)$webRequest->getText( 'threshold', '90' );
+		$type = $webRequest->getText( 'type' );
 
-		$offset = (int)$webRequest->getText( 'offset', 0 );
-		$limit = (int)$webRequest->getText( 'limit', 50 );
+		$offset = (int)$webRequest->getText( 'offset', '0' );
+		$limit = (int)$webRequest->getText( 'limit', '50' );
 
 		$requestOptions = $this->queryFactory->newRequestOptions();
 		$requestOptions->setLimit( $limit );

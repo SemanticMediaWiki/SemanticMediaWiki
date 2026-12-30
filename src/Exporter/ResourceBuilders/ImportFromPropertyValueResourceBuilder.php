@@ -59,9 +59,15 @@ class ImportFromPropertyValueResourceBuilder extends PredefinedPropertyValueReso
 			return;
 		}
 
+		$expElement = $this->exporter->newExpElement( new Blob( $dataValue->getImportReference() ) );
+
+		if ( $expElement === null ) {
+			return;
+		}
+
 		$expData->addPropertyObjectValue(
 			$expNsResource,
-			$this->exporter->newExpElement( new Blob( $dataValue->getImportReference() ) )
+			$expElement
 		);
 
 		$this->addResourceHelperValue(

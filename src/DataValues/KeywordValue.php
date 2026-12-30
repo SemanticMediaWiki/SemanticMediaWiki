@@ -183,16 +183,22 @@ class KeywordValue extends StringValue {
 		return $dataValue->getDataItem();
 	}
 
-	private function makeUri( $value, $outputformat ): ?string {
+	private function makeUri( $value, $outputformat ): string {
 		if ( $this->uri !== null ) {
 			return $this->uri;
+		}
+
+		$property = $this->getProperty();
+
+		if ( $property === null ) {
+			return '';
 		}
 
 		$propertySpecificationLookup = $this->dataValueServiceFactory->getPropertySpecificationLookup();
 
 		// Formatter schema?
 		$dataItems = $propertySpecificationLookup->getSpecification(
-			$this->getProperty(),
+			$property,
 			new Property( '_FORMAT_SCHEMA' )
 		);
 

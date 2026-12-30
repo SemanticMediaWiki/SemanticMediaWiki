@@ -125,7 +125,7 @@ class Time extends DataItem implements CalendarModel {
 	 * @param $hour mixed integer number or false
 	 * @param $minute mixed integer number or false
 	 * @param $second mixed integer number or false
-	 * @param int|false $timezone
+	 * @param int|string|false $timezone
 	 *
 	 * @todo Implement more validation here.
 	 */

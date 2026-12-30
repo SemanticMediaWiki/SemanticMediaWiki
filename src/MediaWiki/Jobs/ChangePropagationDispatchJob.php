@@ -123,13 +123,19 @@ class ChangePropagationDispatchJob extends Job {
 	 * @return bool
 	 */
 	public static function planAsJob( WikiPage $subject, array $params = [] ): bool {
+		$title = $subject->getTitle();
+
+		if ( $title === null ) {
+			return false;
+		}
+
 		Exporter::getInstance()->resetCacheBy( $subject );
 		ApplicationFactory::getInstance()->getPropertySpecificationLookup()->invalidateCache(
 			$subject
 		);
 
 		$changePropagationDispatchJob = ApplicationFactory::getInstance()->getJobFactory()->newChangePropagationDispatchJob(
-			$subject->getTitle(),
+			$title,
 			$params
 		);
 		$changePropagationDispatchJob->lazyPush();
@@ -462,7 +468,7 @@ class ChangePropagationDispatchJob extends Job {
 		$transactionTicket = $connection->getEmptyTransactionTicket( __METHOD__ );
 
 		$changePropagationUpdateJob = $this->newChangePropagationUpdateJob(
-			$subject->getTitle(),
+			$this->getTitle(),
 			[
 				UpdateJob::CHANGE_PROP => $subject->getSerialization(),
 				UpdateJob::FORCED_UPDATE => true
@@ -499,7 +505,7 @@ class ChangePropagationDispatchJob extends Job {
 		$this->store->clear();
 	}
 
-	private function newChangePropagationUpdateJob( ?Title $title, array $parameters ): Job {
+	private function newChangePropagationUpdateJob( Title $title, array $parameters ): Job {
 		$namespace = $this->getTitle()->getNamespace();
 		$parameters += [ 'origin' => 'ChangePropagationDispatchJob' ];
 

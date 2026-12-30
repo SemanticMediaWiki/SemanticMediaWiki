@@ -171,7 +171,7 @@ class OutdatedDisposer {
 		$this->messageReporter->reportMessage( "\n" );
 
 		$this->messageReporter->reportMessage(
-			$this->cliMsgFormatter->twoCols( '       ... removed (IDs) ...', $count )
+			$this->cliMsgFormatter->twoCols( '       ... removed (IDs) ...', (string)$count )
 		);
 	}
 
@@ -196,7 +196,7 @@ class OutdatedDisposer {
 		$this->messageReporter->reportMessage( "\n" );
 
 		$this->messageReporter->reportMessage(
-			$this->cliMsgFormatter->twoCols( '       ... removed (IDs) ...', $count )
+			$this->cliMsgFormatter->twoCols( '       ... removed (IDs) ...', (string)$count )
 		);
 	}
 

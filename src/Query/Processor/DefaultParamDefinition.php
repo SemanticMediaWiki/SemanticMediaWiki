@@ -170,6 +170,7 @@ class DefaultParamDefinition {
 			}
 		}
 
+		// @phan-suppress-next-line PhanTypeMismatchArgument It also accepts definitions written as arrays
 		return ParamDefinition::getCleanDefinitions( $params );
 	}
 

@@ -47,17 +47,11 @@ class NamespaceExaminer {
 	 * @return bool
 	 */
 	public function inNamespace( $object ): bool {
-		$namespace = null;
-
-		if ( $object instanceof Title ) {
-			$namespace = $object->getNamespace();
+		if ( !$object instanceof Title && !$object instanceof WikiPage ) {
+			throw new InvalidArgumentException( 'Expected a Title or a WikiPage, got ' . get_debug_type( $object ) );
 		}
 
-		if ( $object instanceof WikiPage ) {
-			$namespace = $object->getNamespace();
-		}
-
-		return $this->isSemanticEnabled( $namespace );
+		return $this->isSemanticEnabled( $object->getNamespace() );
 	}
 
 	/**

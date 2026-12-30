@@ -102,16 +102,8 @@ class ConstraintSchemaCompiler {
 			return;
 		}
 
-		if ( !isset( $constraintSchema['constraints'] ) ) {
-			$constraintSchema['constraints'] = [];
-		}
-
-		if ( !isset( $constraintSchema['constraints']['allowed_values'] ) ) {
-			$constraintSchema['constraints']['allowed_values'] = [];
-		}
-
 		$constraintSchema['constraints']['allowed_values'] = array_merge(
-			$constraintSchema['constraints']['allowed_values'],
+			$constraintSchema['constraints']['allowed_values'] ?? [],
 			$allowed_values
 		);
 	}

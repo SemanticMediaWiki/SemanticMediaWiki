@@ -72,7 +72,7 @@ class IdCacheManager {
 	/**
 	 * @since 3.0
 	 *
-	 * @param string $hash
+	 * @param string|null $hash
 	 *
 	 * @return bool
 	 */

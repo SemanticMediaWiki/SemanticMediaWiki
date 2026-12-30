@@ -203,7 +203,7 @@ class EntityIdDisposerJob extends Job {
 
 			$transactionTicket = $connection->getEmptyTransactionTicket( __METHOD__ );
 
-			$this->disposeList( $chunk );
+			$this->disposeList( $chunk ?? [] );
 
 			$connection->commitAndWaitForReplication( __METHOD__, $transactionTicket );
 		}

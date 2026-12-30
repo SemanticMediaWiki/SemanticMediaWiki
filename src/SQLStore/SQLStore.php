@@ -24,7 +24,6 @@ use SMW\SQLStore\Rebuilder\Rebuilder;
 use SMW\SQLStore\TableBuilder\Table;
 use SMW\SQLStore\TableBuilder\TableBuilder;
 use SMW\Store;
-use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IMaintainableDatabase;
 
 /*
@@ -479,6 +478,7 @@ class SQLStore extends Store {
 	 */
 	public function updateFixedPropertyTables(): void {
 		$connection = $this->getConnection( DB_PRIMARY );
+		'@phan-var IMaintainableDatabase $connection';
 		$tableBuilder = TableBuilder::factory( $connection );
 		$tableSchemaManager = $this->factory->newTableSchemaManager();
 
@@ -505,8 +505,7 @@ class SQLStore extends Store {
 		return $this->getPropertyValues( $subject, new Property( Property::TYPE_HAS_TYPE ) ) !== [];
 	}
 
-	private function isEmptyAndMissingColumn( IDatabase $connection, Table $table ): bool {
-		'@phan-var IMaintainableDatabase $connection';
+	private function isEmptyAndMissingColumn( IMaintainableDatabase $connection, Table $table ): bool {
 		$tableName = $table->getName();
 
 		$hasValues = $connection->newSelectQueryBuilder()

@@ -38,7 +38,7 @@ class HtmlTable {
 	 */
 	public function cell( $content = '', $attributes = [] ): void {
 		if ( $content !== '' ) {
-			$this->cells[] = Html::rawElement( 'td', $attributes, $content );
+			$this->cells[] = Html::rawElement( 'td', $attributes, $content ?? '' );
 		}
 	}
 

@@ -198,8 +198,14 @@ class OrderCondition {
 			$description->setMembership( $label );
 
 			foreach ( $propertyChainValue->getPropertyChainValues() as $val ) {
+				$property = $val->getDataItem();
+
+				if ( !$property instanceof Property ) {
+					return null;
+				}
+
 				$description = $this->descriptionFactory->newSomeProperty(
-					$val->getDataItem(),
+					$property,
 					$description
 				);
 			}

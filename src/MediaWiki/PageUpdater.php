@@ -176,8 +176,8 @@ class PageUpdater implements DeferrableUpdate {
 		}
 	}
 
-	private function purgeTime(): ?int {
-		return $this->purgesTheCurrentSecond ? ConvertibleTimestamp::time() + 1 : null;
+	private function purgeTime(): ?string {
+		return $this->purgesTheCurrentSecond ? (string)( ConvertibleTimestamp::time() + 1 ) : null;
 	}
 
 	/**

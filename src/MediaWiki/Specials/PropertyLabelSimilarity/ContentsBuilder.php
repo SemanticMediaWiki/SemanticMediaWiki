@@ -93,8 +93,8 @@ class ContentsBuilder {
 				$offset,
 				$lookupCount,
 				$resultCount )
-			->addHiddenField( 'limit', $limit )
-			->addHiddenField( 'offset', $offset )
+			->addHiddenField( 'limit', (string)$limit )
+			->addHiddenField( 'offset', (string)$offset )
 			->addInputField(
 				$this->msg( 'smw-property-label-similarity-threshold' ),
 				'threshold',

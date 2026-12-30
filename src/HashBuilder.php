@@ -94,7 +94,7 @@ class HashBuilder {
 	 */
 	public static function newTitleFromHash( string $hash ): Title {
 		[ $title, $namespace, $interwiki, $fragement ] = explode( '#', $hash, 4 );
-		return Title::makeTitle( $namespace, $title, $fragement, $interwiki );
+		return Title::makeTitle( (int)$namespace, $title, $fragement, $interwiki );
 	}
 
 	/**

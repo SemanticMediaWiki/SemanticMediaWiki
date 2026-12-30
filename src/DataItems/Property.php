@@ -5,7 +5,6 @@ namespace SMW\DataItems;
 use MediaWiki\Json\JsonDeserializer;
 use RuntimeException;
 use SMW\DataTypeRegistry;
-use SMW\Exception\DataItemException;
 use SMW\Exception\DataTypeLookupException;
 use SMW\Exception\PredefinedPropertyLabelMismatchException;
 use SMW\Exception\PropertyLabelNotResolvedException;
@@ -237,13 +236,16 @@ class Property extends DataItem {
 
 	/**
 	 * Get an object of type WikiPage that represents the page which
-	 * relates to this property, or null if no such page exists. The latter
-	 * can happen for special properties without user-readable label.
+	 * relates to this property. Its DB key is empty for special properties
+	 * without user-readable label.
 	 *
 	 * It is possible to construct subobjects of the property's wikipage by
 	 * providing an optional subobject name.
 	 *
 	 * @since 1.6
+	 *
+	 * @return WikiPage
+	 * @suppress PhanTypeMismatchDeclaredReturnNullable
 	 */
 	public function getDiWikiPage( string $subobjectName = '' ): ?WikiPage {
 		$dbkey = $this->m_key;
@@ -257,6 +259,9 @@ class Property extends DataItem {
 
 	/**
 	 * @since 2.4
+	 *
+	 * @return WikiPage
+	 * @suppress PhanTypeMismatchDeclaredReturnNullable
 	 */
 	public function getCanonicalDiWikiPage( string $subobjectName = '' ): ?WikiPage {
 		if ( $this->isUserDefined() ) {
@@ -271,10 +276,6 @@ class Property extends DataItem {
 
 		if ( $dbkey === false ) {
 			$dbkey = $this->m_key;
-		}
-
-		if ( $dbkey === null ) {
-			return null;
 		}
 
 		return $this->newDIWikiPage( $dbkey, $subobjectName );
@@ -373,7 +374,7 @@ class Property extends DataItem {
 			$inverse = true;
 		}
 
-		return new self( $serialization, $inverse );
+		return new self( $serialization ?? '', $inverse );
 	}
 
 	/**
@@ -441,23 +442,19 @@ class Property extends DataItem {
 		return new self( $id, $inverse );
 	}
 
-	private function newDIWikiPage( string $dbkey, string $subobjectName ): ?WikiPage {
+	private function newDIWikiPage( string $dbkey, string $subobjectName ): WikiPage {
 		// If an inverse marker is present just omit the marker so a normal
 		// property page link can be produced independent of its directionality
 		if ( $dbkey !== '' && $dbkey[0] == '-' ) {
 			$dbkey = substr( $dbkey, 1 );
 		}
 
-		try {
-			return new WikiPage(
-				str_replace( ' ', '_', $dbkey ),
-				SMW_NS_PROPERTY,
-				$this->interwiki,
-				$subobjectName
-			);
-		} catch ( DataItemException ) {
-			return null;
-		}
+		return new WikiPage(
+			str_replace( ' ', '_', $dbkey ),
+			SMW_NS_PROPERTY,
+			$this->interwiki,
+			$subobjectName
+		);
 	}
 
 	/**

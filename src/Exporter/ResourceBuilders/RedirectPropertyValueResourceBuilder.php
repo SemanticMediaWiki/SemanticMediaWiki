@@ -37,12 +37,14 @@ class RedirectPropertyValueResourceBuilder extends PredefinedPropertyValueResour
 			$dataItem
 		);
 
-		if ( $expElement === null ) {
+		$expNsResource = $this->exporter->getSpecialPropertyResource( '_URI' );
+
+		if ( $expElement === null || $expNsResource === null ) {
 			return;
 		}
 
 		$expData->addPropertyObjectValue(
-			$this->exporter->getSpecialPropertyResource( '_URI' ),
+			$expNsResource,
 			$expElement
 		);
 	}

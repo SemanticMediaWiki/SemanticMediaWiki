@@ -67,7 +67,7 @@ class SearchResult {
 	/**
 	 * @since 3.0
 	 *
-	 * @return array
+	 * @return mixed
 	 */
 	public function get( $key ) {
 		if ( isset( $this->container[$key] ) ) {

@@ -519,7 +519,7 @@ class SpecialAsk extends SpecialPage {
 		// A debug query (format=debug) returns the debug output as a string rather
 		// than a QueryResult, so only query results expose a score set.
 		$scoreSet = $res instanceof QueryResult ? $res->getScoreSet() : null;
-		if ( $this->getRequest()->getVal( 'score_set', false ) && $scoreSet !== null
+		if ( $this->getRequest()->getVal( 'score_set' ) && $scoreSet !== null
 			&& $this->canViewQueryDebugOutput() ) {
 			$table = $scoreSet->asTable( 'sortable wikitable smwtable-striped broadtable' );
 
@@ -713,7 +713,7 @@ class SpecialAsk extends SpecialPage {
 			$queryobj->setOption( Query::NO_CACHE, true );
 		}
 
-		if ( $this->getRequest()->getVal( 'native_result', false )
+		if ( $this->getRequest()->getVal( 'native_result' )
 			&& $this->canViewQueryDebugOutput() ) {
 			$queryobj->setOption( 'native_result', true );
 		}
@@ -752,7 +752,7 @@ class SpecialAsk extends SpecialPage {
 			$queryobj
 		);
 
-		if ( $this->getRequest()->getVal( 'native_result', false ) && $this->canViewQueryDebugOutput()
+		if ( $this->getRequest()->getVal( 'native_result' ) && $this->canViewQueryDebugOutput()
 			&& $queryobj->native_result !== '' ) {
 			$native_result = $queryobj->native_result;
 		}

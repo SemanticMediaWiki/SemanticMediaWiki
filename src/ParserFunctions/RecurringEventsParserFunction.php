@@ -61,7 +61,7 @@ class RecurringEventsParserFunction extends SubobjectParserFunction {
 
 			// Add the date string as individual property / value parameter
 			$parameters->addParameter(
-				$this->recurringEvents->getProperty(),
+				$this->recurringEvents->getProperty() ?? '',
 				$date_str
 			);
 

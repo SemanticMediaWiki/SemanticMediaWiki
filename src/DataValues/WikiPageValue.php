@@ -364,13 +364,19 @@ class WikiPageValue extends DataValue {
 
 		$caption = $this->m_caption === false ? $this->getShortCaptionText() : $this->m_caption;
 		$caption = Sanitizer::removeSomeTags( $caption );
+		$title = $this->getTitle();
+
+		// Names such as `imported>Foo` have no title and so no link
+		if ( $title === null ) {
+			return $caption;
+		}
 
 		if ( $this->m_dataitem->getNamespace() == NS_MEDIA ) { // this extra case *is* needed
-			return $linker->makeMediaLinkObj( $this->getTitle(), $caption );
+			return $linker->makeMediaLinkObj( $title, $caption );
 		}
 
 		return $linker->link(
-			$this->getTitle(),
+			$title,
 			$caption,
 			$this->linkAttributes,
 			$this->queryParameters
@@ -449,17 +455,23 @@ class WikiPageValue extends DataValue {
 
 		if ( $linker === null || $linker === false || $this->m_outformat == '-' ) {
 			return call_user_func( $sanitizerCallback, $this->getWikiValue() );
-		} elseif ( $this->m_dataitem->getNamespace() == NS_MEDIA ) { // this extra case is really needed
-			return $linker->makeMediaLinkObj(
-				$this->getTitle(),
-				call_user_func( $sanitizerCallback, $this->getLongCaptionText() )
-			);
+		}
+
+		$caption = call_user_func( $sanitizerCallback, $this->getLongCaptionText() );
+		$title = $this->getTitle();
+
+		if ( $title === null ) {
+			return $caption;
+		}
+
+		if ( $this->m_dataitem->getNamespace() == NS_MEDIA ) { // this extra case is really needed
+			return $linker->makeMediaLinkObj( $title, $caption );
 		}
 
 		// all others use default linking, no embedding of images here
 		return $linker->link(
-			$this->getTitle(),
-			call_user_func( $sanitizerCallback, $this->getLongCaptionText() ),
+			$title,
+			$caption,
 			$this->linkAttributes,
 			$this->queryParameters
 		);

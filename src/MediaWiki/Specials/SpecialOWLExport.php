@@ -79,7 +79,7 @@ class SpecialOWLExport extends SpecialPage {
 
 			if ( $offset !== null ) {
 				$this->startRDFExport();
-				$this->export_controller->printPageList( $offset );
+				$this->export_controller->printPageList( max( 0, (int)$offset ) );
 				return;
 			} else {
 				$stats = $request->getVal( 'stats' );

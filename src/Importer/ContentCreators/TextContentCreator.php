@@ -9,6 +9,7 @@ use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
 use MediaWiki\User\User;
 use Onoi\MessageReporter\MessageReporterAwareTrait;
+use RuntimeException;
 use SMW\Importer\ContentCreator;
 use SMW\Importer\ImportContents;
 use SMW\MediaWiki\Connection\Database;
@@ -143,6 +144,11 @@ class TextContentCreator implements ContentCreator {
 		if ( $user === null ) {
 			$user = User::newSystemUser( 'Maintenance script', [ 'steal' => true ] );
 		}
+
+		if ( $user === null ) {
+			throw new RuntimeException( 'Could not create the user "Maintenance script" for the import' );
+		}
+
 		$status = $page->doUserEditContent(
 			$content,
 			$user,

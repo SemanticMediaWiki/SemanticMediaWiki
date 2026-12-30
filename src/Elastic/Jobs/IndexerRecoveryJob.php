@@ -77,6 +77,11 @@ class IndexerRecoveryJob extends Job {
 	public static function pushFromDocument( Document $document ): void {
 		$cache = ApplicationFactory::getInstance()->getObjectCache();
 		$subject = $document->getSubject();
+		$title = $subject->getTitle();
+
+		if ( $title === null ) {
+			return;
+		}
 
 		$cache->set(
 			self::makeCacheKey( $subject ),
@@ -85,7 +90,7 @@ class IndexerRecoveryJob extends Job {
 		);
 
 		$indexerRecoveryJob = ApplicationFactory::getInstance()->getJobFactory()->newIndexerRecoveryJob(
-			$subject->getTitle(),
+			$title,
 			[ 'index' => $subject->getHash() ]
 		);
 
@@ -219,7 +224,7 @@ class IndexerRecoveryJob extends Job {
 		}
 
 		if ( $document instanceof Document ) {
-			$this->indexer->indexDocument( $document, false );
+			$this->indexer->indexDocument( $document, '' );
 		}
 
 		$cache->delete( $key );

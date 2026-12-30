@@ -469,7 +469,7 @@ class Infolink {
 	 * concrete way of how parameters are encoded within this function, and to always use
 	 * the respective encoding/decoding methods instead.
 	 *
-	 * @param string $titleParam
+	 * @param string|array|null $titleParam
 	 * @param bool $allParams
 	 *
 	 * @return array

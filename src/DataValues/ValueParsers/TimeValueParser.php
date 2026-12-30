@@ -257,7 +257,7 @@ class TimeValueParser implements ValueParser {
 			$year = self::findYearOfEra( $token );
 			$word = $year === null ? null : $this->findWordBeforeYear( $tokens, $i, $previous );
 
-			if ( $word !== null ) {
+			if ( $year !== null && $word !== null ) {
 				[ $tokens[$word], $tokens[$i], $wordEraYear ] = $this->readYearAfterWord( $tokens[$word], $token, $year, $word === $i - 1 );
 				$eraYear ??= $wordEraYear;
 			}

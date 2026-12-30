@@ -61,7 +61,7 @@ class EntityCache {
 	/**
 	 * @since 3.1
 	 *
-	 * @param string|Title|WikiPage ...$params
+	 * @param mixed ...$params
 	 */
 	public function makeKey( ...$params ): string {
 		$namespace = self::CACHE_NAMESPACE;

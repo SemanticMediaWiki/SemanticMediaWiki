@@ -4,6 +4,7 @@ namespace SMW\Elastic\QueryEngine;
 
 use MediaWiki\Html\Html;
 use Psr\Log\LoggerAwareTrait;
+use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\Elastic\Connection\Client as ElasticClient;
 use SMW\Exception\PredefinedPropertyLabelMismatchException;
@@ -93,6 +94,10 @@ class QueryEngine implements IQueryEngine {
 		);
 
 		$description = $query->getDescription();
+
+		if ( $description === null ) {
+			throw new RuntimeException( 'Expected a query with a description' );
+		}
 
 		$this->conditionBuilder->setSortFields(
 			$sortFields
@@ -240,7 +245,7 @@ class QueryEngine implements IQueryEngine {
 
 		$results = $searchResult->getResults(
 			$query->getLimit()
-		);
+		) ?? [];
 
 		$query->addErrors( $errors );
 
@@ -257,7 +262,7 @@ class QueryEngine implements IQueryEngine {
 		);
 
 		// `... WHERE IN ...` doesn't guarantee to return the same order
-		$listPos = array_flip( $results ?? [] );
+		$listPos = array_flip( $results );
 		$results = [];
 
 		// Relocate to the original position that returned from Elastic

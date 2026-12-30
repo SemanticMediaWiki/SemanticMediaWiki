@@ -106,6 +106,10 @@ class SubjectLookup extends Lookup {
 			$params['ns']
 		);
 
+		if ( $title === null ) {
+			throw new RedirectTargetUnresolvableException( 'The subject is not a valid page name' );
+		}
+
 		$deepRedirectTargetResolver = $applicationFactory->newMwCollaboratorFactory()->newDeepRedirectTargetResolver();
 		$serializer = $applicationFactory->newSerializerFactory()->newSemanticDataSerializer();
 

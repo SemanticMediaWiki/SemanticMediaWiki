@@ -44,7 +44,8 @@ class RangeValueFilter {
 		$ranges = $this->urlArgs->getArray( 'pv' );
 		$ranges = $ranges[$property] ?? [];
 
-		$rangeFilters = [];
+		$from = null;
+		$to = null;
 		$clear = $this->urlArgs->getArray( 'clear' );
 
 		foreach ( $ranges as $value ) {
@@ -53,9 +54,7 @@ class RangeValueFilter {
 				continue;
 			}
 
-			[ $min, $max ] = explode( '|', $value, 2 );
-
-			$rangeFilters = [ 'min' => $min, 'max' => $max ];
+			[ $from, $to ] = explode( '|', $value, 2 );
 		}
 
 		$numbers = [];
@@ -77,15 +76,9 @@ class RangeValueFilter {
 		$min = min( $numbers ) - $defaults['uncertainty'];
 		$max = max( $numbers ) + $defaults['uncertainty'];
 
-		if (
-			isset( $clear[$property] ) ||
-			$rangeFilters === [] ||
-			$rangeFilters['min'] === $rangeFilters['max'] ) {
+		if ( isset( $clear[$property] ) || $from === $to ) {
 			$from = $min;
 			$to = $max;
-		} else {
-			$from = $rangeFilters['min'];
-			$to = $rangeFilters['max'];
 		}
 
 		return Html::rawElement(

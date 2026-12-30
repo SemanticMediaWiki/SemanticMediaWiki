@@ -84,7 +84,7 @@ class IntlNumberFormatter {
 	/**
 	 * @since 2.4
 	 *
-	 * @param string $key
+	 * @param string|int $key
 	 * @param mixed $value
 	 *
 	 * @return void

@@ -100,7 +100,7 @@ class PageUpdaterTest extends TestCase {
 		$instance->alsoPurgeTheCurrentSecond();
 		$instance->doPurgeParserCache();
 
-		$this->assertSame( 1577836801, $purgeTime );
+		$this->assertSame( '20200101000001', ConvertibleTimestamp::convert( TS_MW, $purgeTime ) );
 	}
 
 	public function testDisablePurgeHtmlCache() {

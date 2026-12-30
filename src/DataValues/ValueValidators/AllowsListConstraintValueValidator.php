@@ -58,11 +58,11 @@ class AllowsListConstraintValueValidator implements ConstraintValueValidator {
 		$this->hasConstraintViolation = false;
 		$this->errorMsg = 'smw-constraint-error-allows-value-list';
 
-		if ( !$dataValue instanceof DataValue || $dataValue->getProperty() === null ) {
+		$property = $dataValue instanceof DataValue ? $dataValue->getProperty() : null;
+
+		if ( $property === null ) {
 			return $this->hasConstraintViolation;
 		}
-
-		$property = $dataValue->getProperty();
 
 		$allowedValues = $this->propertySpecificationLookup->getAllowedValues(
 			$property

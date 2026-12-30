@@ -75,7 +75,7 @@ class SemanticDataDeserializer implements Deserializer {
 					/**
 					 * @var DataItem
 					 */
-					if ( $key === 'dataitem' ) {
+					if ( $key === 'dataitem' && $property !== null ) {
 						foreach ( $value as $val ) {
 							$this->doDeserializeDataItem( $property, $data, $val, $semanticData );
 						}
@@ -85,7 +85,7 @@ class SemanticDataDeserializer implements Deserializer {
 		}
 	}
 
-	private function doDeserializeDataItem( ?Property $property, array $data, $value, $semanticData ): void {
+	private function doDeserializeDataItem( Property $property, array $data, $value, $semanticData ): void {
 		$dataItem = null;
 
 		if ( !is_array( $value ) ) {
@@ -112,7 +112,7 @@ class SemanticDataDeserializer implements Deserializer {
 		}
 
 		// Check whether the current dataItem has a subobject reference
-		if ( $dataItem->getDIType() === DataItem::TYPE_WIKIPAGE && $dataItem->getSubobjectName() !== '' ) {
+		if ( $dataItem instanceof WikiPage && $dataItem->getSubobjectName() !== '' ) {
 
 			$dataItem = $this->doDeserializeSubSemanticData(
 				$data,
@@ -128,7 +128,7 @@ class SemanticDataDeserializer implements Deserializer {
 			$semanticData->addError( $dataItem->getSemanticData()->getErrors() );
 		}
 
-		if ( $property !== null && $dataItem !== null ) {
+		if ( $dataItem !== null ) {
 			$semanticData->addPropertyObjectValue( $property, $dataItem );
 		}
 	}

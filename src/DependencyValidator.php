@@ -70,7 +70,7 @@ class DependencyValidator {
 	public function hasArchaicDependencies( WikiPage $subject ): bool {
 		$title = $subject->getTitle();
 
-		if ( !$this->namespaceExaminer->isSemanticEnabled( $title->getNamespace() ) ) {
+		if ( $title === null || !$this->namespaceExaminer->isSemanticEnabled( $title->getNamespace() ) ) {
 			return false;
 		}
 

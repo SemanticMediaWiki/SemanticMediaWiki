@@ -63,7 +63,7 @@ class UpdateEntityCollationComplete {
 		);
 
 		$this->messageReporter->reportMessage(
-			$cliMsgFormatter->countDown(
+			(string)$cliMsgFormatter->countDown(
 				"Abort the rebuild with CTRL-C in ...",
 				$this->countDown
 			)

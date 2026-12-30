@@ -14,7 +14,7 @@ use SMW\Utils\CliMsgFormatter;
  */
 class Importer implements MessageReporterAware {
 
-	private ?MessageReporter $messageReporter = null;
+	private MessageReporter $messageReporter;
 
 	/**
 	 * @var bool
