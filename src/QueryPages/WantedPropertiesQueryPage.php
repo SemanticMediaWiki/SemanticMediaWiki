@@ -143,7 +143,7 @@ class WantedPropertiesQueryPage extends QueryPage {
 	 *
 	 * @return string
 	 *
-	 * @suppress PhanParamSignatureMismatch
+	 * @suppress PhanParamSignatureMismatch The results are arrays instead of database rows
 	 */
 	public function formatResult( $skin, $result ) {
 		// Only display user-defined properties because it can happen that

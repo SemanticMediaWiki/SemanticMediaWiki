@@ -275,12 +275,10 @@ class SomePropertyInterpreter implements DescriptionInterpreter {
 		$keys = $diHandler->getWhereConds( $dataItem );
 		$value = $keys[$indexField];
 
-		// See if the getSQLCondition method exists and call it if this is the case.
-		// Invoked by SMAreaValueDescription, SMGeoCoordsValueDescription
 		if ( method_exists( $description, 'getSQLCondition' ) ) {
 			$fields = $diHandler->getTableFields();
 
-			// @phan-suppress-next-line PhanUndeclaredMethod
+			// @phan-suppress-next-line PhanUndeclaredMethod Only descriptions of the Maps extension have it, as checked above
 			$where = $description->getSQLCondition(
 				$query->alias,
 				array_keys( $fields ),

@@ -118,7 +118,7 @@ class CsvFileIterator implements Iterator, Countable {
 	 * @since 3.0
 	 *
 	 * {@inheritDoc}
-	 * @suppress PhanParamSignatureMismatchInternal
+	 * @suppress PhanParamSignatureMismatchInternal valid() uses the result
 	 */
 	#[ReturnTypeWillChange]
 	public function next(): bool {

@@ -2,7 +2,7 @@
 
 namespace SMW\DataValues;
 
-use Exception;
+use LogicException;
 use SMW\DataItems\Concept;
 use SMW\DataItems\DataItem;
 
@@ -18,11 +18,10 @@ use SMW\DataItems\DataItem;
 class ConceptValue extends DataValue {
 
 	/**
-	 * @throws Exception
+	 * @throws LogicException
 	 */
 	protected function parseUserValue( $value ): never {
-		// @phan-suppress-next-line MediaWikiNoBaseException
-		throw new Exception( 'Concepts cannot be initialized from user-provided strings. This should not happen.' );
+		throw new LogicException( 'Concepts cannot be initialized from user-provided strings. This should not happen.' );
 	}
 
 	/**

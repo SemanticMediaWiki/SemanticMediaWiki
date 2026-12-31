@@ -48,7 +48,7 @@ class ReplicationStatus {
 			throw new RuntimeException( "`$key` as accessor is unknown!" );
 		}
 
-		// @phan-suppress-next-line PhanParamTooFewUnpack
+		// @phan-suppress-next-line PhanParamTooFewUnpack The caller passes the arguments that the key needs
 		return $this->{$key}( ...$args );
 	}
 

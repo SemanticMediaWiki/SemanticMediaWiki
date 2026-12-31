@@ -267,113 +267,90 @@ class ServicesFactory {
 	 * Routes a legacy `singleton()`/`create()` call for a Bucket-B/C service
 	 * to its dedicated factory method.
 	 *
-	 * The `...$args` spread forwards the variadic arguments collected by the
-	 * deprecated `singleton()`/`create()` shims into fixed-arity factory
-	 * methods. Phan cannot prove the argument count of such a variadic
-	 * dispatch, so the per-line suppressions silence the resulting
-	 * `PhanParamTooFewUnpack`/`PhanParamTooManyUnpack` false positives. Only
-	 * the dispatch lines phan actually flags carry a suppression, to avoid
-	 * triggering `UnusedPluginSuppression`. The dispatch is correct at
-	 * runtime: callers pass the arguments the target factory method expects,
-	 * and `getCacheFactory()` is genuinely argument-less (no caller forwards
-	 * args to the `CacheFactory` service).
-	 *
 	 * @param string $serviceName
 	 * @param array $args
+	 *
+	 * @suppress PhanParamTooFewUnpack The caller passes the arguments that the service needs
 	 */
 	private function routeToFactoryMethod( string $serviceName, array $args ) {
-		$handlers = [
+		return match ( $serviceName ) {
 			// Globalised SMW services and inlined MW-core passthroughs (all
 			// resolved via the matching `ServicesFactory` accessor so that the
 			// testOverrides map is honoured).
-			'Store' => fn () => $this->getStore( ...$args ),
-			'Settings' => fn () => $this->getSettings(),
-			'EntityCache' => fn () => $this->getEntityCache(),
-			'JobQueue' => fn () => $this->getJobQueue(),
-			'JobQueueGroup' => fn () => $this->getJobQueueGroup(),
-			'PermissionManager' => fn () => $this->getPermissionManager(),
-			'RevisionGuard' => fn () => $this->getRevisionGuard(),
-			'ConnectionManager' => fn () => $this->getConnectionManager(),
-			'SetupFile' => fn () => $this->getSetupFile(),
-			'MediaWikiNsContentReader' => fn () => $this->getMediaWikiNsContentReader(),
-			'InMemoryPoolCache' => fn () => $this->getInMemoryPoolCache(),
-			'PropertyAnnotatorFactory' => fn () => $this->getPropertyAnnotatorFactory(),
-			'ConnectionProvider' => fn () => $this->getConnectionProvider(),
-			'SchemaFactory' => fn () => $this->getSchemaFactory(),
-			'ConstraintFactory' => fn () => $this->getConstraintFactory(),
-			'ElasticFactory' => fn () => $this->getElasticFactory(),
-			'TaskFactory' => fn () => $this->getTaskFactory(),
-			'QueryCreator' => fn () => $this->getQueryCreator(),
-			'ParamListProcessor' => fn () => $this->getParamListProcessor(),
-			'FactboxText' => fn () => $this->getFactboxText(),
-			'IteratorFactory' => fn () => $this->getIteratorFactory(),
-			'FactboxFactory' => fn () => $this->getFactboxFactory(),
-			'QuerySourceFactory' => fn () => $this->getQuerySourceFactory( ...$args ),
-			'QueryFactory' => fn () => $this->getQueryFactory(),
-			'DataItemFactory' => fn () => $this->getDataItemFactory(),
-			'QueryDependencyLinksStoreFactory' => fn () => $this->getQueryDependencyLinksStoreFactory(),
-			'PropertySpecificationLookup' => fn () => $this->getPropertySpecificationLookup(),
-			'ProtectionValidator' => fn () => $this->getProtectionValidator(),
-			'TitlePermissions' => fn () => $this->getTitlePermissions(),
-			'PropertyLabelFinder' => fn () => $this->getPropertyLabelFinder(),
-			'InvalidateResultCacheEventListener' => fn () => $this->getInvalidateResultCacheEventListener(),
-			'InvalidateEntityCacheEventListener' => fn () => $this->getInvalidateEntityCacheEventListener(),
-			'InvalidatePropertySpecificationLookupCacheEventListener' => fn () => $this->getInvalidatePropertySpecificationLookupCacheEventListener(),
-			'SerializerFactory' => fn () => $this->getSerializerFactory(),
-			'ParserFunctionFactory' => fn () => $this->getParserFunctionFactory(),
-			'MaintenanceFactory' => fn () => $this->getMaintenanceFactory(),
-			'CacheFactory' => fn () => $this->getCacheFactory(),
-			'PageCreator' => fn () => $this->getPageCreator(),
-			'ContentParserFactory' => fn () => $this->getContentParserFactory(),
-			'ParserDataFactory' => fn () => $this->getParserDataFactory(),
-			'PageUpdaterFactory' => fn () => $this->getPageUpdaterFactory(),
-			'MwCollaboratorFactory' => fn () => $this->getMwCollaboratorFactory(),
-			'NamespaceExaminer' => fn () => $this->getNamespaceExaminer(),
-			'DataValueServiceFactory' => fn () => $this->getDataValueServiceFactory(),
-			'ImporterServiceFactory' => fn () => $this->getImporterServiceFactory(),
-			'HierarchyLookup' => fn () => $this->newHierarchyLookup( ...$args ),
-			'DisplayTitleFinder' => fn () => $this->newDisplayTitleFinder( ...$args ),
-			'ResultCache' => fn () => $this->getResultCache( ...$args ),
+			'Store' => $this->getStore( ...$args ),
+			'Settings' => $this->getSettings(),
+			'EntityCache' => $this->getEntityCache(),
+			'JobQueue' => $this->getJobQueue(),
+			'JobQueueGroup' => $this->getJobQueueGroup(),
+			'PermissionManager' => $this->getPermissionManager(),
+			'RevisionGuard' => $this->getRevisionGuard(),
+			'ConnectionManager' => $this->getConnectionManager(),
+			'SetupFile' => $this->getSetupFile(),
+			'MediaWikiNsContentReader' => $this->getMediaWikiNsContentReader(),
+			'InMemoryPoolCache' => $this->getInMemoryPoolCache(),
+			'PropertyAnnotatorFactory' => $this->getPropertyAnnotatorFactory(),
+			'ConnectionProvider' => $this->getConnectionProvider(),
+			'SchemaFactory' => $this->getSchemaFactory(),
+			'ConstraintFactory' => $this->getConstraintFactory(),
+			'ElasticFactory' => $this->getElasticFactory(),
+			'TaskFactory' => $this->getTaskFactory(),
+			'QueryCreator' => $this->getQueryCreator(),
+			'ParamListProcessor' => $this->getParamListProcessor(),
+			'FactboxText' => $this->getFactboxText(),
+			'IteratorFactory' => $this->getIteratorFactory(),
+			'FactboxFactory' => $this->getFactboxFactory(),
+			'QuerySourceFactory' => $this->getQuerySourceFactory( ...$args ),
+			'QueryFactory' => $this->getQueryFactory(),
+			'DataItemFactory' => $this->getDataItemFactory(),
+			'QueryDependencyLinksStoreFactory' => $this->getQueryDependencyLinksStoreFactory(),
+			'PropertySpecificationLookup' => $this->getPropertySpecificationLookup(),
+			'ProtectionValidator' => $this->getProtectionValidator(),
+			'TitlePermissions' => $this->getTitlePermissions(),
+			'PropertyLabelFinder' => $this->getPropertyLabelFinder(),
+			'InvalidateResultCacheEventListener' => $this->getInvalidateResultCacheEventListener(),
+			'InvalidateEntityCacheEventListener' => $this->getInvalidateEntityCacheEventListener(),
+			'InvalidatePropertySpecificationLookupCacheEventListener' => $this->getInvalidatePropertySpecificationLookupCacheEventListener(),
+			'SerializerFactory' => $this->getSerializerFactory(),
+			'ParserFunctionFactory' => $this->getParserFunctionFactory(),
+			'MaintenanceFactory' => $this->getMaintenanceFactory(),
+			'CacheFactory' => $this->getCacheFactory(),
+			'PageCreator' => $this->getPageCreator(),
+			'ContentParserFactory' => $this->getContentParserFactory(),
+			'ParserDataFactory' => $this->getParserDataFactory(),
+			'PageUpdaterFactory' => $this->getPageUpdaterFactory(),
+			'MwCollaboratorFactory' => $this->getMwCollaboratorFactory(),
+			'NamespaceExaminer' => $this->getNamespaceExaminer(),
+			'DataValueServiceFactory' => $this->getDataValueServiceFactory(),
+			'ImporterServiceFactory' => $this->getImporterServiceFactory(),
+			'HierarchyLookup' => $this->newHierarchyLookup( ...$args ),
+			'DisplayTitleFinder' => $this->newDisplayTitleFinder( ...$args ),
+			'ResultCache' => $this->getResultCache( ...$args ),
 
 			// Bucket-B/C SMW services constructed fresh per call.
-			'IndicatorRegistry' => fn () => $this->newIndicatorRegistry( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'ParserData' => fn () => $this->newParserData( ...$args ),
-			'LinksProcessor' => fn () => $this->newLinksProcessor(),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'MessageFormatter' => fn () => $this->newMessageFormatter( ...$args ),
-			'PageUpdater' => fn () => $this->newPageUpdater( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'ContentParser' => fn () => $this->newContentParser( ...$args ),
+			'IndicatorRegistry' => $this->newIndicatorRegistry( ...$args ),
+			'ParserData' => $this->newParserData( ...$args ),
+			'LinksProcessor' => $this->newLinksProcessor(),
+			'MessageFormatter' => $this->newMessageFormatter( ...$args ),
+			'PageUpdater' => $this->newPageUpdater( ...$args ),
+			'ContentParser' => $this->newContentParser( ...$args ),
 			// @deprecated since 7.5.0, use MediaWiki's DeferredUpdates
-			'DeferredCallableUpdate' => fn () => $this->newDeferredCallableUpdate( ...$args ),
+			'DeferredCallableUpdate' => $this->newDeferredCallableUpdate( ...$args ),
 			// @deprecated since 7.5.0, use MediaWiki's DeferredUpdates
-			'DeferredTransactionalCallableUpdate' => fn () => $this->newDeferredTransactionalCallableUpdate( ...$args ),
-			'TempFile' => fn () => $this->newTempFile(),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'PostProcHandler' => fn () => $this->newPostProcHandler( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'QueryResultStore' => fn () => $this->newQueryResultStore( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'Stats' => fn () => $this->newStats( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'EditProtectionUpdater' => fn () => $this->newEditProtectionUpdater( ...$args ),
-			'PropertyRestrictionExaminer' => fn () => $this->newPropertyRestrictionExaminer(),
-			'MagicWordsFinder' => fn () => $this->newMagicWordsFinder( ...$args ),
-			'Parser' => fn () => $this->newParser(),
-			'RevisionLookup' => fn () => $this->newRevisionLookup(),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'DefaultSearchEngineTypeForDB' => fn () => $this->getDefaultSearchEngineTypeForDB( ...$args ),
-			// @phan-suppress-next-line PhanParamTooFewUnpack
-			'WikiPage' => fn () => $this->newWikiPage( ...$args ),
-			'JobFactory' => fn () => $this->newJobFactory(),
-		];
-
-		if ( !isset( $handlers[$serviceName] ) ) {
-			throw new RuntimeException( "$serviceName is an unknown service!" );
-		}
-
-		return $handlers[$serviceName]();
+			'DeferredTransactionalCallableUpdate' => $this->newDeferredTransactionalCallableUpdate( ...$args ),
+			'TempFile' => $this->newTempFile(),
+			'PostProcHandler' => $this->newPostProcHandler( ...$args ),
+			'QueryResultStore' => $this->newQueryResultStore( ...$args ),
+			'Stats' => $this->newStats( ...$args ),
+			'EditProtectionUpdater' => $this->newEditProtectionUpdater( ...$args ),
+			'PropertyRestrictionExaminer' => $this->newPropertyRestrictionExaminer(),
+			'MagicWordsFinder' => $this->newMagicWordsFinder( ...$args ),
+			'Parser' => $this->newParser(),
+			'RevisionLookup' => $this->newRevisionLookup(),
+			'DefaultSearchEngineTypeForDB' => $this->getDefaultSearchEngineTypeForDB( ...$args ),
+			'WikiPage' => $this->newWikiPage( ...$args ),
+			'JobFactory' => $this->newJobFactory(),
+			default => throw new RuntimeException( "$serviceName is an unknown service!" ),
+		};
 	}
 
 	/**

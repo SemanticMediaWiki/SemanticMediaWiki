@@ -129,7 +129,7 @@ class FieldItemFinder {
 		if ( $this->printRequest->isMode( PrintRequest::PRINT_CCAT ) ) {
 			if ( self::$catCacheObj !== $dataItem->getHash() ) {
 				self::$catCache = $this->store->getPropertyValues(
-					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType
+					// @phan-suppress-next-line PhanTypeMismatchArgumentSuperType The subjects of a query result are pages
 					$dataItem,
 					new Property( '_INST' )
 				);

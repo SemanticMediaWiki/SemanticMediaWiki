@@ -138,7 +138,7 @@ class XmlResponseParser implements HttpResponseParser {
 	}
 
 	/**
-	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with fix signature
+	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with a fixed signature
 	 */
 	private function handleDefault( $parser, $data ): void {
 		if ( substr( $data, 0, 4 ) == '<!--' ) {
@@ -149,7 +149,7 @@ class XmlResponseParser implements HttpResponseParser {
 
 	/**
 	 * @see xml_set_element_handler
-	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with fix signature
+	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with a fixed signature
 	 */
 	private function handleOpenElement( $parser, $elementTag, array $attributes ): void {
 		$this->currentDataType = '';
@@ -183,7 +183,7 @@ class XmlResponseParser implements HttpResponseParser {
 
 	/**
 	 * @see xml_set_element_handler
-	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with fix signature
+	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with a fixed signature
 	 */
 	private function handleCloseElement( $parser, $elementTag ): void {
 		array_pop( $this->xmlOpenTags );
@@ -191,7 +191,7 @@ class XmlResponseParser implements HttpResponseParser {
 
 	/**
 	 * @see xml_set_character_data_handler
-	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with fix signature
+	 * @suppress PhanUnusedPrivateMethodParameter Used as callback with a fixed signature
 	 */
 	private function handleCharacterData( $parser, $characterData ): void {
 		$prevTag = end( $this->xmlOpenTags );

@@ -375,8 +375,7 @@ class ExportController {
 			// for app/xml). You may want to sleep(1) here for debugging this.
 			ob_flush();
 			flush();
-			// @phan-suppress-next-line PhanPluginUseReturnValueInternalKnown
-			ob_get_clean();
+			ob_end_clean();
 			$this->contentSent = true;
 		}
 	}

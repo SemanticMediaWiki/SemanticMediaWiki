@@ -159,8 +159,7 @@ class ParametersProcessor {
 		// Called by own Special, ignore full param string in that case
 		$query_val = $request->getVal( 'p' );
 
-		// @phan-suppress-next-line MediaWikiNoEmptyIfDefined
-		if ( !empty( $query_val ) ) {
+		if ( $query_val ) {
 			// p is used for any additional parameters in certain links.
 			$parameterList = Infolink::decodeParameters( $query_val, false );
 		} else {
@@ -168,8 +167,7 @@ class ParametersProcessor {
 
 			if ( is_array( $query_values ) ) {
 				foreach ( $query_values as $key => $val ) {
-					// @phan-suppress-next-line MediaWikiNoEmptyIfDefined
-					if ( empty( $val ) ) {
+					if ( !$val ) {
 						unset( $query_values[$key] );
 					}
 				}

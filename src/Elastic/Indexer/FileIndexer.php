@@ -190,7 +190,7 @@ class FileIndexer {
 		$ingest = true;
 
 		$index = $this->getIndexName( ElasticClient::TYPE_DATA );
-		$doc = [ '_source' => [] ];
+		$source = [];
 
 		$params = [
 			'index' => $index,
@@ -200,13 +200,12 @@ class FileIndexer {
 		// Do we have any existing data? The ingest pipeline will override the
 		// entire document, so rescue any data before starting the ingest.
 		if ( $connection->exists( $params ) ) {
-			$doc = $connection->get( $params + [ '_source_includes' => [ 'file_sha1', 'subject', 'text_raw', 'text_copy', 'P*' ] ] );
+			$source = $connection->get( $params + [ '_source_includes' => [ 'file_sha1', 'subject', 'text_raw', 'text_copy', 'P*' ] ] )['_source'];
 		}
 
 		// Is the sha1 the same? Don't do anything since the content is expected
 		// to be the same!
-		// @phan-suppress-next-line PhanTypeInvalidDimOffset
-		if ( $this->sha1Check && isset( $doc['_source']['file_sha1'] ) && $doc['_source']['file_sha1'] === $sha1 ) {
+		if ( $this->sha1Check && isset( $source['file_sha1'] ) && $source['file_sha1'] === $sha1 ) {
 			$ingest = false;
 		}
 
@@ -240,7 +239,7 @@ class FileIndexer {
 				'file_content' => $content,
 				'file_path' => $url,
 				'file_sha1' => $sha1,
-			] + $doc['_source']
+			] + $source
 		];
 
 		$context['response'] = $connection->index( $params );

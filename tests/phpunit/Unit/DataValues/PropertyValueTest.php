@@ -3,6 +3,8 @@
 namespace SMW\Tests\Unit\DataValues;
 
 use PHPUnit\Framework\TestCase;
+use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage;
 use SMW\DataValues\PropertyValue;
 
 /**
@@ -20,6 +22,30 @@ class PropertyValueTest extends TestCase {
 		$this->assertInstanceOf(
 			PropertyValue::class,
 			new PropertyValue()
+		);
+	}
+
+	public function testLoadedPropertyCanBeCloned() {
+		$property = $this->createStub( Property::class );
+		$instance = new PropertyValue();
+		$instance->setDataItem( $property );
+
+		$this->assertSame( $property, ( clone $instance )->getDataItem() );
+	}
+
+	public function testCaptionOfAClonedPropertyDoesNotChangeTheOriginal() {
+		$property = $this->createStub( Property::class );
+		$property->method( 'getCanonicalDiWikiPage' )->willReturn( new WikiPage( 'Foo', SMW_NS_PROPERTY ) );
+
+		$instance = new PropertyValue();
+		$instance->setDataItem( $property );
+		$instance->getWikiPageValue();
+
+		( clone $instance )->setCaption( 'Changed' );
+
+		$this->assertStringNotContainsString(
+			'Changed',
+			(string)$instance->getWikiPageValue()->getShortWikiText()
 		);
 	}
 

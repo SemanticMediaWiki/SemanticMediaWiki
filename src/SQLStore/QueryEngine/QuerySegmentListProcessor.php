@@ -238,7 +238,9 @@ class QuerySegmentListProcessor {
 	}
 
 	private function disjunction( QuerySegment &$query ): void {
-		if ( $this->queryMode !== Query::MODE_NONE ) {
+		$execute = $this->queryMode !== Query::MODE_NONE;
+
+		if ( $execute ) {
 			// TemporaryTableBuilder applies tableName() internally, so pass
 			// the bare alias here. The raw INSERT...SELECT below keeps its
 			// own tableName() call for the same physical name.
@@ -263,8 +265,7 @@ class QuerySegmentListProcessor {
 					" SELECT $subQuery->joinfield FROM " . $this->connection->tableName( $subQuery->joinTable ) .
 					" AS $subQuery->alias $subQuery->from" . ( $subQuery->where ? " WHERE $subQuery->where" : '' );
 
-				// @phan-suppress-next-line PhanImpossibleValueComparisonInLoop
-				if ( $this->queryMode !== Query::MODE_NONE ) {
+				if ( $execute ) {
 					// Read the disjunct's matching ids with a plain, non-locking
 					// SELECT and re-insert them as literals, rather than a
 					// locking insertSelect(). insertSelect() routes through
@@ -333,8 +334,7 @@ class QuerySegmentListProcessor {
 				$this->executedQueries[$query->alias][] =
 					'INSERT IGNORE INTO ' . $this->connection->tableName( $query->alias ) . " (id) VALUES $values";
 
-				// @phan-suppress-next-line PhanImpossibleValueComparisonInLoop
-				if ( $this->queryMode !== Query::MODE_NONE ) {
+				if ( $execute ) {
 					$insertBuilder = $this->connection->newInsertQueryBuilder()
 						->insertInto( $query->alias )
 						->ignore()

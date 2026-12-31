@@ -190,14 +190,10 @@ class FormsBuilder {
 			$this->preselect_namespaces( $data['namespaces']['preselect'] );
 		}
 
-		// @phan-suppress-next-line PhanTypeInvalidDimOffset
-		if ( isset( $data['namespaces']['hidden'] ) && is_array( $data['namespaces']['hidden'] ) ) {
-			$this->hidden_namespaces( $data['namespaces']['hidden'] );
-		}
-
-		// @phan-suppress-next-line PhanTypeInvalidDimOffset
-		if ( isset( $data['namespaces']['hide'] ) && is_array( $data['namespaces']['hide'] ) ) {
-			$this->hidden_namespaces( $data['namespaces']['hide'] );
+		foreach ( [ 'hidden', 'hide' ] as $key ) {
+			if ( isset( $data['namespaces'][$key] ) && is_array( $data['namespaces'][$key] ) ) {
+				$this->hidden_namespaces( $data['namespaces'][$key] );
+			}
 		}
 
 		return $divider . Html::rawElement(

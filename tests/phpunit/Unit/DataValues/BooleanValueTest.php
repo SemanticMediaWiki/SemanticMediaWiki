@@ -40,6 +40,25 @@ class BooleanValueTest extends TestCase {
 		);
 	}
 
+	public function testUnknownFormatDropsTheLabelsOfThePreviousFormat() {
+		$instance = new BooleanValue();
+		$instance->setUserValue( 'true' );
+		$instance->setOutputFormat( 'on,off' );
+
+		$instance->setOutputFormat( 'unknown' );
+
+		$this->assertNotSame( 'on', $instance->getLongWikiText() );
+	}
+
+	public function testFormatCanHaveAnEmptyLabel() {
+		$instance = new BooleanValue();
+		$instance->setUserValue( 'true' );
+
+		$instance->setOutputFormat( ',no' );
+
+		$this->assertSame( '', $instance->getLongWikiText() );
+	}
+
 	public function testParseUserValueOnSpecificPageContentLanguage() {
 		$language = Localizer::getInstance()->getLanguage( 'qqx' );
 

@@ -76,7 +76,7 @@ trait FilterTrait {
 		];
 
 		if ( $this->nodeFilter !== null && method_exists( $this->nodeFilter, 'getLog' ) ) {
-			// @phan-suppress-next-line PhanUndeclaredMethod
+			// @phan-suppress-next-line PhanUndeclaredMethod Only some filters have it, as checked above
 			$log += $this->nodeFilter->getLog();
 		}
 

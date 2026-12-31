@@ -394,29 +394,20 @@ class Database {
 			}
 		}
 
-		$exception = null;
 		try {
-			$results = $connection->query(
+			return $connection->query(
 				$sql,
 				$fname ?? __METHOD__,
 				$flags
 			);
-		} catch ( Exception $exception ) {
+		} finally {
+			if ( $this->flags === self::AUTO_COMMIT && $autoTrx ) {
+				$connection->setFlag( DBO_TRX );
+			}
+
+			// State is only valid for a single transaction
+			$this->flags = false;
 		}
-
-		if ( $this->flags === self::AUTO_COMMIT && $autoTrx ) {
-			$connection->setFlag( DBO_TRX );
-		}
-
-		// State is only valid for a single transaction
-		$this->flags = false;
-
-		if ( $exception ) {
-			throw $exception;
-		}
-
-		// @phan-suppress-next-line PhanPossiblyUndeclaredVariable
-		return $results;
 	}
 
 	/**

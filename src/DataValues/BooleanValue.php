@@ -22,14 +22,14 @@ class BooleanValue extends DataValue {
 	/**
 	 * The text to write for "true" if a custom output format was set.
 	 *
-	 * @var string|int
+	 * @var string|int|null
 	 */
 	protected $trueCaption;
 
 	/**
 	 * The text to write for "false" if a custom output format was set.
 	 *
-	 * @var string|int
+	 * @var string|int|null
 	 */
 	protected $falseCaption;
 
@@ -81,13 +81,11 @@ class BooleanValue extends DataValue {
 			return;
 		}
 
-		// @phan-suppress-next-line PhanTypeObjectUnsetDeclaredProperty
-		unset( $this->trueCaption );
-		// @phan-suppress-next-line PhanTypeObjectUnsetDeclaredProperty
-		unset( $this->falseCaption );
+		$this->trueCaption = null;
+		$this->falseCaption = null;
 
 		if ( $formatstring === '' ) { // no format
-			// (unsetting the captions is exactly the right thing here)
+			// (having no captions is exactly the right thing here)
 		} elseif ( strtolower( $formatstring ) == '-' ) { // "plain" format
 			$this->trueCaption = 'true';
 			$this->falseCaption = 'false';
@@ -178,8 +176,7 @@ class BooleanValue extends DataValue {
 			return false;
 		}
 
-		// @phan-suppress-next-line MediaWikiNoIssetIfDefined
-		if ( $useformat && ( isset( $this->trueCaption ) ) ) {
+		if ( $useformat && $this->trueCaption !== null ) {
 			return $this->m_dataitem->getBoolean() ? $this->trueCaption : $this->falseCaption;
 		}
 

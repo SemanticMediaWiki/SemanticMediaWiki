@@ -343,7 +343,7 @@ class TimeValue extends DataValue {
 
 		// Handle BC: the year is negative.
 		if ( ( $era == '-' ) && ( $date['y'] > 0 ) ) { // see class documentation on BC, "year 0", and ISO conformance ...
-			// @phan-suppress-next-line PhanTypeInvalidUnaryOperandNumeric
+			// @phan-suppress-next-line PhanTypeInvalidUnaryOperandNumeric interpretDateComponents() has set the year
 			$date['y'] = -( $date['y'] );
 		}
 
@@ -685,13 +685,10 @@ class TimeValue extends DataValue {
 		}
 	}
 
-	/**
-	 * @suppress PhanRedundantCondition
-	 */
 	private function isYear( string $value ): bool {
 		return strpos( $value, ' ' ) === false &&
-			is_numeric( strval( $value ) ) &&
-			( strval( $value ) < 0 || strlen( $value ) < 6 );
+			is_numeric( $value ) &&
+			( $value < 0 || strlen( $value ) < 6 );
 	}
 
 	private function isTimestamp( string $value ): bool {

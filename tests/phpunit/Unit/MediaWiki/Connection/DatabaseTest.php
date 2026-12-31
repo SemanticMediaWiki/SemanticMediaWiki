@@ -595,6 +595,41 @@ class DatabaseTest extends TestCase {
 		$instance->query( 'foo', __METHOD__, false );
 	}
 
+	public function testFailedQueryWithAutoCommitRestoresTheTransactionFlag() {
+		$database = $this->createMock( MwDatabase::class );
+		$database->method( 'getFlag' )->willReturn( true );
+		$database->method( 'query' )->willThrowException( new RuntimeException( 'Failed query' ) );
+		$database->expects( $this->once() )->method( 'setFlag' )->with( DBO_TRX );
+
+		$this->expectExceptionMessage( 'Failed query' );
+		$this->newDatabaseWithAutoCommit( $database )->query( 'foo', __METHOD__ );
+	}
+
+	public function testAutoCommitEndsWithAFailedQuery() {
+		$database = $this->createMock( MwDatabase::class );
+		$database->method( 'getFlag' )->willReturn( true );
+		$database->method( 'query' )->willReturnCallback(
+			static fn ( string $sql ) => $sql === 'bad' ? throw new RuntimeException( 'Failed query' ) : true
+		);
+		$database->expects( $this->once() )->method( 'clearFlag' );
+
+		$instance = $this->newDatabaseWithAutoCommit( $database );
+
+		try {
+			$instance->query( 'bad', __METHOD__ );
+		} catch ( RuntimeException ) {
+		}
+
+		$instance->query( 'good', __METHOD__ );
+	}
+
+	private function newDatabaseWithAutoCommit( IDatabase $write ): Database {
+		$instance = $this->newDatabaseWritingTo( $write );
+		$instance->setFlag( Database::AUTO_COMMIT );
+
+		return $instance;
+	}
+
 	public function testReadQueryUsesReadConnection() {
 		$database = $this->createMock( IDatabase::class );
 		$database->expects( $this->any() )
