@@ -54,7 +54,8 @@ if ( getenv( 'MW_INSTALL_PATH' ) !== false ) {
  * --query=<query> Will refresh only pages returned by a given query.
  *              Example: --query='[[Category:SomeCategory]]'
  * -f           Fully delete all content instead of just refreshing relevant entries. This will also
- *              rebuild the whole storage structure. May leave the wiki temporarily incomplete.
+ *              rebuild the whole storage structure. May leave the wiki incomplete until the
+ *              script has run a second time, without -f.
  * --server=<server> The protocol and server name to as base URLs, e.g.
  *              http://en.wikipedia.org. This is sometimes necessary because
  *              server name detection may fail in command line scripts.
@@ -88,7 +89,7 @@ class RebuildData extends Maintenance {
 		$this->addOption( 'b', '<backend> Execute the operation for the storage backend of the given name (default is to use the current backend).', false, true );
 
 		$this->addOption( 'f', 'Fully delete all content instead of just refreshing relevant entries. This will also rebuild the whole storage structure. ' .
-								'May leave the wiki temporarily incomplete.', false );
+								'May leave the wiki incomplete until the script has run a second time, without -f.', false );
 
 		$this->addOption( 'v', 'Be verbose about the progress', false );
 		$this->addOption( 'p', 'Only refresh property pages (and other explicitly named namespaces)', false );

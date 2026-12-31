@@ -1079,6 +1079,33 @@ class DataRebuilderTest extends TestCase {
 		$this->assertSame( [ 1, 2, 3, 4, 5, 6, 7 ], array_column( $this->steps, 'id' ) );
 	}
 
+	public function testFullDeleteRemindsToRunAgainAfterTheRebuild(): void {
+		$output = $this->getOutputOfRebuildWith( [ 'f' => true, 'quiet' => true ] );
+
+		$this->assertStringContainsString( 'without -f', strstr( $output, 'refreshed (IDs)' ) );
+	}
+
+	public function testFullDeleteWithSelectedPagesRemindsToRunAgain(): void {
+		$output = $this->getOutputOfRebuildWith( [ 'f' => true, 'quiet' => true, 'p' => true ] );
+
+		$this->assertStringContainsString( 'without -f', strstr( $output, 'Data rebuild' ) );
+	}
+
+	public function testRebuildWithoutFullDeleteHasNoReminderToRunAgain(): void {
+		$this->assertStringNotContainsString( 'without -f', $this->getOutputOfRebuildWith( [] ) );
+	}
+
+	private function getOutputOfRebuildWith( array $options ): string {
+		$messageReporter = new SpyMessageReporter();
+
+		$instance = $this->newDataRebuilderFor( $this->newRebuilderRecordingSteps( 3 ) );
+		$instance->setMessageReporter( $messageReporter );
+		$instance->setOptions( new Options( $options ) );
+		$instance->rebuild();
+
+		return $messageReporter->getMessagesAsString();
+	}
+
 	/**
 	 * Advances each step by its dispatch range, ends the run past $maxId, and records the steps in $this->steps
 	 */
