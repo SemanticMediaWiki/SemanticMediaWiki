@@ -220,10 +220,16 @@ class DataRebuilder {
 				);
 			}
 
-			return $this->rebuildFromSelection();
+			$rebuilt = $this->rebuildFromSelection();
+		} else {
+			$rebuilt = $this->rebuildAll();
 		}
 
-		return $this->rebuildAll();
+		if ( $this->options->has( 'f' ) ) {
+			$this->reportSecondRunReminder();
+		}
+
+		return $rebuilt;
 	}
 
 	private function hasFilters(): bool {
@@ -604,9 +610,8 @@ class DataRebuilder {
 			'Semantic data in the wiki might be incomplete for some time while',
 			'this operation runs.',
 			"\n\n",
-			'NOTE: It is usually necessary to run this script ONE MORE TIME',
-			'after this operation, given that some properties and types are not',
-			'yet stored with the first run.',
+			'NOTE: It is usually necessary to run this script ONE MORE TIME,',
+			'without -f, once all pages have been rebuilt.',
 		];
 
 		$this->reportMessage(
@@ -667,6 +672,25 @@ class DataRebuilder {
 		$this->reportMessage( "\nAll storage structures have been deleted and recreated.\n" );
 
 		return true;
+	}
+
+	private function reportSecondRunReminder(): void {
+		$this->reportMessage(
+			$this->cliMsgFormatter->section( 'Second run' )
+		);
+
+		$text = [
+			'This run deleted all semantic data first, so some pages may have been',
+			'processed before the data they query was stored again. They can lack,',
+			'for example, a category that a template adds based on a query.',
+			"\n\n",
+			'Once all pages have been rebuilt, including any queued update jobs,',
+			'run rebuildData ONE MORE TIME, without -f or any option that skips pages.'
+		];
+
+		$this->reportMessage(
+			"\n" . $this->cliMsgFormatter->wordwrap( $text ) . "\n"
+		);
 	}
 
 	private function runOutdatedDisposer(): void {
