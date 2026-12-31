@@ -1064,6 +1064,7 @@
 	"smw-schema-error-type-missing": "Er ontbreekt een typeaanduiding voor de inhoud, zodat deze kan niet worden herkend en gebruikt in de [https://www.semantic-mediawiki.org/wiki/Help:Schema schemanaamruimte].",
 	"smw-schema-error-type-unknown": "Het type “$1” is niet geregistreerd en kan niet worden gebruikt voor inhoud in de naamruimte [https://www.semantic-mediawiki.org/wiki/Help:Schema smw/schema].",
 	"smw-schema-error-json": "JSON-fout: “$1”",
+	"smw-schema-error-yaml": "YAML-fout: “$1”",
 	"smw-schema-error-input": "Bij de invoervalidatie zijn de volgende problemen aangetroffen. Deze moeten worden opgelost voordat de inhoud kan worden opgeslagen. De [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling hulppagina over schema’s] kan advies geven over het wegnemen van tegenstrijdigheden of het oplossen van problemen met de schema-invoer.",
 	"smw-schema-error-input-schema": "Aan de hand van het validatieschema '''$1''' zijn de volgende tegenstrijdigheden aangetroffen. Deze moeten worden verholpen voordat de inhoud kan worden opgeslagen. De [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling hulppagina over schema’s] kan advies geven over het oplossen van deze problemen.",
 	"smw-schema-error-title-prefix": "Voor dit schematype is vereist dat de titel van het schema begint met het voorvoegsel “$1”.",

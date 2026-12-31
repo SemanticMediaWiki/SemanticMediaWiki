@@ -134,7 +134,7 @@
 	"smw-paramdesc-feedpagecontent": "محتوای صفحه با مرورگر نمایش داده می‌شود",
 	"smw-label-feed-link": "آراس‌اس",
 	"smw-label-feed-description": "$1 $2 جارزن",
-	"smw_iq_disabled": "پرسمان‌های معنایی برای این ویکی غیر فعال شده است",
+	"smw_iq_disabled": "پرسمان‌های معنایی برای این ویکی غیرفعال شده است.",
 	"smw_iq_moreresults": "... نتایج بیشتر",
 	"smw_parseerror": "مقدار داده شده فهمیده نشده بود.",
 	"smw_decseparator": ".",
@@ -426,6 +426,7 @@
 	"smw-sp-searchbyproperty-resultlist-header": "فهرست نتایج",
 	"smw-search-profile-sort-title": "عنوان",
 	"smw-search-profile-extended-section-query": "پرسمان",
+	"smw-search-hide": "نهفتن",
 	"log-name-smw": "سباههٔ مدیاویکی معنایی",
 	"log-show-hide-smw": "$1 سیاههٔ مدیاویکی معنایی",
 	"smw-datavalue-import-invalid-format": "انتظار می‌رفت رشته \"$1\" به چهار قسمت تقسیم شود ولی ساختارش درک نشد.",
@@ -487,6 +488,7 @@
 	"smw-entity-examiner-deferred-elastic-replication": "الاستیک‌سرچ",
 	"smw-entity-examiner-associated-revision-mismatch": "نسخه",
 	"smw-indicator-revision-mismatch": "نسخه",
+	"smw-facetedsearch-intro-tab-search": "جستجو",
 	"smw-listingcontinuesabbrev": "ادامه",
 	"smw-showingresults": "نمایش حداکثر {{PLURAL:$1|'''۱''' نتیجه|'''$1''' نتیجه}} در پایین، آغاز از شماره '''$2'''."
 }

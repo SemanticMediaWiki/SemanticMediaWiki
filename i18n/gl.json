@@ -1043,6 +1043,7 @@
 	"smw-schema-error-type-missing": "O contido carece dun tipo para que sexa recoñecido e utilizable no [https://www.semantic-mediawiki.org/wiki/Help:Schema espazo de nomes de esquema].",
 	"smw-schema-error-type-unknown": "O tipo «$1» non está rexistrado e non se pode usar para contido no espazo de nomes «[https://www.semantic-mediawiki.org/wiki/Help:Schema smw/schema]».",
 	"smw-schema-error-json": "Erro no JSON: «$1»",
+	"smw-schema-error-yaml": "Erro no YAML: «$1»",
 	"smw-schema-error-input": "A validación de entrada atopou os seguintes problemas, que deben resolverse antes de gardar o contido. A [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling páxina de axuda dos esquemas] pode proporcionar algúns consellos sobre como eliminar as inconsistencias ou resolver os problemas coa entrada do esquema.",
 	"smw-schema-error-input-schema": "O esquema de validación «'''$1'''» atopou as seguintes inconsistencias e cómpre resolvelas antes de gardar o contido. A [https://www.semantic-mediawiki.org/wiki/Help:Schema/Error_handling páxina de axuda dos esquemas] pode proporcionar algúns consellos sobre como resolver estes problemas.",
 	"smw-schema-error-title-prefix": "Este tipo de esquema necesita que o título do esquema comece por un prefixo «$1».",
