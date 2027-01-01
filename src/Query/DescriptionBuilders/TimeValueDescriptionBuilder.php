@@ -3,8 +3,10 @@
 namespace SMW\Query\DescriptionBuilders;
 
 use DateInterval;
+use DateTimeZone;
 use InvalidArgumentException;
 use SMW\DataItems\Time;
+use SMW\DataValues\Time\Timezone;
 use SMW\DataValues\TimeValue;
 use SMW\Query\Language\Description;
 
@@ -65,7 +67,8 @@ class TimeValueDescriptionBuilder extends DescriptionBuilder {
 
 		// #1178 to support queries like [[Has date::~ Dec 2001]]
 		$this->dataValue->setOption( TimeValue::OPT_QUERY_COMP_CONTEXT, true );
-		$this->dataValue->setUserValue( $value );
+		// `in:` puts the value between asterisks, which would hide a time zone at its end
+		$this->dataValue->setUserValue( str_replace( '*', '', $value ) );
 
 		$dataItem = $this->dataValue->getDataItem();
 
@@ -96,7 +99,7 @@ class TimeValueDescriptionBuilder extends DescriptionBuilder {
 
 	private function getUpperLimit( Time $dataItem ): Time {
 		$prec = $dataItem->getPrecision();
-		$dateTime = $dataItem->asDateTime();
+		$dateTime = $dataItem->asDateTime( new DateTimeZone( 'UTC' ) );
 
 		if ( $prec === Time::PREC_Y ) {
 			$dateTime->add( new DateInterval( 'P1Y' ) );
@@ -106,15 +109,27 @@ class TimeValueDescriptionBuilder extends DescriptionBuilder {
 			$dateTime->add( new DateInterval( 'P1D' ) );
 		} elseif ( $prec === Time::PREC_YMDT ) {
 
-			if ( $dataItem->getSecond() > 0 ) {
-				$dateTime->add( new DateInterval( 'PT1S' ) );
-			} elseif ( $dataItem->getMinute() > 0 ) {
-				$dateTime->add( new DateInterval( 'PT1M' ) );
-			} elseif ( $dataItem->getHour() > 0 ) {
-				$dateTime->add( new DateInterval( 'PT1H' ) );
-			} else {
-				$dateTime->add( new DateInterval( 'PT24H' ) );
+			$timezone = Timezone::getTimezoneLiteralById( $dataItem->getTimezone() );
+
+			// The smallest part of the time counts as it was written, not as it is in UTC
+			if ( $timezone !== false ) {
+				$dateTime->setTimezone( Timezone::newDateTimeZone( $timezone ) );
 			}
+
+			$unit = match ( true ) {
+				(float)$dateTime->format( 's.u' ) > 0 => 'second',
+				(int)$dateTime->format( 'i' ) > 0 => 'minute',
+				(int)$dateTime->format( 'G' ) > 0 => 'hour',
+				default => 'day',
+			};
+
+			// Only a day is as long as the clocks make it, such as 25 hours
+			if ( $unit !== 'day' ) {
+				$dateTime->setTimezone( new DateTimeZone( 'UTC' ) );
+			}
+
+			$dateTime->modify( "+1 $unit" );
+			$dateTime->setTimezone( new DateTimeZone( 'UTC' ) );
 		}
 
 		return Time::doUnserialize( $dataItem->getCalendarModel() . '/' . $dateTime->format( 'Y/m/d/H/i/s' ) );

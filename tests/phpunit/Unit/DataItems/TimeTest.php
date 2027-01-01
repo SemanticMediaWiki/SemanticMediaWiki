@@ -118,6 +118,13 @@ class TimeTest extends TestCase {
 		yield 'year the PHP date parser reads as another year' => [ 50000, '50000-02-03 04:05:06' ];
 	}
 
+	public function testCalendarConversionKeepsTheTimezone(): void {
+		$this->assertSame(
+			'2/2026/7/2/10/0/0/Europe/Berlin',
+			Time::doUnserialize( '1/2026/7/15/10/0/0/Europe/Berlin' )->getForCalendarModel( Time::CM_JULIAN )->getSerialization()
+		);
+	}
+
 	public function testDeserializationOnIncompleteFormat() {
 		$instance = new Time(
 			1, 2013, 0, 2, 0

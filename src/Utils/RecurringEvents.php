@@ -276,11 +276,12 @@ class RecurringEvents {
 
 		$cur_date = $start_date;
 		$cur_date_jd = $this->getJulianDay( $cur_date );
+		$read_date_jd = $this->getJulianDayAsRead( $location, $cur_date ) ?? $cur_date_jd;
 		$i = 0;
 
 		do {
 			$i++;
-			$exclude_date = ( in_array( $cur_date_jd, $excluded_dates_jd ) );
+			$exclude_date = ( in_array( $read_date_jd, $excluded_dates_jd ) );
 
 			if ( !$exclude_date ) {
 				$all_date_strings[] = $cur_date->getLongWikiText() . ( $location === null ? '' : " $location" );
@@ -360,11 +361,13 @@ class RecurringEvents {
 				$cur_date = $this->getJulianDayTimeValue( $cur_date_jd );
 			}
 
+			$read_date_jd = $this->getJulianDayAsRead( $location, $cur_date ) ?? $cur_date_jd;
+
 			// should we stop?
 			if ( $end_date === null ) {
 				$reached_end_date = $i > $this->defaultNumRecurringEvents;
 			} else {
-				$reached_end_date = ( $cur_date_jd > $end_date_jd ) || ( $i > $this->maxNumRecurringEvents );
+				$reached_end_date = ( $read_date_jd > $end_date_jd ) || ( $i > $this->maxNumRecurringEvents );
 			}
 		} while ( !$reached_end_date );
 
@@ -398,6 +401,21 @@ class RecurringEvents {
 		$offset = Timezone::newDateTimeZone( $location )->getOffset( Timezone::newGregorianDateTime( $dataItem ) );
 
 		return $this->getJulianDayTimeValue( $dataItem->getJD() + $offset / 86400 );
+	}
+
+	/**
+	 * The Julian day, on the clocks of $location, that the date has once it is
+	 * read from its text: a time that a clock change skips is read as a later one.
+	 * Null without a location, or where the wiki language cannot read its own dates.
+	 */
+	private function getJulianDayAsRead( ?string $location, TimeValue $date ): ?float {
+		if ( $location === null ) {
+			return null;
+		}
+
+		$readDate = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date->getLongWikiText() . " $location" );
+
+		return $this->getJulianDay( $this->getTimeOnClocksOf( $location, $readDate ) );
 	}
 
 	/**

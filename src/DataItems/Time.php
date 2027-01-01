@@ -2,6 +2,7 @@
 
 namespace SMW\DataItems;
 
+use DateTimeZone;
 use MediaWiki\Json\JsonDeserializer;
 use SMW\DataValues\Time\CalendarModel;
 use SMW\DataValues\Time\JulianDay;
@@ -297,14 +298,18 @@ class Time extends DataItem implements CalendarModel {
 
 	/**
 	 * @since 2.4
+	 *
+	 * @param DateTimeZone|null $timezone the time zone that the date and time are
+	 *  given to without converting them, by default the one that PHP uses. Dates
+	 *  are in UTC, and another time zone may skip their time at a clock change.
 	 */
-	public function asDateTime(): ExtendedDateTime {
+	public function asDateTime( ?DateTimeZone $timezone = null ): ExtendedDateTime {
 		$seconds = (int)$this->m_seconds;
 		$microseconds = (int)round( ( $this->m_seconds - $seconds ) * 1000000 );
 
 		// Set the parts instead of parsing a date string: PHP's date parser
 		// reads at most four year digits, so it fails on or misreads later years
-		$dateTime = new ExtendedDateTime();
+		$dateTime = new ExtendedDateTime( 'now', $timezone );
 		$dateTime->setDate( $this->m_year, $this->m_month, $this->m_day );
 		$dateTime->setTime( $this->m_hours, $this->m_minutes, $seconds, $microseconds );
 
@@ -373,7 +378,7 @@ class Time extends DataItem implements CalendarModel {
 			return $this;
 		}
 
-		return self::newFromJD( $this->getJD(), $calendarmodel, $this->m_precision );
+		return self::newFromJD( $this->getJD(), $calendarmodel, $this->m_precision, $this->timezone );
 	}
 
 	/**

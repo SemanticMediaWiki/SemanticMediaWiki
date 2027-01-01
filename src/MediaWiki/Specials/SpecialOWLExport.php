@@ -222,7 +222,7 @@ class SpecialOWLExport extends SpecialPage {
 
 		if ( $date !== '' ) {
 			$timeint = strtotime( (string)$date );
-			$stamp = date( "YmdHis", $timeint );
+			$stamp = gmdate( "YmdHis", $timeint );
 			$date = $stamp;
 		}
 

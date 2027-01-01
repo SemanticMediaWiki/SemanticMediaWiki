@@ -36,6 +36,7 @@ class TimeValueTimezoneTest extends SMWIntegrationTestCase {
 		yield 'into the next year' => [ '31 December 2026 20:00 America/New_York', '1/2027/1/1/1/0/0/America/New_York' ];
 		yield 'local mean time of a Julian date' => [ '1 January 1500 12:00 Europe/Berlin', '2/1500/1/1/11/6/32/Europe/Berlin' ];
 		yield 'local mean time of a date BC' => [ '15 March 44 BC 12:00 Europe/Berlin', '2/-44/3/15/11/6/32/Europe/Berlin' ];
+		yield 'former name' => [ '15 July 2026 12:00 Europe/Kiev', '1/2026/7/15/9/0/0/Europe/Kiev' ];
 		yield 'date without a time' => [ '15 July 2026 Europe/Berlin', '1/2026/7/15' ];
 		yield 'date without a time, ahead of UTC' => [ '15 July 2026 CET', '1/2026/7/15' ];
 		yield 'date without a time, behind UTC' => [ '15 July 2026 EST', '1/2026/7/15' ];

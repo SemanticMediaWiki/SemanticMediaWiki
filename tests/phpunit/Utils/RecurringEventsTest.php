@@ -127,6 +127,21 @@ class RecurringEventsTest extends TestCase {
 			],
 		];
 
+		yield 'excluded time that a clock change skips' => [
+			[
+				'start=28 March 2026 02:30 Europe/Berlin',
+				'end=30 March 2026 02:30 Europe/Berlin',
+				'unit=day',
+				'exclude=29 March 2026 02:30 Europe/Berlin',
+			],
+			[ '28 March 2026 02:30:00 Europe/Berlin', '30 March 2026 02:30:00 Europe/Berlin' ],
+		];
+
+		yield 'end before a time that a clock change skips' => [
+			[ 'start=28 March 2026 02:30 Europe/Berlin', 'end=29 March 2026 01:15', 'unit=day' ],
+			[ '28 March 2026 02:30:00 Europe/Berlin' ],
+		];
+
 		yield 'end in UTC' => [
 			[ 'start=27 March 2026 12:00 Europe/Berlin', 'end=30 March 2026 10:00', 'unit=day', 'period=3' ],
 			[ '27 March 2026 12:00:00 Europe/Berlin', '30 March 2026 12:00:00 Europe/Berlin' ],

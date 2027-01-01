@@ -14,6 +14,7 @@ use MediaWiki\Title\NamespaceInfo;
 use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
 use MediaWiki\User\User;
+use MediaWiki\User\UserTimeCorrection;
 use SMW\DataItems\WikiPage;
 use SMW\DataValues\Time\DateVocabulary;
 use SMW\DataValues\Time\DateWords;
@@ -148,16 +149,17 @@ class Localizer {
 			$user = $this->context->getUser();
 		}
 
-		LocalTime::setLocalTimeOffset(
-			$GLOBALS['wgLocalTZoffset']
-		);
+		$timeCorrection = new UserTimeCorrection( (string)$this->userOptionsLookup->getOption( $user, 'timecorrection' ) );
 
-		$timeCorrection = $this->userOptionsLookup->getOption( $user, 'timecorrection' );
+		if ( $timeCorrection->getCorrectionType() === UserTimeCorrection::SYSTEM ) {
+			return $this->getWikiLocalTime( $dateTime );
+		}
+
 		return LocalTime::getLocalizedTime( $dateTime, $timeCorrection );
 	}
 
 	/**
-	 * Wiki-local time (the System offset, $wgLocalTZoffset), independent of any
+	 * Wiki-local time ($wgLocaltimezone or $wgLocalTZoffset), independent of any
 	 * viewing user's `timecorrection` preference. Used as the user-agnostic
 	 * baseline for client-deferred local time (#6820), mirroring MediaWiki
 	 * core's wiki-local {{LOCALTIME}} semantics.
@@ -165,11 +167,15 @@ class Localizer {
 	 * @since 7.0.0
 	 */
 	public function getWikiLocalTime( ExtendedDateTime $dateTime ): ExtendedDateTime {
-		LocalTime::setLocalTimeOffset(
-			$GLOBALS['wgLocalTZoffset'] ?? 0
-		);
+		$offset = (int)$GLOBALS['wgLocalTZoffset'];
+		$timeCorrection = new UserTimeCorrection( "ZoneInfo|$offset|" . $GLOBALS['wgLocaltimezone'] );
 
-		return LocalTime::getLocalizedTime( $dateTime, 'System' );
+		// MediaWiki derives the offset from the time zone as of today, unless the wiki sets another one
+		if ( $timeCorrection->getTimeOffset() !== $offset ) {
+			$timeCorrection = new UserTimeCorrection( "Offset|$offset" );
+		}
+
+		return LocalTime::getLocalizedTime( $dateTime, $timeCorrection );
 	}
 
 	/**

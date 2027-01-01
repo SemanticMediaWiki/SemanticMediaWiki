@@ -63,6 +63,25 @@ class SpecialOWLExportTest extends SMWIntegrationTestCase {
 	}
 
 	/**
+	 * @testWith [ -3600, "Asia/Tokyo", [ "Page with a date filter" ] ]
+	 *           [ 3600, "America/New_York", [] ]
+	 */
+	public function testDateFilterIsReadWhateverTheTimezoneOfTheWiki( int $secondsFromNow, string $wikiTimezone, array $expectedPages ): void {
+		$this->editPage( 'Page with a date filter', '[[Has target::Another page]]' );
+		$date = gmdate( DATE_W3C, time() + $secondsFromNow );
+		$timezone = date_default_timezone_get();
+		date_default_timezone_set( $wikiTimezone );
+
+		try {
+			$pages = $this->getExportedPages( 'Page with a date filter', $this->newAnonymousUser(), [ 'date' => $date ] );
+		} finally {
+			date_default_timezone_set( $timezone );
+		}
+
+		$this->assertSame( $expectedPages, $pages );
+	}
+
+	/**
 	 * @dataProvider provideContentTypes
 	 */
 	public function testExportIsSentWithTheContentTypeOfItsSyntax( array $options, string $contentType ): void {
