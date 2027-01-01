@@ -2,8 +2,8 @@
 
 namespace SMW\Tests\Utils\File;
 
+use MediaWiki\User\User;
 use RuntimeException;
-use SMW\Tests\Utils\Mock\MockSuperUser;
 use UploadBase;
 
 /**
@@ -116,7 +116,7 @@ class LocalFileUpload extends UploadBase {
 			$comment,
 			$pageText,
 			false,
-			new MockSuperUSer()
+			User::newSystemUser( 'Maintenance script', [ 'steal' => true ] )
 		);
 
 		if ( !$status->isGood() ) {

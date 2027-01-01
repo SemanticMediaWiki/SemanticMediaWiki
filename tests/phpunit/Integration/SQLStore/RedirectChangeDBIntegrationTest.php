@@ -90,14 +90,14 @@ class RedirectChangeDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	public function testSavingARedirectStoredWithoutEqualitySupportResolvesItOnceTheSupportIsOn(): void {
-		$this->testEnvironment->addConfiguration( 'smwgQEqualitySupport', SMW_EQ_NONE );
+		$this->testEnvironment->addConfiguration( 'smwgQEqualitySupport', 'none' );
 		$this->editPage( 'Redirect9/Known', 'Text' );
 		$this->editPage( 'Redirect9', 'Text' );
 		$this->editPage( 'Redirect9/User', '[[Changed redirect value::Redirect9]]' );
 		$this->editPage( 'Redirect9', '#REDIRECT [[Redirect9/Known]]' );
 		$this->runUpdateJobs();
 
-		ServicesFactory::getInstance()->getSettings()->set( 'smwgQEqualitySupport', SMW_EQ_SOME );
+		ServicesFactory::getInstance()->getSettings()->set( 'smwgQEqualitySupport', 'some' );
 		$this->editPage( 'Redirect9', '#REDIRECT [[Redirect9/Known]] Edited' );
 		$this->runUpdateJobs();
 
@@ -105,7 +105,7 @@ class RedirectChangeDBIntegrationTest extends SMWIntegrationTestCase {
 	}
 
 	public function testPageKeepsItsValueWhenThePageItPointsToBecomesARedirectWithoutEqualitySupport(): void {
-		$this->testEnvironment->addConfiguration( 'smwgQEqualitySupport', SMW_EQ_NONE );
+		$this->testEnvironment->addConfiguration( 'smwgQEqualitySupport', 'none' );
 		$this->editPage( 'Redirect13', 'Text' );
 		$this->editPage( 'Redirect13/User', '[[Changed redirect value::Redirect13]]' );
 
