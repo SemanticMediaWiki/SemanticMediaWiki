@@ -2,6 +2,7 @@
 
 namespace SMW\Tests;
 
+use Closure;
 use SMW\DataValueFactory;
 use SMW\Elastic\ElasticStore;
 use SMW\Listener\EventListener\EventHandler;
@@ -54,6 +55,11 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 		'special'
 	];
 
+	/**
+	 * @var Closure[]
+	 */
+	private array $elasticConfigResets = [];
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -99,6 +105,17 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 				'wgFragmentMode' => [ 'legacy', 'html5' ],
 			]
 		);
+	}
+
+	protected function tearDown(): void {
+		try {
+			parent::tearDown();
+		} finally {
+			// The connection, and with it its config, outlives the test
+			foreach ( $this->elasticConfigResets as $reset ) {
+				$reset();
+			}
+		}
 	}
 
 	protected function runTestAssertionForType( string $type ): bool {
@@ -213,7 +230,9 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 				$config = $this->getStore()->getConnection( 'elastic' )->getConfig();
 
 				foreach ( $val as $key => $value ) {
-					$config->set( $key, array_merge( $config->get( $key ), $value ) );
+					$original = $config->get( $key );
+					$this->elasticConfigResets[] = static fn () => $config->set( $key, $original );
+					$config->set( $key, array_merge( $original, $value ) );
 				}
 
 				return $config->toArray();

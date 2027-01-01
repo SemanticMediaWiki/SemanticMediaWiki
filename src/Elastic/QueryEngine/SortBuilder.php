@@ -109,7 +109,7 @@ class SortBuilder {
 		$sort['subject.sortkey.sort'] = [ 'order' => $order ];
 
 		// Add title as extra criteria in case an entity uses the same sortkey
-		// to clarify its relative position, @see T:P0416#8
+		// to clarify its relative position, @see T:parser-in-text-annotation-displaytitle#8
 		// Only add the title as determining factor when no other sort parameter
 		// is available
 		if ( $sortKeysCount == 1 ) {

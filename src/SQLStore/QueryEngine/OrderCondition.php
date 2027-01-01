@@ -108,7 +108,7 @@ class OrderCondition {
 			$querySegment
 		);
 
-		// T:P0434
+		// T:parser-ask-property-chaining
 		// Sorting (as in case of property chain members) fields may have changed
 		$conditionBuilder->setSortKeys(
 			$this->sortKeys

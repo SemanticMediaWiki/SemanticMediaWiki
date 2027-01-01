@@ -12,10 +12,12 @@ use SMW\Tests\TestEnvironment;
 /**
  * Proves that `{{#property_link:Property}}` renders output identical to the
  * equivalent `[[Property::@@@]]` annotation syntax. The JSONScript cases
- * p-0216/p-0466 pin representative fragments with substring assertions; this
- * test asserts full-output equality, so a divergence introduced into either
- * path — including the parser-function wrapper, which is not shared code —
- * is caught even when the shared property-link fragment is unchanged.
+ * parser-property-link-annotation-parity and
+ * parser-property-link-content-language pin representative fragments with
+ * substring assertions; this test asserts full-output equality, so a divergence
+ * introduced into either path — including the parser-function wrapper, which is
+ * not shared code — is caught even when the shared property-link fragment is
+ * unchanged.
  *
  * @group semantic-mediawiki
  *

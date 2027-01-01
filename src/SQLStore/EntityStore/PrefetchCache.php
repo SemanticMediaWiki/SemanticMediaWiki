@@ -93,7 +93,7 @@ class PrefetchCache {
 			$key .= '#' . 'isInverse';
 		}
 
-		// T:P0467, requires an extra identification to ensure the test passes
+		// T:parser-prefetch-lookup-chain, requires an extra identification to ensure the test passes
 		// when the lookup is part of the firstChain request
 		if ( $requestOptions->isFirstChain ?? false ) {
 			$key .= '#' . 'isFirstChain';

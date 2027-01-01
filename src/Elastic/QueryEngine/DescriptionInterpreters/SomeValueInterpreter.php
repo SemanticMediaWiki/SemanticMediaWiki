@@ -199,7 +199,7 @@ class SomeValueInterpreter {
 				$match = $this->fieldMapper->query_string( "$pid.$field", $value );
 			} elseif ( $hasWildcard && !$isPhrase ) {
 
-				// T:Q0910, Wildcard?
+				// T:query-sort-unconditional, Wildcard?
 				// - Use the term search `wildcard` with text not being
 				// analyzed which means that things like [[Has page::~Foo bar/Bar/*]]
 				// are matched strictly without manipulating the query string.
@@ -220,7 +220,7 @@ class SomeValueInterpreter {
 			}
 		} elseif ( $comparator === SMW_CMP_NLKE ) {
 
-			// T:Q0905, Interpreting the meaning of `!~elastic*, +sear*` which is
+			// T:query-wpg-fulltext-search, Interpreting the meaning of `!~elastic*, +sear*` which is
 			// to match non with the term `elastic*` but those that match `sear*`
 			// with the consequence that this is turned from a `must_not` to a `must`
 			if ( $this->conditionBuilder->getOption( 'query_string.boolean.operators' ) && ( strpos( $value, '+' ) !== false ) ) {
@@ -288,7 +288,7 @@ class SomeValueInterpreter {
 			// Q1203
 			// [[phrase:fox jump*]] (aka ~"fox jump*")
 
-			// T:Q0102 Choose a `P:xxx.*` over a specific `P:xxx.txtField` field
+			// T:query-txt-like-escaping Choose a `P:xxx.*` over a specific `P:xxx.txtField` field
 			// to enforce a `DisjunctionMaxQuery` as in
 			// `"(P:8316.txtField:*\\{* | P:8316.txtField.keyword:*\\{*)",`
 			$fields = [ "$pid.$field", "$pid.$field.keyword" ];
@@ -300,7 +300,7 @@ class SomeValueInterpreter {
 			}
 		} elseif ( $comparator === SMW_CMP_NLKE ) {
 
-			// T:Q0904, Interpreting the meaning of `!~elastic*, +sear*` which is
+			// T:query-txt-fulltext-search, Interpreting the meaning of `!~elastic*, +sear*` which is
 			// to match non with the term `elastic*` but those that match `sear*`
 			// with the consequence that this is turned from a `must_not` to a `must`
 			if ( $this->conditionBuilder->getOption( 'query_string.boolean.operators' ) && ( strpos( $value, '+' ) !== false ) ) {
@@ -345,12 +345,12 @@ class SomeValueInterpreter {
 			if ( $this->conditionBuilder->getOption( 'uri.field.case.insensitive' ) ) {
 				// As EQ, use the match_phrase to ensure that each part of the
 				// string is part of the match.
-				// T:Q0908
+				// T:query-field-type-long-nocase-like
 				$match = $this->fieldMapper->match_phrase( "$pid.$field.lowercase", "$value" );
 			} else {
 				// Use the keyword field (not analyzed) so that the search
 				// matches the exact term
-				// T:P0419 (`http://example.org/FoO` !== `http://example.org/Foo`)
+				// T:parser-in-text-annotation-unique-constraint (`http://example.org/FoO` !== `http://example.org/Foo`)
 				$match = $this->fieldMapper->term( "$pid.$field.keyword", "$value" );
 			}
 		} elseif ( $comparator === SMW_CMP_LIKE || $comparator === SMW_CMP_NLKE ) {

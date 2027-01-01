@@ -206,7 +206,7 @@ class DocumentCreator {
 
 					[ $oid, $valueSortKey ] = $this->store->getObjectIds()->findIdAndSortKey( $dataItem );
 
-					// T:P0434 (reference, record chain sorting)
+					// T:parser-ask-property-chaining (reference, record chain sorting)
 					// Used for `compatibilityMode`
 					//
 					// #7079 The readable title rather than `getSortKey()`. The
@@ -243,7 +243,7 @@ class DocumentCreator {
 					// `Carol` being redlinked (not exists as page) the query can
 					// match the object.
 					//
-					// @see also T:Q0105#8
+					// @see also T:query-wpg-fulltext-search#8
 					if ( !$document->hasSubDocumentById( $oid ) &&
 						$dataItem instanceof WikiPage
 					) {
