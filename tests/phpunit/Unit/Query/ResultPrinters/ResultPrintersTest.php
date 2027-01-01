@@ -7,8 +7,8 @@ use PHPUnit\Framework\TestCase;
 use SMW\Query\QueryProcessor;
 use SMW\Query\ResultPrinters\ResultPrinter;
 use SMW\Query\ResultPrinters\TableResultPrinter;
-use SMW\Services\ServicesFactory;
 use SMW\Settings;
+use SMW\Tests\TestEnvironment;
 
 /**
  * @covers \SMW\Query\ResultPrinters\ResultPrinter
@@ -88,12 +88,11 @@ class ResultPrintersTest extends TestCase {
 	 */
 	public function testIsEnabledFeature_readsViaSettingsNotGlobals() {
 		$saved = $GLOBALS['smwgResultFormatsFeatures'] ?? null;
-		$servicesFactory = ServicesFactory::getInstance();
-		$savedSettings = $servicesFactory->getSettings();
+		$testEnvironment = new TestEnvironment();
 
 		try {
 			$GLOBALS['smwgResultFormatsFeatures'] = 'template-outsep';
-			$servicesFactory->registerObject(
+			$testEnvironment->registerObject(
 				'Settings',
 				Settings::newFromArray( [ 'smwgResultFormatsFeatures' => SMW_RF_TEMPLATE_OUTSEP ] )
 			);
@@ -106,7 +105,7 @@ class ResultPrintersTest extends TestCase {
 				. 'who adopts the new string form gets the feature silently disabled.'
 			);
 		} finally {
-			$servicesFactory->registerObject( 'Settings', $savedSettings );
+			$testEnvironment->tearDown();
 			if ( $saved !== null ) {
 				$GLOBALS['smwgResultFormatsFeatures'] = $saved;
 			}

@@ -44,7 +44,8 @@ $store->expects( $this->at( 1 ) )
 
 // Inject the store as a mock object due to Property::findPropertyValueType finding the
 // type dynamically when called without explicit declaration
-ApplicationFactory::getInstance()->registerObject( 'Store', $store );
+$testEnvironment = new \SMW\Tests\TestEnvironment();
+$testEnvironment->registerObject( 'Store', $store );
 
 // Create a DV from a string value instead of using a dedicated typed
 // property (used by #set, #subobject since the user input is a string and not
@@ -64,6 +65,6 @@ $this->assertEquals(
 	$dataValue->getDataItem()->getString()
 );
 
-// Reset instance to avoid issues with tests that follow hereafter
-ApplicationFactory::getInstance()->clear();
+// Restore the store to avoid issues with tests that follow hereafter
+$testEnvironment->tearDown();
 ```
