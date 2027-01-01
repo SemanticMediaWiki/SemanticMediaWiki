@@ -9,7 +9,6 @@ use SMW\DataItems\DataItem;
 use SMW\MediaWiki\JobFactory;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Setup;
-use SMW\SQLStore\QueryEngine\Fulltext\SearchTableRebuilder;
 use SMW\SQLStore\QueryEngine\FulltextSearchTableFactory;
 use SMW\SQLStore\SQLStore;
 use SMW\Utils\CliMsgFormatter;
@@ -43,6 +42,7 @@ class RebuildFulltextSearchTable extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->mDescription = 'Rebuild, or optimize, the fulltext search index (only works with SQLStore)';
 		$this->addOption( 'report-runtime', 'Report execution time and memory usage', false );
 		$this->addOption( 'with-maintenance-log', 'Add log entry to `Special:Log` about the maintenance run.', false );
@@ -50,7 +50,7 @@ class RebuildFulltextSearchTable extends Maintenance {
 		$this->addOption( 'v', 'Show additional (verbose) information about the progress', false );
 		$this->addOption( 'quick', 'Suppress abort operation', false );
 		// @since 7.4.0: 'n', 's', 'max-time', 'use-job'
-		$this->addOption( 'n', 'Batch size: the number of subject IDs per chunk (up to ' . SearchTableRebuilder::MAX_BATCH_SIZE . ', default: ' . SearchTableRebuilder::DEFAULT_BATCH_SIZE . '). Can be combined with `-s` and unless `--use-job` is used, with `--max-time`.', false, true );
+		$this->addOption( 'n', 'Batch size: the number of subject IDs per chunk (up to 2000, default: 500). Can be combined with `-s` and unless `--use-job` is used, with `--max-time`.', false, true );
 		$this->addOption( 's', 'Subject ID (`s_id`) to start with (default 0). If an earlier run was stopped, the value reported by that run can be used to resume the rebuild.', false, true );
 		$this->addOption( 'max-time', 'Maximum time in seconds (0 for no limit) for starting new batches. The script will not start another chunk after this and reports the subject ID to resume with (`-s`), if any.', false, true );
 		$this->addOption( 'use-job', 'Instead of running the rebuild, insert one `smw.fulltextSearchTableRebuild` job into the job queue and return immediately. On each invocation, the job processes one chunk of `-n` subject IDs and re-queues itself for the next one until the rebuild is complete. Process jobs with your job runner, e.g. `php maintenance/run.php runJobs --type=smw.fulltextSearchTableRebuild --maxjobs=500`. Combine `--use-job` with `-n` / `-s` to control the batch size / starting point. Cannot be combined with `--max-time`.', false );
@@ -332,12 +332,6 @@ class RebuildFulltextSearchTable extends Maintenance {
 	}
 
 	private function canExecute() {
-		if ( !Setup::isEnabled() ) {
-			return $this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			return $this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .

@@ -44,7 +44,7 @@ class SeedDemoData extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
-		$this->content = new DemoContentBuilder();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( 'Seed the dev wiki with demo pages and SMW annotations for development and testing' );
 		$this->addOption( 'clear-only', 'Only clear existing pages, do not seed', false, false );
 		$this->addOption( 'force', 'Actually execute (without this flag, only shows what would happen)', false, false );
@@ -76,6 +76,7 @@ class SeedDemoData extends Maintenance {
 		}
 		$this->user = $user;
 		$this->wikiPageFactory = $this->getServiceContainer()->getWikiPageFactory();
+		$this->content = new DemoContentBuilder();
 
 		$this->clearWiki();
 

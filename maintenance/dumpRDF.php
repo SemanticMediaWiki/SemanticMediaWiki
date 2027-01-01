@@ -61,6 +61,7 @@ class DumpRDF extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 
 		$this->addDescription( "RDF export of existing triples." );
 

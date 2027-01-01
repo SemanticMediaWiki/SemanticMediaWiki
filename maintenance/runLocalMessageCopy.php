@@ -42,6 +42,7 @@ class RunLocalMessageCopy extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( "Run copy of local message from and to the i18n translation system." );
 		$this->addOption( 'file', 'Defines the local message file', false );
 		$this->addOption( 'copy-canonicalmessages', 'Copies local messages to the canonical message (en.json) file.', false );

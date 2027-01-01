@@ -48,6 +48,8 @@ final class Setup {
 	];
 
 	/**
+	 * @deprecated since 7.6.0, use Maintenance::requireExtension() in a maintenance script
+	 * and ExtensionRegistry::isLoaded( 'SemanticMediaWiki' ) elsewhere
 	 * @since 3.0
 	 *
 	 * @return bool

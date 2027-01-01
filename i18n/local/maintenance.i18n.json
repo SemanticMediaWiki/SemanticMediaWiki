@@ -1,7 +1,4 @@
 {
-	"smw-maintenance-requires-enabled-semantic-mediawiki": {
-		"en": "You need to have Semantic MediaWiki enabled in order to run the maintenance script!"
-	},
 	"smw-maintenance-done": {
 		"en": "done."
 	},

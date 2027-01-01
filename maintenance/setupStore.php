@@ -7,7 +7,6 @@ use Onoi\MessageReporter\MessageReporter;
 use Onoi\MessageReporter\MessageReporterFactory;
 use SMW\Options;
 use SMW\Services\ServicesFactory as ApplicationFactory;
-use SMW\Setup;
 use SMW\SQLStore\Installer;
 use SMW\Store;
 use SMW\StoreFactory;
@@ -78,6 +77,7 @@ class SetupStore extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( 'Sets up the SMW storage backend currently selected in LocalSettings.php.' );
 
 		$this->addOption( 'backend', 'Execute the operation for the storage backend of the given name.', false, true, 'b' );
@@ -119,11 +119,6 @@ class SetupStore extends Maintenance {
 	 * @since 2.0
 	 */
 	public function execute() {
-		if ( !Setup::isEnabled() ) {
-			$this->reportMessage( "\nYou need to have SMW enabled in order to run the maintenance script!\n" );
-			exit;
-		}
-
 		StoreFactory::clear();
 
 		$this->loadGlobalFunctions();

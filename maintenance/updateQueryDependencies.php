@@ -41,6 +41,7 @@ class UpdateQueryDependencies extends Maintenance {
 	public function __construct() {
 		$this->mDescription = 'Update queries and query dependencies.';
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 	}
 
 	/**
@@ -81,12 +82,6 @@ class UpdateQueryDependencies extends Maintenance {
 	 * @see Maintenance::execute
 	 */
 	public function execute() {
-		if ( !Setup::isEnabled() ) {
-			$this->dieMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			$this->dieMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing" .

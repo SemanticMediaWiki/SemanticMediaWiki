@@ -40,6 +40,7 @@ class DisposeOutdatedEntities extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( "Dispose of outdated entities." );
 		$this->addOption( 'with-maintenance-log', 'Add log entry to `Special:Log` about the maintenance run.', false );
 		$this->addOption( 'of', '<N> Total number of parallel shards to split the disposal across.', false, true );
@@ -175,12 +176,6 @@ class DisposeOutdatedEntities extends Maintenance {
 	}
 
 	private function canExecute() {
-		if ( !Setup::isEnabled() ) {
-			return $this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			return $this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .

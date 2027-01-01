@@ -69,6 +69,7 @@ class PopulateHashField extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( "Populate the 'smw_hash' field for all entities that have a missing entry." );
 		$this->addOption( 'force-update', 'Forces a recomputation of the hash field', false );
 	}
