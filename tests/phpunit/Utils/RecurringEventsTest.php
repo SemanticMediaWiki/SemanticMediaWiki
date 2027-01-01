@@ -93,6 +93,52 @@ class RecurringEventsTest extends TestCase {
 	}
 
 	/**
+	 * @dataProvider seriesInATimezoneProvider
+	 */
+	public function testSeriesRepeatsByTheClocksOfItsTimezone( array $params, array $expectedDates ): void {
+		$instance = new RecurringEvents();
+		$instance->parse( ( new ParserParameterProcessor( [ 'property=Has date', ...$params ] ) )->toArray() );
+
+		$this->assertSame( $expectedDates, $instance->getDates() );
+	}
+
+	public static function seriesInATimezoneProvider(): iterable {
+		yield 'weekly over a clock change, without the excluded date' => [
+			[
+				'start=18 March 2026 12:20 Europe/Berlin',
+				'end=15 April 2026 12:20 Europe/Berlin',
+				'unit=week',
+				'exclude=1 April 2026 12:20 Europe/Berlin',
+			],
+			[
+				'18 March 2026 12:20:00 Europe/Berlin',
+				'25 March 2026 12:20:00 Europe/Berlin',
+				'8 April 2026 12:20:00 Europe/Berlin',
+				'15 April 2026 12:20:00 Europe/Berlin',
+			],
+		];
+
+		yield 'monthly on a day that UTC has not reached' => [
+			[ 'start=1 March 2026 00:00 Europe/Berlin', 'end=1 May 2026 00:00 Europe/Berlin', 'unit=month' ],
+			[
+				'1 March 2026 00:00:00 Europe/Berlin',
+				'1 April 2026 00:00:00 Europe/Berlin',
+				'1 May 2026 00:00:00 Europe/Berlin',
+			],
+		];
+
+		yield 'end in UTC' => [
+			[ 'start=27 March 2026 12:00 Europe/Berlin', 'end=30 March 2026 10:00', 'unit=day', 'period=3' ],
+			[ '27 March 2026 12:00:00 Europe/Berlin', '30 March 2026 12:00:00 Europe/Berlin' ],
+		];
+
+		yield 'days without a time' => [
+			[ 'start=27 March 2026 Europe/Berlin', 'end=30 March 2026', 'unit=day', 'period=3' ],
+			[ '27 March 2026', '30 March 2026' ],
+		];
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getMassInsertDataProvider() {

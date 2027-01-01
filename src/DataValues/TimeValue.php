@@ -6,6 +6,7 @@ use RuntimeException;
 use SMW\DataItems\DataItem;
 use SMW\DataItems\Time;
 use SMW\DataValues\Time\Components;
+use SMW\DataValues\Time\Timezone;
 use SMW\DataValues\ValueFormatters\DataValueFormatter;
 use SMW\DataValues\ValueFormatters\TimeValueFormatter;
 use SMW\DataValues\ValueParsers\TimeValueParser;
@@ -302,8 +303,9 @@ class TimeValue extends DataValue {
 		$calendarmodel = $components->get( 'calendarmodel' );
 		$era = $components->get( 'era' );
 		$hours = $components->get( 'hours' );
+		$isInUtc = $components->get( 'timeoffset' ) == 0 && !Timezone::isLocation( $components->get( 'timezone' ) );
 
-		if ( ( $era === false ) && ( $hours === false ) && ( $components->get( 'timeoffset' ) == 0 ) ) {
+		if ( $era === false && $hours === false && $isInUtc ) {
 			try {
 				$jd = floatval( isset( $datecomponents[1] ) ? $datecomponents[0] . '.' . $datecomponents[1] : $datecomponents[0] );
 				if ( $calendarmodel == 'MJD' ) {
@@ -383,14 +385,20 @@ class TimeValue extends DataValue {
 			return false;
 		}
 
-		if ( $timeoffset != 0 ) {
-			$newjd = $this->m_dataitem->getJD() - $timeoffset / 24;
-			try {
-				$this->m_dataitem = Time::newFromJD( $newjd, $calmod, $this->m_dataitem->getPrecision(), $timezone );
-			} catch ( DataItemException $e ) {
-				$this->addErrorMsg( [ 'smw-datavalue-time-invalid-jd', $this->m_wikivalue, $e->getMessage() ] );
-				return false;
+		$hasTime = $this->m_dataitem->getPrecision() === Time::PREC_YMDT;
+
+		try {
+			if ( Timezone::isLocation( $timezone ) && $hasTime ) {
+				$timeoffset = Timezone::getOffsetAtLocalTime( $timezone, $this->m_dataitem ) / 3600;
 			}
+
+			if ( $timeoffset != 0 && $hasTime ) {
+				$newjd = $this->m_dataitem->getJD() - $timeoffset / 24;
+				$this->m_dataitem = Time::newFromJD( $newjd, $calmod, $this->m_dataitem->getPrecision(), $timezone );
+			}
+		} catch ( DataItemException $e ) {
+			$this->addErrorMsg( [ 'smw-datavalue-time-invalid-jd', $this->m_wikivalue, $e->getMessage() ] );
+			return false;
 		}
 
 		return true;

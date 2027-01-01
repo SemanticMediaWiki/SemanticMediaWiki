@@ -1,0 +1,125 @@
+{
+	"description": "Test that a date with a full time zone name is stored in UTC by the offset of that date, and shown in its time zone (`#LOCL#TZ`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has date",
+			"contents": "[[Has type::Date]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has recurring date",
+			"contents": "[[Has type::Date]]"
+		},
+		{
+			"page": "Example/P0475/Winter",
+			"contents": "[[Has date::15 January 2026 12:00 Europe/Berlin]]"
+		},
+		{
+			"page": "Example/P0475/Summer",
+			"contents": "[[Has date::15 July 2026 12:00 Europe/Berlin]]"
+		},
+		{
+			"page": "Example/P0475/Series",
+			"contents": "{{#set_recurring_event: |property=Has recurring date |start=25 March 2026 12:00 Europe/Berlin |end=1 April 2026 12:00 Europe/Berlin |unit=week }}"
+		},
+		{
+			"page": "Example/P0475/Q.1",
+			"contents": "{{#show: Example/P0475/Winter |?Has date#ISO }} {{#show: Example/P0475/Winter |?Has date#LOCL#TZ }}"
+		},
+		{
+			"page": "Example/P0475/Q.2",
+			"contents": "{{#show: Example/P0475/Summer |?Has date#ISO }} {{#show: Example/P0475/Summer |?Has date#LOCL#TZ }}"
+		},
+		{
+			"page": "Example/P0475/Q.3",
+			"contents": "{{#ask: [[Has date::>15 January 2026 11:00]] [[Has date::<15 January 2026 11:00]] |link=none }}"
+		},
+		{
+			"page": "Example/P0475/Q.4",
+			"contents": "{{#ask: [[Has date::>15 July 2026 10:00]] [[Has date::<15 July 2026 10:00]] |link=none }}"
+		},
+		{
+			"page": "Example/P0475/Q.5",
+			"contents": "{{#ask: [[Has date::15 July 2026 12:00 Europe/Berlin]] |link=none }}"
+		},
+		{
+			"page": "Example/P0475/Q.6",
+			"contents": "{{#ask: [[Has recurring date::+]] |?Has recurring date#ISO |mainlabel=- |headers=hide |link=none |format=list }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 winter: stored in UTC, shown in the time zone",
+			"subject": "Example/P0475/Q.1",
+			"assert-output": {
+				"to-contain": [
+					"2026-01-15T11:00:00",
+					"January 15, 2026.*12:00:00.*Europe/Berlin"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 summer: stored in UTC, shown in the time zone",
+			"subject": "Example/P0475/Q.2",
+			"assert-output": {
+				"to-contain": [
+					"2026-07-15T10:00:00",
+					"July 15, 2026.*12:00:00.*Europe/Berlin"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 winter: found by its time in UTC",
+			"subject": "Example/P0475/Q.3",
+			"assert-output": {
+				"to-contain": [
+					"Example/P0475/Winter"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#3 summer: found by its time in UTC",
+			"subject": "Example/P0475/Q.4",
+			"assert-output": {
+				"to-contain": [
+					"Example/P0475/Summer"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#4 summer: found by its time in the time zone",
+			"subject": "Example/P0475/Q.5",
+			"assert-output": {
+				"to-contain": [
+					"Example/P0475/Summer"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#5 recurring event: the same time in the time zone before and after a clock change",
+			"subject": "Example/P0475/Q.6",
+			"assert-output": {
+				"to-contain": [
+					"2026-03-25T11:00:00",
+					"2026-04-01T10:00:00"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en"
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

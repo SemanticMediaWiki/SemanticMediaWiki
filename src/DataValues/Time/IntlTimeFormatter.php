@@ -59,10 +59,16 @@ class IntlTimeFormatter {
 			return $dateFormat->format( $this->dataItem );
 		}
 
-		$dateTime = $this->newGregorianDateTime();
-		$timezone = '';
+		$dateTime = Timezone::newGregorianDateTime( $this->dataItem );
+		$timezone = false;
 
-		if ( ( self::LOCL_WIKI_TIMEOFFSET & $formatFlag ) != 0 ) {
+		if ( ( self::LOCL_TIMEZONE & $formatFlag ) != 0 ) {
+			$timezone = Timezone::getTimezoneLiteralById( $this->dataItem->getTimezone() );
+		}
+
+		if ( $timezone !== false ) {
+			$dateTime->setTimezone( Timezone::newDateTimeZone( $timezone ) );
+		} elseif ( ( self::LOCL_WIKI_TIMEOFFSET & $formatFlag ) != 0 ) {
 			$dateTime = $localizer->getWikiLocalTime( $dateTime );
 			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection;
 		} elseif ( ( self::LOCL_TIMEOFFSET & $formatFlag ) != 0 ) {
@@ -70,29 +76,10 @@ class IntlTimeFormatter {
 			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection;
 		}
 
-		if ( ( self::LOCL_TIMEZONE & $formatFlag ) != 0 ) {
-			$timezone = $this->dataItem->getTimezone();
-			$dateTime = Timezone::getModifiedTime( $dateTime, $timezone );
-		}
-
 		return $dateFormat->format(
 			$this->newDataItemFromGregorian( $dateTime ),
 			(string)$timezone
 		);
-	}
-
-	/**
-	 * DateTime only knows the Gregorian calendar, and counts 1 BC as year 0
-	 */
-	private function newGregorianDateTime(): ExtendedDateTime {
-		$day = new Time( $this->dataItem->getCalendarModel(), $this->dataItem->getYear(), $this->dataItem->getMonth(), $this->dataItem->getDay() );
-		$day = $day->getForCalendarModel( Time::CM_GREGORIAN );
-		$year = $day->getYear();
-
-		$dateTime = $this->dataItem->asDateTime();
-		$dateTime->setDate( $year < 0 ? $year + 1 : $year, $day->getMonth(), $day->getDay() );
-
-		return $dateTime;
 	}
 
 	/**
