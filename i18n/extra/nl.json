@@ -78,56 +78,6 @@
         }
     },
     "date": {
-        "months": [
-            [
-                "januari",
-                "jan"
-            ],
-            [
-                "februari",
-                "feb"
-            ],
-            [
-                "maart",
-                "mar"
-            ],
-            [
-                "april",
-                "apr"
-            ],
-            [
-                "mei",
-                "mei"
-            ],
-            [
-                "juni",
-                "jun"
-            ],
-            [
-                "juli",
-                "jul"
-            ],
-            [
-                "augustus",
-                "aug"
-            ],
-            [
-                "september",
-                "sep"
-            ],
-            [
-                "oktober",
-                "okt"
-            ],
-            [
-                "november",
-                "nov"
-            ],
-            [
-                "december",
-                "dec"
-            ]
-        ],
         "format": [
             [
                 "SMW_Y"

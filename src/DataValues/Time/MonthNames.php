@@ -53,9 +53,8 @@ class MonthNames {
 
 	/**
 	 * @param Language $language
-	 * @param string[][] $labels the labels of each month from January in SMW's
-	 *  language file for the language
-	 * @param string[][] $canonicalLabels the same in SMW's English language file
+	 * @param string[][] $labels LocalLanguage::getMonthLabels() for the language
+	 * @param string[][] $canonicalLabels the same for English
 	 */
 	public function __construct(
 		private readonly Language $language,
@@ -65,8 +64,8 @@ class MonthNames {
 	}
 
 	/**
-	 * Labels from SMW's language file and the English names take precedence over
-	 * MediaWiki's names, which give some of them another month.
+	 * The labels and the English names take precedence over MediaWiki's names,
+	 * which give some of them another month.
 	 */
 	public function findMonthNumber( string $name ): int|false {
 		$number = $this->getLabelNumbers()[mb_strtolower( $name )] ?? false;
@@ -276,9 +275,9 @@ class MonthNames {
 
 	/**
 	 * How captions write the months: MediaWiki's names, unless one of them would
-	 * not read back as its month, then the labels from SMW's language file, so
-	 * that captions do not mix languages. After a day, the genitive where
-	 * MediaWiki's day-month-year format uses it.
+	 * not read back as its month, then the labels, so that captions do not mix
+	 * languages. After a day, the genitive where MediaWiki's day-month-year format
+	 * uses it.
 	 *
 	 * @since 7.5.0
 	 */

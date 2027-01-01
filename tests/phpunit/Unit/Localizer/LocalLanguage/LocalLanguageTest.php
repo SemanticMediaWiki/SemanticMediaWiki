@@ -2,9 +2,12 @@
 
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
+use LocalisationCache;
 use PHPUnit\Framework\TestCase;
 use SMW\Localizer\LocalLanguage\LanguageContents;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
+use Wikimedia\ObjectCache\BagOStuff;
+use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
  * @covers \SMW\Localizer\LocalLanguage\LocalLanguage
@@ -18,6 +21,13 @@ use SMW\Localizer\LocalLanguage\LocalLanguage;
 class LocalLanguageTest extends TestCase {
 
 	private $languageContents;
+
+	/**
+	 * The messages MediaWiki ships, by language code and message key
+	 */
+	private array $shippedMessages = [];
+
+	private array $fallbackLanguages = [];
 
 	public function setUp(): void {
 		parent::setUp();
@@ -35,7 +45,7 @@ class LocalLanguageTest extends TestCase {
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			LocalLanguage::class,
-			new LocalLanguage( $this->languageContents )
+			new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() )
 		);
 
 		$this->assertInstanceOf(
@@ -58,9 +68,7 @@ class LocalLanguageTest extends TestCase {
 				$this->anything() )
 			->willReturn( $contents );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			[ "Foo" => 'Bar' ],
@@ -77,9 +85,7 @@ class LocalLanguageTest extends TestCase {
 			->method( 'get' )
 			->willReturn( $contents );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			'_foo',
@@ -101,9 +107,7 @@ class LocalLanguageTest extends TestCase {
 				[]
 			);
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			'_FOO',
@@ -126,7 +130,7 @@ class LocalLanguageTest extends TestCase {
 				[]
 		);
 
-		$instance = new LocalLanguage( $this->languageContents );
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		// Check that the label 'Foo' does not match any property ID
 		$this->assertNull( $instance->getPropertyIdByLabel( 'Foo' ) );
@@ -147,7 +151,7 @@ class LocalLanguageTest extends TestCase {
 				[]
 		);
 
-		$instance = new LocalLanguage( $this->languageContents );
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		// Check that when all data sources are empty, no property ID is found
 		$this->assertNull( $instance->getPropertyIdByLabel( 'Foo' ) );
@@ -164,9 +168,7 @@ class LocalLanguageTest extends TestCase {
 			->method( 'get' )
 			->willReturnOnConsecutiveCalls( $propertyLabels, [], [] );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$instance->fetch( 'foo' );
 
@@ -268,9 +270,7 @@ class LocalLanguageTest extends TestCase {
 				$this->anything() )
 			->willReturn( $contents );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			[ [ 9 ], [ 97, 76 ] ],
@@ -292,9 +292,7 @@ class LocalLanguageTest extends TestCase {
 				$this->anything() )
 			->willReturn( $contents );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			3,
@@ -308,7 +306,7 @@ class LocalLanguageTest extends TestCase {
 			[ 'февраля', 'фев' ],
 		] );
 
-		$instance = new LocalLanguage( $this->languageContents );
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertSame( 1, $instance->findMonthNumberByLabel( 'Января' ) );
 	}
@@ -349,14 +347,73 @@ class LocalLanguageTest extends TestCase {
 		$this->assertSame( [ [ 'January', 'Jan' ], [ 'February', 'Feb' ] ], $instance->getCanonicalMonthLabels() );
 	}
 
-	private function newLocalLanguageWithMonths( array $monthsByLanguage ): LocalLanguage {
+	public function testMonthLabelsStartWithTheNamesMediaWikiShips() {
+		$this->shippedMessages['fr'] = [ 'january' => 'janvier', 'january-gen' => 'janvier', 'jan' => 'jan' ];
+
+		$instance = $this->newLocalLanguageWithMonths( [ 'fr' => [ [ 'janv' ] ] ] )->fetch( 'fr' );
+
+		$this->assertSame( [ [ 'janvier', 'jan', 'janv' ] ], $instance->getMonthLabels() );
+	}
+
+	public function testMonthLabelsHaveAnAbbreviationWithAndWithoutItsFullStop() {
+		$this->shippedMessages['nb'] = [ 'january' => 'januar', 'january-gen' => 'januar', 'jan' => 'jan.' ];
+
+		$instance = $this->newLocalLanguageWithMonths( [ 'nb' => [ [] ] ] )->fetch( 'nb' );
+
+		$this->assertSame( [ [ 'januar', 'jan.', 'jan' ] ], $instance->getMonthLabels() );
+	}
+
+	public function testMonthLabelsLeaveOutTheFallbackNameThatTheLanguageGivesToAnotherMonth() {
+		$this->fallbackLanguages = [ 'kum' => 'ru' ];
+		$this->shippedMessages['kum'] = [ 'january' => 'Май', 'february' => 'Гюлжан' ];
+		$this->shippedMessages['ru'] = [ 'january' => 'январь', 'february' => 'май', 'february-gen' => 'мая' ];
+
+		$instance = $this->newLocalLanguageWithMonths( [ 'ru' => [ [], [] ] ] )->fetch( 'kum' );
+
+		$this->assertSame( [ [ 'январь' ], [ 'мая' ] ], $instance->getMonthLabels() );
+	}
+
+	public function testMonthLabelsAreReadFromMediaWikiOnce() {
+		$cache = new HashBagOStuff();
+		$this->shippedMessages['fr'] = [ 'january' => 'janvier' ];
+		$this->newLocalLanguageWithMonths( [ 'fr' => [ [] ] ], $cache )->fetch( 'fr' )->getMonthLabels();
+		$this->shippedMessages = [];
+
+		$instance = $this->newLocalLanguageWithMonths( [ 'fr' => [ [] ] ], $cache )->fetch( 'fr' );
+
+		$this->assertSame( [ [ 'janvier' ] ], $instance->getMonthLabels() );
+	}
+
+	public function testMonthLabelsFollowAChangedLanguageFile() {
+		$cache = new HashBagOStuff();
+		$this->shippedMessages['fr'] = [ 'january' => 'janvier' ];
+		$this->newLocalLanguageWithMonths( [ 'fr' => [ [] ] ], $cache )->fetch( 'fr' )->getMonthLabels();
+
+		$instance = $this->newLocalLanguageWithMonths( [ 'fr' => [ [ 'janv' ] ] ], $cache )->fetch( 'fr' );
+
+		$this->assertSame( [ [ 'janvier', 'janv' ] ], $instance->getMonthLabels() );
+	}
+
+	private function newLocalisationCache(): LocalisationCache {
+		$localisationCache = $this->createStub( LocalisationCache::class );
+		$localisationCache->method( 'getSubitem' )->willReturnCallback(
+			fn ( string $code, string $item, string $key ) => $this->shippedMessages[$code][$key] ?? null
+		);
+
+		return $localisationCache;
+	}
+
+	private function newLocalLanguageWithMonths( array $monthsByLanguage, ?BagOStuff $cache = null ): LocalLanguage {
 		$languageContents = $this->createStub( LanguageContents::class );
 		$languageContents->method( 'getCanonicalFallbackLanguageCode' )->willReturn( 'en' );
+		$languageContents->method( 'findLanguageWithSection' )->willReturnCallback(
+			fn ( string $id, string $languageCode ) => $this->fallbackLanguages[$languageCode] ?? $languageCode
+		);
 		$languageContents->method( 'get' )->willReturnCallback(
 			static fn ( string $id, string $languageCode ) => $monthsByLanguage[$languageCode]
 		);
 
-		return new LocalLanguage( $languageContents );
+		return new LocalLanguage( $languageContents, $this->newLocalisationCache(), $cache ?? new HashBagOStuff() );
 	}
 
 	public function testGetMonthLabelByNumber() {
@@ -373,9 +430,7 @@ class LocalLanguageTest extends TestCase {
 				$this->anything() )
 			->willReturn( $contents );
 
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
+		$instance = new LocalLanguage( $this->languageContents, $this->newLocalisationCache(), new HashBagOStuff() );
 
 		$this->assertEquals(
 			'March',

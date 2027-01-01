@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\Localizer\LocalLanguage;
 
+use LocalisationCache;
 use MediaWiki\Languages\LanguageFallback;
 use PHPUnit\Framework\TestCase;
 use SMW\Localizer\LocalLanguage\FallbackFinder;
@@ -9,6 +10,7 @@ use SMW\Localizer\LocalLanguage\JsonContentsFileReader;
 use SMW\Localizer\LocalLanguage\LanguageContents;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\Tests\TestEnvironment;
+use Wikimedia\ObjectCache\HashBagOStuff;
 
 /**
  * @covers \SMW\Localizer\LocalLanguage\LanguageContents
@@ -70,7 +72,9 @@ class PartialLanguageFallbackTest extends TestCase {
 			new LanguageContents(
 				new JsonContentsFileReader( null, \SMW_PHPUNIT_DIR . '/Fixtures/Localizer/LocalLanguage/' ),
 				new FallbackFinder( $languageFallback )
-			)
+			),
+			$this->createStub( LocalisationCache::class ),
+			new HashBagOStuff()
 		);
 	}
 

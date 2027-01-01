@@ -109,6 +109,15 @@ class LanguageContentsTest extends TestCase {
 		$languageContents->get( 'date.months', 'de' );
 	}
 
+	public function testFindsTheFirstLanguageInTheFallbackChainThatHasTheSection() {
+		$languageContents = $this->newLanguageContents(
+			[ 'hsb' => [], 'de' => [ 'date' => [] ], 'en' => [ 'date' => [] ] ],
+			[ 'dsb', 'hsb', 'de', 'en' ]
+		);
+
+		$this->assertSame( 'de', $languageContents->findLanguageWithSection( 'date', 'dsb' ) );
+	}
+
 	private function newLanguageContents( array $filesByLanguage, array $fallbackChain ): LanguageContents {
 		$jsonContentsFileReader = $this->createStub( JsonContentsFileReader::class );
 

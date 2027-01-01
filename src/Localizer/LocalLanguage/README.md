@@ -30,7 +30,7 @@ that has it.
     - `SMW_MONTH` an entered digit can be a month
     - `SMW_DAY_MONTH_YEAR` an entered digit can be a day, month or year
     - `SMW_DAY_YEAR` an entered digit can be either a day or a year
-  - `months` twelve lists naming each month, accepted in dates besides MediaWiki's month names and taking precedence over them; date captions use the first name of each list when MediaWiki's names cannot be read back
+  - `months` twelve lists, from January, of the names accepted in dates besides the month names MediaWiki ships for the language. Leave a month's list empty, or `months` out, where MediaWiki's names suffice. English lists every name.
 - `@...` fields leading with `@` are identified as comment fields
 
 ### Changing labels

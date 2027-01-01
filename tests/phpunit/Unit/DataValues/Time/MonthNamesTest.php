@@ -41,7 +41,7 @@ class MonthNamesTest extends TestCase {
 	private array $fallbackLanguages = [];
 
 	/**
-	 * The `date.months` of SMW's language file
+	 * The month labels of the language
 	 */
 	private array $localMonths = [
 		[ 'January' ],
@@ -59,7 +59,7 @@ class MonthNamesTest extends TestCase {
 	];
 
 	/**
-	 * The `date.months` of SMW's English language file
+	 * The month labels of English
 	 */
 	private array $canonicalMonths = [];
 

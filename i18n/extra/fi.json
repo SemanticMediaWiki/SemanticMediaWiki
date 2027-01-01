@@ -68,56 +68,6 @@
         "aliases": []
     },
     "date": {
-        "months": [
-            [
-                "tammikuu",
-                "tammikuu"
-            ],
-            [
-                "helmikuu",
-                "helmikuu"
-            ],
-            [
-                "maaliskuu",
-                "maaliskuu"
-            ],
-            [
-                "huhtikuu",
-                "huhtikuu"
-            ],
-            [
-                "toukokuu",
-                "toukokuu"
-            ],
-            [
-                "kesäkuu",
-                "kesäkuu"
-            ],
-            [
-                "heinäkuu",
-                "heinäkuu"
-            ],
-            [
-                "elokuu",
-                "elokuu"
-            ],
-            [
-                "syyskuu",
-                "syyskuu"
-            ],
-            [
-                "lokakuu",
-                "lokakuu"
-            ],
-            [
-                "marraskuu",
-                "marraskuu"
-            ],
-            [
-                "joulukuu",
-                "joulukuu"
-            ]
-        ],
         "format": [
             [
                 "SMW_Y"
