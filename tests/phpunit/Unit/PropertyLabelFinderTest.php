@@ -39,6 +39,11 @@ class PropertyLabelFinderTest extends TestCase {
 		$this->testEnvironment->registerObject( 'PropertySpecificationLookup', $this->propertySpecificationLookup );
 	}
 
+	protected function tearDown(): void {
+		$this->testEnvironment->tearDown();
+		parent::tearDown();
+	}
+
 	public function testCanConstruct() {
 		$languageIndependentPropertyLabels = [];
 		$canonicalPropertyLabels = [];

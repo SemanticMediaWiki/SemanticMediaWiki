@@ -303,7 +303,7 @@ abstract class Store implements QueryEngine {
 			return;
 		}
 
-		$pageUpdater = $applicationFactory->newPageUpdater();
+		$pageUpdater = $applicationFactory->getPageUpdaterFactory()->newPageUpdater();
 
 		$pageUpdater->addPage( $subject->getTitle() );
 

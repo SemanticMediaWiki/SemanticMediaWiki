@@ -136,15 +136,16 @@ class BehaviourSensitiveServiceCharacterizationTest extends MediaWikiIntegration
 	}
 
 	/**
-	 * JobFactory is reached via ServicesFactory::newJobFactory() which calls create('JobFactory').
-	 * The callback constructs a new JobFactory each time, so two calls return distinct instances.
+	 * JobFactory is globalised as `SMW.JobFactory` on the MediaWiki
+	 * ServiceContainer; ServicesFactory::newJobFactory() returns the same
+	 * shared instance on repeated calls.
 	 */
 	public function testJobFactoryTypeAndIdentity(): void {
 		$first = $this->factory->newJobFactory();
 		$second = $this->factory->newJobFactory();
 
 		$this->assertInstanceOf( JobFactory::class, $first );
-		$this->assertNotSame( $first, $second, 'JobFactory: newJobFactory() calls create() which constructs a new instance each time' );
+		$this->assertSame( $first, $second, 'JobFactory: globalised as SMW.JobFactory; both retrievals must return the same instance' );
 	}
 
 	/**
