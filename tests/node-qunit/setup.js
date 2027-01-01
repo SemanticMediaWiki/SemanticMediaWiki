@@ -166,6 +166,7 @@ function prepareMediaWiki() {
 	global.mediaWiki = global.mw = {
 		smw: {},
 		loader: {
+			load: function () {},
 			using: ( _dep, callback ) => {
 				if ( callback ) {
 					callback();
