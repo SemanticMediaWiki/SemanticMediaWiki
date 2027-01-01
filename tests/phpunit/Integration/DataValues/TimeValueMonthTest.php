@@ -93,6 +93,30 @@ class TimeValueMonthTest extends SMWIntegrationTestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider fallbackDateProvider
+	 */
+	public function testReadsTheMonthNamesOfTheLanguageThatThePageLanguageFallsBackTo( string $value, string $pageLanguageCode, Time $expected ): void {
+		$this->setWikiLanguage( 'en' );
+
+		$this->assertSame( $expected->getSerialization(), $this->read( $value, $pageLanguageCode ) );
+	}
+
+	public static function fallbackDateProvider(): iterable {
+		yield 'Northern Sami reads Norwegian' => [ '5 desember 2020', 'se', new Time( Time::CM_GREGORIAN, 2020, 12, 5 ) ];
+		yield 'first of two dates' => [ '5. Januar 2019 – 3. April 2020', 'gsw', new Time( Time::CM_GREGORIAN, 2019, 1, 5 ) ];
+		yield 'name that the language gives to another month' => [ '5 май 2020', 'kum', new Time( Time::CM_GREGORIAN, 2020, 11, 5 ) ];
+		yield 'after a weekday spelled like a month' => [ 'màr 5 febbraio 2020', 'lmo', new Time( Time::CM_GREGORIAN, 2020, 2, 5 ) ];
+	}
+
+	public function testCaptionInTheWikiLanguageReadsBackWhereAFallbackOfThePageLanguageGivesItsMonthNameToAnotherMonth(): void {
+		$this->setWikiLanguage( 'pl' );
+
+		$dataItem = new Time( Time::CM_GREGORIAN, 2020, 11, 5 );
+
+		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'sh' ) );
+	}
+
 	private function setWikiLanguage( string $languageCode ): void {
 		$this->setService( 'ContentLanguage', $this->getServiceContainer()->getLanguageFactory()->getLanguage( $languageCode ) );
 		Localizer::clear();

@@ -80,8 +80,8 @@ class DateVocabulary {
 	}
 
 	/**
-	 * The month that $word names in the page language: in SMW's language file,
-	 * in English or in MediaWiki's names
+	 * The month that $word names in the page language, by its labels, in English or
+	 * in MediaWiki's names
 	 */
 	public function findPageLanguageMonthNumber( string $word ): int|false {
 		return $this->monthNames[0]->findMonthNumber( $word );

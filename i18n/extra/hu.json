@@ -71,54 +71,22 @@
     },
     "date": {
         "months": [
+            [],
+            [],
             [
-                "Január",
-                "Jan"
-            ],
-            [
-                "Február",
-                "Feb"
-            ],
-            [
-                "Március",
                 "Már"
             ],
+            [],
+            [],
+            [],
+            [],
+            [],
             [
-                "Április",
-                "Ápr"
-            ],
-            [
-                "Május",
-                "Máj"
-            ],
-            [
-                "Június",
-                "Jún"
-            ],
-            [
-                "Július",
-                "Júl"
-            ],
-            [
-                "Augusztus",
-                "Aug"
-            ],
-            [
-                "Szeptember",
                 "Sze"
             ],
-            [
-                "Október",
-                "Okt"
-            ],
-            [
-                "November",
-                "Nov"
-            ],
-            [
-                "December",
-                "Dec"
-            ]
+            [],
+            [],
+            []
         ],
         "format": [
             [

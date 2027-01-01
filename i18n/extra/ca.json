@@ -86,54 +86,22 @@
     },
     "date": {
         "months": [
+            [],
             [
-                "gener",
-                "gen"
-            ],
-            [
-                "febrer",
                 "febr"
             ],
+            [],
+            [],
+            [],
+            [],
+            [],
             [
-                "març",
-                "març"
-            ],
-            [
-                "abril",
-                "abr"
-            ],
-            [
-                "maig",
-                "maig"
-            ],
-            [
-                "juny",
-                "juny"
-            ],
-            [
-                "juliol",
-                "jul"
-            ],
-            [
-                "agost",
                 "ag"
             ],
-            [
-                "setembre",
-                "set"
-            ],
-            [
-                "octubre",
-                "oct"
-            ],
-            [
-                "novembre",
-                "nov"
-            ],
-            [
-                "desembre",
-                "des"
-            ]
+            [],
+            [],
+            [],
+            []
         ],
         "format": [
             [

@@ -42,6 +42,21 @@ class LanguageContents {
 	}
 
 	/**
+	 * The first language in the fallback chain whose language file has the section
+	 *
+	 * @since 7.6.0
+	 */
+	public function findLanguageWithSection( string $id, string $languageCode ): string {
+		foreach ( $this->fallbackFinder->getFallbackChain( $languageCode ) as $code ) {
+			if ( $this->findSection( $this->readContents( $code ), explode( '.', $id ) ) !== null ) {
+				return $code;
+			}
+		}
+
+		return $this->getCanonicalFallbackLanguageCode();
+	}
+
+	/**
 	 * @since 2.5
 	 *
 	 * @throws RuntimeException when no language in the fallback chain has the section

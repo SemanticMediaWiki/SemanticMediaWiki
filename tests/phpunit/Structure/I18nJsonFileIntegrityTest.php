@@ -94,6 +94,15 @@ class I18nJsonFileIntegrityTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider semanticMediaWikiI18nFileProvider
+	 */
+	public function testMonthsHaveAListForEachMonth( $file ) {
+		$contents = UtilityFactory::getInstance()->newJsonFileReader( $file )->read();
+
+		$this->assertContains( count( $contents['date']['months'] ?? [] ), [ 0, 12 ] );
+	}
+
 	public function testEnglishLanguageFileDeclaresEveryKey() {
 		$jsonFileReader = UtilityFactory::getInstance()->newJsonFileReader(
 			$this->getLanguageFileDir() . '/en.json'

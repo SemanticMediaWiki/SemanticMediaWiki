@@ -75,54 +75,20 @@
     },
     "date": {
         "months": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
             [
-                "janvier",
-                "jan"
-            ],
-            [
-                "février",
-                "fév"
-            ],
-            [
-                "mars",
-                "mar"
-            ],
-            [
-                "avril",
-                "avr"
-            ],
-            [
-                "mai",
-                "mai"
-            ],
-            [
-                "juin",
-                "jun"
-            ],
-            [
-                "juillet",
-                "jul"
-            ],
-            [
-                "août",
                 "aoû"
             ],
-            [
-                "septembre",
-                "sep"
-            ],
-            [
-                "octobre",
-                "oct"
-            ],
-            [
-                "novembre",
-                "nov"
-            ],
-            [
-                "décembre",
-                "déc"
-            ]
+            [],
+            [],
+            [],
+            []
         ],
         "format": [
             [
