@@ -2,11 +2,9 @@
 
 namespace SMW\Tests\Integration\MediaWiki\Hooks;
 
-use MediaWiki\MediaWikiServices;
-use SMW\ParserData;
-use SMW\Services\ServicesFactory as ApplicationFactory;
+use MediaWiki\Title\Title;
+use SMW\MediaWiki\PageCompleter;
 use SMW\Tests\SMWIntegrationTestCase;
-use SMW\Tests\Utils\SMWDeclarativeHookReseater;
 
 /**
  * @group semantic-mediawiki
@@ -19,42 +17,18 @@ use SMW\Tests\Utils\SMWDeclarativeHookReseater;
  */
 class ParserAfterTidyIntegrationTest extends SMWIntegrationTestCase {
 
-	private $applicationFactory;
-
-	protected function setUp(): void {
-		parent::setUp();
-
-		$this->applicationFactory = ApplicationFactory::getInstance();
-
-		$reseater = new SMWDeclarativeHookReseater(
-			MediaWikiServices::getInstance()->getHookContainer()
-		);
-		foreach ( $reseater->getDeclarativeHookNames() as $hook ) {
-			$this->clearHook( $hook );
-		}
-		$this->setTemporaryHook(
-			'ParserAfterTidy',
-			$reseater->buildSmwHandlerFor( 'ParserAfterTidy' )
-		);
-	}
-
-	protected function tearDown(): void {
-		$this->applicationFactory->clear();
-
-		parent::tearDown();
-	}
-
 	public function testNonParseForInvokedMessageParse() {
-		$parserData = $this->getMockBuilder( ParserData::class )
-			->disableOriginalConstructor()
-			->getMock();
+		$pageCompleter = $this->createMock( PageCompleter::class );
 
-		$parserData->expects( $this->never() )
-			->method( 'getSemanticData' );
+		$pageCompleter->method( 'hasPageData' )
+			->willReturn( true );
 
-		$this->applicationFactory->registerObject( 'ParserData', $parserData );
+		$pageCompleter->expects( $this->never() )
+			->method( 'complete' );
 
-		wfMessage( 'properties' )->parse();
+		$this->setService( 'SMW.PageCompleter', $pageCompleter );
+
+		wfMessage( 'properties' )->page( Title::makeTitle( NS_MAIN, 'Page with a message' ) )->parse();
 	}
 
 }

@@ -87,6 +87,9 @@ abstract class SMWIntegrationTestCase extends MediaWikiIntegrationTestCase {
 		// reads/writes the wrong tables.
 		ServicesFactory::getInstance()->getConnectionManager()->releaseConnections();
 
+		// The store that an earlier test left can hold that test's mocked connections
+		StoreFactory::clear();
+
 		// Idempotent: creates SMW tables if they don't exist yet
 		$this->getStore()->setup( false );
 	}
@@ -128,7 +131,6 @@ abstract class SMWIntegrationTestCase extends MediaWikiIntegrationTestCase {
 	private function initializeTestEnvironment(): void {
 		$this->testEnvironment = new TestEnvironment();
 		$this->testEnvironment->disableSoftwareChangeTags();
-		$this->testEnvironment->registerObject( 'Store', $this->getStore() );
 
 		PropertyRegistry::clear();
 

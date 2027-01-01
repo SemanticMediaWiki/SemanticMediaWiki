@@ -6,7 +6,6 @@ use MediaWiki\MediaWikiServices;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
-use SMW\Services\ServicesFactory;
 use SMW\SPARQLStore\SPARQLStore;
 use SMW\SQLStore\PropertyStatisticsStore;
 use SMW\Tests\SMWIntegrationTestCase;
@@ -45,11 +44,7 @@ class PropertyStatisticsRebuildJobTest extends SMWIntegrationTestCase {
 	}
 
 	private function useSPARQLStoreAsDefaultStore(): void {
-		$sparqlStore = new SPARQLStore( $this->getStore() );
-
-		// Drops the test case's Store override, which ServicesFactory returns whichever store class is asked for
-		ServicesFactory::clear();
-		$this->setService( 'SMW.Store', $sparqlStore );
+		$this->setService( 'SMW.Store', new SPARQLStore( $this->getStore() ) );
 	}
 
 	private function statisticsStore(): PropertyStatisticsStore {

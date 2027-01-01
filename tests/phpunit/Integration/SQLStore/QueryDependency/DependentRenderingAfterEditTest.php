@@ -52,6 +52,9 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		] );
 		$this->testEnvironment->addConfiguration( 'smwgEnabledQueryDependencyLinksStore', true );
 
+		// Otherwise the first view after a page is created renders it again, whatever happened to the pages it lists
+		$this->testEnvironment->addConfiguration( 'smwgAutoRefreshSubject', false );
+
 		// Its listeners hold the services of the test that first dispatched an event
 		EventHandler::clear();
 		$this->reseatHookHandlers();

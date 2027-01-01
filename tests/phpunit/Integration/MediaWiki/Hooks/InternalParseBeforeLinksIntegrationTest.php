@@ -2,11 +2,9 @@
 
 namespace SMW\Tests\Integration\MediaWiki\Hooks;
 
-use MediaWiki\MediaWikiServices;
-use SMW\ParserData;
-use SMW\Services\ServicesFactory as ApplicationFactory;
+use MediaWiki\Title\Title;
+use SMW\MediaWiki\Jobs\ParserDataFactory;
 use SMW\Tests\SMWIntegrationTestCase;
-use SMW\Tests\Utils\SMWDeclarativeHookReseater;
 
 /**
  * @group SMW
@@ -22,42 +20,15 @@ use SMW\Tests\Utils\SMWDeclarativeHookReseater;
  */
 class InternalParseBeforeLinksIntegrationTest extends SMWIntegrationTestCase {
 
-	private $applicationFactory;
-
-	protected function setUp(): void {
-		parent::setUp();
-
-		$this->applicationFactory = ApplicationFactory::getInstance();
-
-		$reseater = new SMWDeclarativeHookReseater(
-			MediaWikiServices::getInstance()->getHookContainer()
-		);
-		foreach ( $reseater->getDeclarativeHookNames() as $hook ) {
-			$this->clearHook( $hook );
-		}
-		$this->setTemporaryHook(
-			'InternalParseBeforeLinks',
-			$reseater->buildSmwHandlerFor( 'InternalParseBeforeLinks' )
-		);
-	}
-
-	protected function tearDown(): void {
-		$this->applicationFactory->clear();
-
-		parent::tearDown();
-	}
-
 	public function testNonParseForInvokedMessageParse() {
-		$parserData = $this->getMockBuilder( ParserData::class )
-			->disableOriginalConstructor()
-			->getMock();
+		$parserDataFactory = $this->createMock( ParserDataFactory::class );
 
-		$parserData->expects( $this->never() )
-			->method( 'getSemanticData' );
+		$parserDataFactory->expects( $this->never() )
+			->method( 'newParserData' );
 
-		$this->applicationFactory->registerObject( 'ParserData', $parserData );
+		$this->setService( 'SMW.ParserDataFactory', $parserDataFactory );
 
-		wfMessage( 'properties' )->parse();
+		wfMessage( 'properties' )->page( Title::makeTitle( NS_MAIN, 'Page with a message' ) )->parse();
 	}
 
 }

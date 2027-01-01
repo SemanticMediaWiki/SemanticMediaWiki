@@ -44,9 +44,6 @@ class RenderingAfterPurgeTest extends SMWIntegrationTestCase {
 		$this->overrideConfigValue( MainConfigNames::ParserCacheType, CACHE_HASH );
 		ApplicationFactory::getInstance()->getSettings()->set( 'smwgAutoRefreshOnPurge', true );
 		$this->useReplacedServices();
-
-		// The store of integration tests gets none of the options that the SMW.Store service sets
-		$this->getStore()->setOption( 'smwgAutoRefreshSubject', true );
 	}
 
 	protected function tearDown(): void {
