@@ -142,6 +142,26 @@ class RecurringEventsTest extends TestCase {
 			[ '28 March 2026 02:30:00 Europe/Berlin' ],
 		];
 
+		yield 'short name, at midnight in UTC' => [
+			[ 'start=1 July 2026 09:00 JST', 'end=1 August 2026 09:00 JST', 'unit=month' ],
+			[ '1 July 2026 09:00:00 JST', '1 August 2026 09:00:00 JST' ],
+		];
+
+		yield 'short name, on a day that UTC has not reached' => [
+			[ 'start=1 July 2026 08:00 JST', 'end=1 September 2026 08:00 JST', 'unit=month', 'exclude=1 August 2026 08:00 JST' ],
+			[ '1 July 2026 08:00:00 JST', '1 September 2026 08:00:00 JST' ],
+		];
+
+		yield 'UTC' => [
+			[ 'start=1 July 2026 12:00 UTC', 'end=2 July 2026 12:00 UTC', 'unit=day' ],
+			[ '1 July 2026 12:00:00', '2 July 2026 12:00:00' ],
+		];
+
+		yield 'military time' => [
+			[ 'start=1 July 2026 1200B', 'end=2 July 2026 1200B', 'unit=day' ],
+			[ '1 July 2026 10:00:00', '2 July 2026 10:00:00' ],
+		];
+
 		yield 'end in UTC' => [
 			[ 'start=27 March 2026 12:00 Europe/Berlin', 'end=30 March 2026 10:00', 'unit=day', 'period=3' ],
 			[ '27 March 2026 12:00:00 Europe/Berlin', '30 March 2026 12:00:00 Europe/Berlin' ],

@@ -25,8 +25,8 @@ class DateTokenizerTest extends TestCase {
 		$this->assertNull( DateTokenizer::findMonthWord( 'de gener' ) );
 	}
 
-	public function testTimezoneIsNoMonthWord(): void {
-		$this->assertNull( DateTokenizer::findMonthWord( 'Awst' ) );
+	public function testMonthNameSpelledLikeATimezoneIsAMonthWord(): void {
+		$this->assertSame( 'Awst', DateTokenizer::findMonthWord( 'Awst' ) );
 	}
 
 	public function testNumberBeforeMonthMarkerIsANumberedMonth(): void {
@@ -59,6 +59,10 @@ class DateTokenizerTest extends TestCase {
 
 	public function testCleanTurnsSpecialSpacesIntoSpaces(): void {
 		$this->assertSame( '5 November', DateTokenizer::clean( "5\u{2007}November" ) );
+	}
+
+	public function testEraIsNoMonthWord(): void {
+		$this->assertNull( DateTokenizer::findMonthWord( 'BC' ) );
 	}
 
 }

@@ -33,6 +33,37 @@ class TimezoneTest extends TestCase {
 	}
 
 	/**
+	 * The IDs are stored with dates, so they must not change
+	 *
+	 * @dataProvider shortNameInUseProvider
+	 */
+	public function testShortNameHasAnIdAndAnOffset( string $name, int $expectedId, int $expectedOffset ): void {
+		$this->assertSame( $expectedId, Timezone::getIdByAbbreviation( $name ) );
+		$this->assertSame( $expectedOffset, Timezone::getOffsetByAbbreviation( $name ) );
+	}
+
+	public static function shortNameInUseProvider(): iterable {
+		yield 'last of the first names' => [ 'WST', 79, 28800 ];
+		yield 'Central Africa' => [ 'CAT', 82, 7200 ];
+		yield 'Guam' => [ 'ChST', 83, 36000 ];
+		yield 'East Africa' => [ 'EAT', 84, 10800 ];
+		yield 'Hawaii in summer' => [ 'HDT', 85, -32400 ];
+		yield 'Hong Kong' => [ 'HKT', 86, 28800 ];
+		yield 'Hawaii' => [ 'HST', 87, -36000 ];
+		yield 'Israel in summer' => [ 'IDT', 88, 10800 ];
+		yield 'Japan' => [ 'JST', 89, 32400 ];
+		yield 'Korea' => [ 'KST', 90, 32400 ];
+		yield 'New Zealand in summer' => [ 'NZDT', 91, 46800 ];
+		yield 'New Zealand' => [ 'NZST', 92, 43200 ];
+		yield 'Pakistan' => [ 'PKT', 93, 18000 ];
+		yield 'South Africa' => [ 'SAST', 94, 7200 ];
+		yield 'West Africa' => [ 'WAT', 95, 3600 ];
+		yield 'Western Indonesia' => [ 'WIB', 96, 25200 ];
+		yield 'Eastern Indonesia' => [ 'WIT', 97, 32400 ];
+		yield 'Central Indonesia' => [ 'WITA', 98, 28800 ];
+	}
+
+	/**
 	 * @dataProvider timezoneProvider
 	 */
 	public function testIsValidAndIsMilitary( $abbrevation, $isValid, $isMilitary ) {

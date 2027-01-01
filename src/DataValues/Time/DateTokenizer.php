@@ -43,12 +43,19 @@ class DateTokenizer {
 
 	/**
 	 * The word the parser looks up as a month name when it reads $text alone,
-	 * or null when it reads $text as several tokens or as another kind of token
+	 * or null when it reads $text as several tokens or as another kind of token.
+	 * A word spelled like a time zone may still be a month: the rest of the date decides.
 	 */
 	public static function findMonthWord( string $text ): ?string {
 		$tokens = self::tokenizeWithoutSpaces( $text );
 
-		if ( count( $tokens ) !== 1 || self::classifyBeforeMonth( $tokens[0] ) !== null ) {
+		if ( count( $tokens ) !== 1 ) {
+			return null;
+		}
+
+		$classified = self::classifyBeforeMonth( $tokens[0] );
+
+		if ( $classified !== null && $classified['type'] !== self::TYPE_TIMEZONE ) {
 			return null;
 		}
 

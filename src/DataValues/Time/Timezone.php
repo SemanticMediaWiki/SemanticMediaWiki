@@ -108,6 +108,23 @@ class Timezone {
 		"WST" => [ 79, 28800, false ],
 		"X" => [ 80, -39600, true ],
 		"Y" => [ 81, -43200, true ],
+		"CAT" => [ 82, 7200, false ],
+		"CHST" => [ 83, 36000, false ],
+		"EAT" => [ 84, 10800, false ],
+		"HDT" => [ 85, -32400, false ],
+		"HKT" => [ 86, 28800, false ],
+		"HST" => [ 87, -36000, false ],
+		"IDT" => [ 88, 10800, false ],
+		"JST" => [ 89, 32400, false ],
+		"KST" => [ 90, 32400, false ],
+		"NZDT" => [ 91, 46800, false ],
+		"NZST" => [ 92, 43200, false ],
+		"PKT" => [ 93, 18000, false ],
+		"SAST" => [ 94, 7200, false ],
+		"WAT" => [ 95, 3600, false ],
+		"WIB" => [ 96, 25200, false ],
+		"WIT" => [ 97, 32400, false ],
+		"WITA" => [ 98, 28800, false ],
 	];
 
 	/** @var array<string, string> */
