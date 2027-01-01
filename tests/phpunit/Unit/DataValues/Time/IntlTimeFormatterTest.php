@@ -67,11 +67,29 @@ class IntlTimeFormatterTest extends TestCase {
 		);
 	}
 
+	public function testTimezoneOfTheWikiDoesNotShiftTheTime(): void {
+		$instance = new IntlTimeFormatter(
+			Time::doUnserialize( '1/2026/3/29/2/30/0/Asia/Tokyo' ),
+			Localizer::getInstance()->getLanguage( 'en' )
+		);
+
+		$reset = date_default_timezone_get();
+		date_default_timezone_set( 'Europe/Berlin' );
+
+		try {
+			$text = $instance->getLocalizedFormat( IntlTimeFormatter::LOCL_TIMEZONE );
+		} finally {
+			date_default_timezone_set( $reset );
+		}
+
+		$this->assertStringContainsString( '11:30:00', $text );
+	}
+
 	/**
 	 * @dataProvider shiftedDateProvider
 	 */
 	public function testTimeOffsetMovesTheDate( string $serialization, int $offset, string $expectedDate, string $expectedTime ): void {
-		$text = $this->formatWithWikiTimeOffset( $serialization, $offset );
+		$text = $this->formatWithWikiTimeOffset( $serialization, $offset, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET );
 
 		$this->assertStringContainsString( $expectedDate, $text );
 		$this->assertStringContainsString( $expectedTime, $text );
@@ -88,14 +106,25 @@ class IntlTimeFormatterTest extends TestCase {
 	public function testTimeOffsetMovesTheDateFromBCIntoAD(): void {
 		$this->assertMatchesRegularExpression(
 			'/^January 1, 1\b(?! BC)/',
-			$this->formatWithWikiTimeOffset( '2/-1/12/31/23/30/0/0', 60 )
+			$this->formatWithWikiTimeOffset( '2/-1/12/31/23/30/0/0', 60, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET )
 		);
 	}
 
 	public function testTimeOffsetKeepsAStatedEra(): void {
 		$this->assertStringContainsString(
 			'May 5, 300 AD',
-			$this->formatWithWikiTimeOffset( '2/+300/5/5/12/0/0/0', 60 )
+			$this->formatWithWikiTimeOffset( '2/+300/5/5/12/0/0/0', 60, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET )
+		);
+	}
+
+	/**
+	 * @testWith ["1/2026/7/15/10/0/0/Asia/Tokyo"]
+	 *           ["1/2026/7/15/10/0/0/32"]
+	 */
+	public function testTimezoneReplacesTheTimeOffset( string $serialization ): void {
+		$this->assertSame(
+			$this->formatWithWikiTimeOffset( $serialization, 0, IntlTimeFormatter::LOCL_TIMEZONE ),
+			$this->formatWithWikiTimeOffset( $serialization, 60, IntlTimeFormatter::LOCL_TIMEZONE | IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET )
 		);
 	}
 
@@ -108,7 +137,7 @@ class IntlTimeFormatterTest extends TestCase {
 		$this->assertSame( 'February 29, 1500', $instance->getLocalizedFormat() );
 	}
 
-	private function formatWithWikiTimeOffset( string $serialization, int $offset ): string {
+	private function formatWithWikiTimeOffset( string $serialization, int $offset, int $flag ): string {
 		$reset = $GLOBALS['wgLocalTZoffset'] ?? 0;
 		$GLOBALS['wgLocalTZoffset'] = $offset;
 
@@ -118,7 +147,7 @@ class IntlTimeFormatterTest extends TestCase {
 				Localizer::getInstance()->getLanguage( 'en' )
 			);
 
-			return $instance->getLocalizedFormat( IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET );
+			return $instance->getLocalizedFormat( $flag );
 		} finally {
 			$GLOBALS['wgLocalTZoffset'] = $reset;
 			// getWikiLocalTime mutated the LocalTime static offset; reset it to
@@ -132,7 +161,7 @@ class IntlTimeFormatterTest extends TestCase {
 	 *           ["1/2024/6", "June 2024"]
 	 */
 	public function testTimeOffsetAddsNoPartsToTheDate( string $serialization, string $expected ): void {
-		$this->assertSame( $expected, $this->formatWithWikiTimeOffset( $serialization, 60 ) );
+		$this->assertSame( $expected, $this->formatWithWikiTimeOffset( $serialization, 60, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET ) );
 	}
 
 	public function testWritesTheEraOfTheLanguage(): void {
@@ -260,6 +289,30 @@ class IntlTimeFormatterTest extends TestCase {
 			'1/2000/12/12/23/30/0/2',
 			IntlTimeFormatter::LOCL_TIMEZONE,
 			'/^December 13, 2000\D+00:30:00\s+A$/u'
+		];
+
+		yield 'location in winter' => [
+			'1/2026/1/15/11/0/0/Europe/Berlin',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^January 15, 2026\D+12:00:00\s+Europe\/Berlin$/u'
+		];
+
+		yield 'location in summer' => [
+			'1/2026/7/15/10/0/0/Europe/Berlin',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^July 15, 2026\D+12:00:00\s+Europe\/Berlin$/u'
+		];
+
+		yield 'local mean time of a location' => [
+			'2/1500/1/1/11/6/32/Europe/Berlin',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^January 1, 1500\D+12:00:00\s+Europe\/Berlin$/u'
+		];
+
+		yield 'timezone PHP lacks' => [
+			'1/2026/7/15/10/0/0/55',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^July 15, 2026\D+12:00:00\s+MESZ$/u'
 		];
 
 		yield 'unknown timezone' => [

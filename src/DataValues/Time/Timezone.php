@@ -2,10 +2,10 @@
 
 namespace SMW\DataValues\Time;
 
-use DateInterval;
 use DateTime;
 use DateTimeZone;
-use Exception;
+use SMW\DataItems\Time;
+use SMW\MediaWiki\ExtendedDateTime;
 
 /**
  * @private
@@ -21,7 +21,7 @@ class Timezone {
 	 * A new TZ is expected to be added at the end of the list without changing
 	 * existing ID's (those are used as internal serialization identifier).
 	 *
-	 * The associated offsets are in hours or fractions of hours.
+	 * The associated offsets are in seconds.
 	 *
 	 * 'FOO' => array( ID, OffsetInSeconds, isMilitary )
 	 */
@@ -121,8 +121,6 @@ class Timezone {
 	 */
 	private static array $dateTimeZoneList = [];
 
-	private static array $offsetCache = [];
-
 	/**
 	 * @since 2.5
 	 */
@@ -191,7 +189,7 @@ class Timezone {
 	 */
 	public static function getTimezoneLiteralById(
 		string|int|false $identifer
-	): int|string|false {
+	): string|false {
 		foreach ( self::$shortList as $abbreviation => $value ) {
 			if ( is_numeric( $identifer ) && $value[0] == $identifer ) {
 				return $abbreviation;
@@ -209,83 +207,82 @@ class Timezone {
 	}
 
 	/**
+	 * The seconds that the clocks of a short name such as "EST" are ahead of UTC.
+	 * Other time zones have no fixed offset: see getOffsetAtLocalTime().
+	 *
 	 * @since 2.5
 	 */
 	public static function getOffsetByAbbreviation( string $abbreviation ): int|false {
-		if ( isset( self::$shortList[strtoupper( $abbreviation )] ) ) {
-			return self::$shortList[strtoupper( $abbreviation )][1];
-		}
+		return self::$shortList[strtoupper( $abbreviation )][1] ?? false;
+	}
 
-		$abbreviation = str_replace( ' ', '_', $abbreviation );
+	/**
+	 * Whether $identifier names an "Area/Location" time zone, whose offset from
+	 * UTC depends on the date
+	 *
+	 * @since 7.6.0
+	 */
+	public static function isLocation( string|int|false $identifier ): bool {
+		return $identifier !== false && isset( self::getDateTimeZoneList()[$identifier] );
+	}
 
-		if ( isset( self::$offsetCache[$abbreviation] ) ) {
-			return self::$offsetCache[$abbreviation];
-		}
+	/**
+	 * The seconds that the clocks of an "Area/Location" time zone are ahead of UTC
+	 * when they show $localTime. A time that a clock change skips has the offset
+	 * before the change, and a time that a clock change repeats is the first one.
+	 *
+	 * @since 7.6.0
+	 */
+	public static function getOffsetAtLocalTime( string $location, Time $localTime ): int {
+		$timezone = new DateTimeZone( $location );
+		$clock = self::newGregorianDateTime( $localTime );
 
-		$offset = false;
+		$dayBefore = self::getOffsetBefore( $clock, 86400, $timezone );
+		$offset = self::getOffsetBefore( $clock, $dayBefore, $timezone );
 
-		try {
-			$dateTimeZone = new DateTimeZone( $abbreviation );
-			$offset = $dateTimeZone->getOffset( new DateTime() );
-		} catch ( Exception ) {
-			//
-		}
+		// Of a skipped time, no offset leads back to the same clock
+		return self::getOffsetBefore( $clock, $offset, $timezone ) === $offset ? $offset : $dayBefore;
+	}
 
-		self::$offsetCache[$abbreviation] = $offset;
-		return self::$offsetCache[$abbreviation];
+	private static function getOffsetBefore( DateTime $dateTime, int $seconds, DateTimeZone $timezone ): int {
+		$before = clone $dateTime;
+		$before->modify( -$seconds . ' seconds' );
+
+		return $timezone->getOffset( $before );
+	}
+
+	/**
+	 * The UTC date and time of $dataItem, without fractions of a second. DateTime
+	 * only knows the Gregorian calendar, and counts 1 BC as year 0.
+	 *
+	 * @since 7.6.0
+	 */
+	public static function newGregorianDateTime( Time $dataItem ): ExtendedDateTime {
+		$day = new Time( $dataItem->getCalendarModel(), $dataItem->getYear(), $dataItem->getMonth(), $dataItem->getDay() );
+		$day = $day->getForCalendarModel( Time::CM_GREGORIAN );
+		$year = $day->getYear();
+
+		$dateTime = new ExtendedDateTime( 'now', new DateTimeZone( 'UTC' ) );
+		$dateTime->setDate( $year < 0 ? $year + 1 : $year, $day->getMonth(), $day->getDay() );
+		$dateTime->setTime( $dataItem->getHour(), $dataItem->getMinute(), (int)$dataItem->getSecond() );
+
+		return $dateTime;
 	}
 
 	/**
 	 * @since 2.5
+	 *
+	 * @param string $identifier a short name or an "Area/Location" time zone
 	 */
-	public static function getNameByAbbreviation( string $abbreviation ): string|false {
-		$abbreviation = strtoupper( $abbreviation );
+	public static function newDateTimeZone( string $identifier ): DateTimeZone {
+		$offset = self::getOffsetByAbbreviation( $identifier );
 
-		$name = '';
-		if ( isset( self::$shortList[$abbreviation] ) ) {
-			$name = timezone_name_from_abbr( $abbreviation );
+		// PHP lacks some of the short names, and gives others another offset
+		if ( $offset !== false ) {
+			$identifier = ( $offset < 0 ? '-' : '+' ) . gmdate( 'H:i', abs( $offset ) );
 		}
 
-		// If the abbrevation couldn't be matched use the offset instead
-		if ( !$name ) {
-			$name = timezone_name_from_abbr(
-				"",
-				self::getOffsetByAbbreviation( $abbreviation ) * 3600,
-				0
-			);
-		}
-
-		return $name;
-	}
-
-	/**
-	 * @since 2.5
-	 */
-	public static function newDateIntervalWithOffsetFrom( string $abbreviation ): DateInterval {
-		$minutes = 0;
-		$hour = 0;
-
-		// Here we don't care for +/-, the caller of the function
-		// has to care for it
-		$offsetInSeconds = abs( self::getOffsetByAbbreviation( $abbreviation ) );
-
-		return new DateInterval( "PT{$offsetInSeconds}S" );
-	}
-
-	/**
-	 * @since 2.5
-	 */
-	public static function newDateTimeZone( string $abbreviation ): DateTimeZone|false {
-		try {
-			$dateTimeZone = new DateTimeZone( $abbreviation );
-		} catch ( Exception ) {
-			$name = self::getNameByAbbreviation( $abbreviation );
-			if ( $name !== false ) {
-				return new DateTimeZone( $name );
-			}
-		}
-
-		return false;
+		return new DateTimeZone( $identifier );
 	}
 
 	/**
@@ -305,43 +302,6 @@ class Timezone {
 		}
 
 		return self::$dateTimeZoneList;
-	}
-
-	/**
-	 * @since 2.5
-	 *
-	 * @param DateTime $dateTime
-	 * @param string|int|false &$tz
-	 */
-	public static function getModifiedTime( DateTime $dateTime, &$tz = 0 ): DateTime {
-		$timezoneLiteral = self::getTimezoneLiteralById( $tz );
-		if ( $timezoneLiteral === false ) {
-			$tz = $timezoneLiteral;
-			return $dateTime;
-		}
-
-		$dateTimeZone = null;
-
-		if ( !self::isMilitary( $timezoneLiteral ) && self::getOffsetByAbbreviation( $timezoneLiteral ) != 0 ) {
-			$dateTimeZone = self::newDateTimeZone( $timezoneLiteral );
-		}
-
-		// DI is stored in UTC time therefore find and add the offset
-		if ( !$dateTimeZone instanceof DateTimeZone ) {
-			$dateInterval = self::newDateIntervalWithOffsetFrom( $timezoneLiteral );
-
-			if ( self::getOffsetByAbbreviation( $timezoneLiteral ) > 0 ) {
-				$dateTime->add( $dateInterval );
-			} else {
-				$dateTime->sub( $dateInterval );
-			}
-		} else {
-			$dateTime->setTimezone( $dateTimeZone );
-		}
-
-		$tz = $timezoneLiteral;
-
-		return $dateTime;
 	}
 
 }

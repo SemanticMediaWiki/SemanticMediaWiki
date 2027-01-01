@@ -3,9 +3,11 @@
 namespace SMW\Utils;
 
 use RuntimeException;
+use SMW\DataItems\DataItem;
 use SMW\DataItems\Time;
 use SMW\DataValueFactory;
 use SMW\DataValues\DataValue;
+use SMW\DataValues\Time\Timezone;
 use SMW\DataValues\TimeValue;
 use SMW\Localizer\Message;
 
@@ -235,10 +237,19 @@ class RecurringEvents {
 			return;
 		}
 
+		// A series repeats by the clocks of its time zone, which may change their offset between two dates
+		$location = $this->findLocation( $start_date->getDataItem() );
+
+		if ( $location !== null ) {
+			$start_date = $this->requireTimeValue( $this->getTimeOnClocksOf( $location, $start_date ) );
+			$end_date = $this->getTimeOnClocksOf( $location, $end_date );
+		}
+
 		// Exclude dates
 		foreach ( $excluded_dates as $date_str ) {
+			$excluded_date = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str );
 			$excluded_dates_jd[] = $this->getJulianDay(
-				DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str )
+				$location === null ? $excluded_date : $this->getTimeOnClocksOf( $location, $excluded_date )
 			);
 		}
 
@@ -272,7 +283,7 @@ class RecurringEvents {
 			$exclude_date = ( in_array( $cur_date_jd, $excluded_dates_jd ) );
 
 			if ( !$exclude_date ) {
-				$all_date_strings[] = $cur_date->getLongWikiText();
+				$all_date_strings[] = $cur_date->getLongWikiText() . ( $location === null ? '' : " $location" );
 			}
 
 			// Now get the next date.
@@ -369,7 +380,32 @@ class RecurringEvents {
 		$all_date_strings = array_filter( array_merge( $all_date_strings, $included_dates ) );
 
 		// Set dates
-		$this->dates = str_replace( ' 00:00:00', '', $all_date_strings );
+		$this->dates = $location === null ? str_replace( ' 00:00:00', '', $all_date_strings ) : $all_date_strings;
+	}
+
+	/**
+	 * The "Area/Location" time zone of a date with a time
+	 */
+	private function findLocation( DataItem $dataItem ): ?string {
+		if ( !$dataItem instanceof Time || $dataItem->getPrecision() !== Time::PREC_YMDT ) {
+			return null;
+		}
+
+		$timezone = $dataItem->getTimezone();
+
+		return is_string( $timezone ) && Timezone::isLocation( $timezone ) ? $timezone : null;
+	}
+
+	private function getTimeOnClocksOf( string $location, ?DataValue $date ): ?DataValue {
+		$dataItem = $date?->getDataItem();
+
+		if ( !$dataItem instanceof Time || $dataItem->getPrecision() !== Time::PREC_YMDT ) {
+			return $date;
+		}
+
+		$offset = Timezone::newDateTimeZone( $location )->getOffset( Timezone::newGregorianDateTime( $dataItem ) );
+
+		return $this->getJulianDayTimeValue( $dataItem->getJD() + $offset / 86400 );
 	}
 
 	/**
@@ -381,9 +417,9 @@ class RecurringEvents {
 		return $this->requireTimeValue( DataValueFactory::getInstance()->newDataValueByItem( $timeDataItem ) );
 	}
 
-	private function requireTimeValue( DataValue $dataValue ): TimeValue {
+	private function requireTimeValue( ?DataValue $dataValue ): TimeValue {
 		if ( !$dataValue instanceof TimeValue ) {
-			throw new RuntimeException( 'Expected a TimeValue, got ' . get_class( $dataValue ) );
+			throw new RuntimeException( 'Expected a TimeValue, got ' . get_debug_type( $dataValue ) );
 		}
 
 		return $dataValue;
