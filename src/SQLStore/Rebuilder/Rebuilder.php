@@ -2,6 +2,7 @@
 
 namespace SMW\SQLStore\Rebuilder;
 
+use MapCacheLRU;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
@@ -12,7 +13,6 @@ use SMW\NamespaceExaminer;
 use SMW\PropertyRegistry;
 use SMW\SQLStore\PropertyTableIdReferenceDisposer;
 use SMW\SQLStore\SQLStore;
-use SMW\Utils\Lru;
 use stdClass;
 
 /**
@@ -50,7 +50,7 @@ class Rebuilder {
 
 	private array $updateJobs = [];
 
-	private Lru $lru;
+	private MapCacheLRU $dispatchedTitles;
 
 	/**
 	 * @since 2.3
@@ -63,7 +63,7 @@ class Rebuilder {
 		private readonly JobFactory $jobFactory,
 		private readonly HookContainer $hookContainer,
 	) {
-		$this->lru = new Lru( 10000 );
+		$this->dispatchedTitles = new MapCacheLRU( 10000 );
 	}
 
 	/**
@@ -333,7 +333,7 @@ class Rebuilder {
 			$this->propertyTableIdReferenceDisposer->removeOutdatedEntityReferencesById( $row->smw_id );
 		} elseif ( $row->smw_iw === '' && $titleKey != '' ) {
 
-			if ( $this->lru->get( $hash ) !== null ) {
+			if ( $this->dispatchedTitles->get( $hash ) !== null ) {
 				return;
 			}
 
@@ -341,7 +341,7 @@ class Rebuilder {
 			$this->dispatchIfPageIsMissing( $row, $titleKey );
 		} elseif ( $this->entityValidator->isRedirect( $row ) ) {
 
-			if ( $this->lru->get( $hash ) !== null || $titleKey === '' ) {
+			if ( $this->dispatchedTitles->get( $hash ) !== null || $titleKey === '' ) {
 				return;
 			}
 
@@ -452,7 +452,7 @@ class Rebuilder {
 
 	private function addJob( $title, stdClass|false $row = false ): void {
 		$hash = $title->getDBKey() . '#' . $title->getNamespace();
-		$this->lru->set( $hash, true );
+		$this->dispatchedTitles->set( $hash, true );
 
 		if ( $this->hasSkippableRevision( $title, $row ) ) {
 			$this->dispatchedEntities[] = [ 'skipped' => $title->getPrefixedDBKey() ];
