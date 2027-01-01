@@ -54,15 +54,15 @@ class LanguageContentsTest extends TestCase {
 		$languageContents = $this->newLanguageContents(
 			[
 				'gsw' => [ 'property' => [ 'labels' => [ '_TYPE' => 'gsw type' ] ] ],
-				'de' => [ 'date' => [ 'precision' => [ 'SMW_PREC_Y' => 'de year' ] ] ],
-				'en' => [ 'date' => [ 'precision' => [ 'SMW_PREC_Y' => 'en year', 'SMW_PREC_YMDTZ' => 'en timezone' ] ] ],
+				'de' => [ 'date' => [ 'format' => [ [ 'SMW_Y' ] ] ] ],
+				'en' => [ 'date' => [ 'format' => [ [ 'SMW_Y' ], [ 'SMW_MY' ] ] ] ],
 			],
 			[ 'gsw', 'de', 'en' ]
 		);
 
 		$this->assertSame(
-			[ 'SMW_PREC_Y' => 'de year' ],
-			$languageContents->get( 'date.precision', 'gsw' )
+			[ [ 'SMW_Y' ] ],
+			$languageContents->get( 'date.format', 'gsw' )
 		);
 	}
 

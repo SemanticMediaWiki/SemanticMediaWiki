@@ -2,7 +2,6 @@
 
 namespace SMW\DataValues\Time;
 
-use IntlDatePatternGenerator;
 use MediaWiki\Language\Language;
 use ResourceBundle;
 
@@ -160,9 +159,7 @@ class GregorianEraNames {
 	 * @return array{beforeYear: bool, space: string}
 	 */
 	private static function findPlacement( string $locale ): array {
-		// @phan-suppress-next-line PhanParamTooManyInternal Phan's signature map lists no parameters for this class
-		$pattern = IntlDatePatternGenerator::create( $locale )?->getBestPattern( 'Gy' ) ?: '';
-		$pattern = preg_replace( "/'[^']*'/", '', $pattern );
+		$pattern = preg_replace( "/'[^']*'/", '', IcuLocales::findBestPattern( $locale, 'Gy' ) );
 
 		$era = strpos( $pattern, 'G' );
 		$year = strpos( $pattern, 'y' );

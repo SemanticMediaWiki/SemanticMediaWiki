@@ -19,6 +19,7 @@ use SMW\DataValues\Time\DateVocabulary;
 use SMW\DataValues\Time\DateWords;
 use SMW\DataValues\Time\EraNames;
 use SMW\DataValues\Time\GregorianEraNames;
+use SMW\DataValues\Time\IcuDateFormat;
 use SMW\DataValues\Time\MonthNames;
 use SMW\Localizer\LocalLanguage\LocalLanguage;
 use SMW\MediaWiki\ExtendedDateTime;
@@ -54,6 +55,11 @@ class Localizer {
 	 * @var GregorianEraNames[] by language code
 	 */
 	private array $gregorianEraNames = [];
+
+	/**
+	 * @var IcuDateFormat[] by language code
+	 */
+	private array $icuDateFormats = [];
 
 	/**
 	 * @var EraNames[] by language code
@@ -305,6 +311,20 @@ class Localizer {
 		$this->gregorianEraNames[$language->getCode()] ??= new GregorianEraNames( $language );
 
 		return $this->gregorianEraNames[$language->getCode()];
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function getIcuDateFormat( string $languageCode ): IcuDateFormat {
+		$language = $this->getLanguage( $languageCode );
+
+		$this->icuDateFormats[$language->getCode()] ??= new IcuDateFormat(
+			$language,
+			$this->getGregorianEraNames( $language->getCode() )->getEraCaption()
+		);
+
+		return $this->icuDateFormats[$language->getCode()];
 	}
 
 	/**

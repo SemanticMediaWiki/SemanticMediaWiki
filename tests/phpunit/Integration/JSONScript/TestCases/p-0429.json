@@ -103,7 +103,7 @@
 			"assert-output": {
 				"to-contain": [
 					"1 January 1971 18:45:23",
-					"13:45:23 EST, 1 January 1971"
+					"January 1, 1971.*13:45:23.*EST"
 				]
 			}
 		},
@@ -152,7 +152,7 @@
 			"subject": "Example/P0429/Q.5.1",
 			"assert-output": {
 				"to-contain": [
-					"13:45:23 America/New_York, 1 January 1971"
+					"January 1, 1971.*13:45:23.*America/New_York"
 				]
 			}
 		},
@@ -162,7 +162,7 @@
 			"subject": "Example/P0429/Q.5.2",
 			"assert-output": {
 				"to-contain": [
-					"1971年1月1日 (.*) 13:45:23 America/New_York"
+					"1971年1月1日.*13:45:23.*America/New_York"
 				]
 			}
 		},
@@ -172,7 +172,7 @@
 			"subject": "Example/P0429/Q.5.3",
 			"assert-output": {
 				"to-contain": [
-					"1971年1月1日 (.*) 13:45:23 America/New_York"
+					"1971年1月1日.*13:45:23.*America/New_York"
 				]
 			}
 		}

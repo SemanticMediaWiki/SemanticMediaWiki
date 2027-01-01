@@ -30,11 +30,6 @@ that has it.
     - `SMW_MONTH` an entered digit can be a month
     - `SMW_DAY_MONTH_YEAR` an entered digit can be a day, month or year
     - `SMW_DAY_YEAR` an entered digit can be either a day or a year
-  - `precision` used to define the rules of formatting for a specific precision:
-    - `SMW_PREC_Y` Year
-    - `SMW_PREC_YMD` Year, Month, and Day
-    - `SMW_PREC_YMDT` Year, Month, Day, and Time
-    - `SMW_PREC_YMDTZ` Year, Month, Day, Time and Timezone
   - `months` twelve lists naming each month, accepted in dates besides MediaWiki's month names and taking precedence over them; date captions use the first name of each list when MediaWiki's names cannot be read back
 - `@...` fields leading with `@` are identified as comment fields
 
@@ -63,9 +58,6 @@ When a datatype or property label changes, the old label moves to that language'
 		}
 	},
 	"date":{
-		"precision": {
-			"SMW_PREC_YMDTZ": "H:i:s T, j F Y"
-		},
 		"format": [
 			[
 				"SMW_Y"

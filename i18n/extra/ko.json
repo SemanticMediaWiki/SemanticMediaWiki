@@ -11,13 +11,6 @@
         "aliases": []
     },
     "date": {
-        "precision": {
-            "SMW_PREC_Y": "Y년",
-            "SMW_PREC_YM": "Y년n월",
-            "SMW_PREC_YMD": "Y년n월j일",
-            "SMW_PREC_YMDT": "Y년n월j일 H:i:s",
-            "SMW_PREC_YMDTZ": "Y년n월j일 H:i:s T"
-        },
         "format": [
             [
                 "SMW_Y"

@@ -19,7 +19,7 @@ class I18nJsonFileIntegrityTest extends TestCase {
 	private const LANGUAGE_FILE_KEYS = [
 		'datatype'  => [ 'labels', 'aliases' ],
 		'property'  => [ 'labels', 'aliases' ],
-		'date'      => [ 'precision', 'format', 'months' ]
+		'date'      => [ 'format', 'months' ]
 	];
 
 	public function testPrettifyCanonicalMediaWikiI18NJson() {

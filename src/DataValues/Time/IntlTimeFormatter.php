@@ -43,24 +43,31 @@ class IntlTimeFormatter {
 	}
 
 	/**
+	 * The date as ICU writes it in the language
+	 *
 	 * @since 2.4
 	 *
 	 * @param int $formatFlag
 	 */
 	public function getLocalizedFormat( $formatFlag = self::LOCL_DEFAULT ): string {
-		$dateTime = $this->dataItem->asDateTime();
-		$timezone = '';
-
 		$this->hasLocalTimeCorrection = false;
 
 		$localizer = Localizer::getInstance();
+		$dateFormat = $localizer->getIcuDateFormat( $this->language->getCode() );
+
+		if ( $formatFlag === self::LOCL_DEFAULT ) {
+			return $dateFormat->format( $this->dataItem );
+		}
+
+		$dateTime = $this->newGregorianDateTime();
+		$timezone = '';
 
 		if ( ( self::LOCL_WIKI_TIMEOFFSET & $formatFlag ) != 0 ) {
 			$dateTime = $localizer->getWikiLocalTime( $dateTime );
-			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection ?? false;
+			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection;
 		} elseif ( ( self::LOCL_TIMEOFFSET & $formatFlag ) != 0 ) {
 			$dateTime = $localizer->getLocalTime( $dateTime );
-			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection ?? false;
+			$this->hasLocalTimeCorrection = $dateTime->hasLocalTimeCorrection;
 		}
 
 		if ( ( self::LOCL_TIMEZONE & $formatFlag ) != 0 ) {
@@ -68,31 +75,49 @@ class IntlTimeFormatter {
 			$dateTime = Timezone::getModifiedTime( $dateTime, $timezone );
 		}
 
-		$lang = $localizer->getLang(
-			$this->language
+		return $dateFormat->format(
+			$this->newDataItemFromGregorian( $dateTime ),
+			(string)$timezone
 		);
+	}
 
+	/**
+	 * DateTime only knows the Gregorian calendar, and counts 1 BC as year 0
+	 */
+	private function newGregorianDateTime(): ExtendedDateTime {
+		$day = new Time( $this->dataItem->getCalendarModel(), $this->dataItem->getYear(), $this->dataItem->getMonth(), $this->dataItem->getDay() );
+		$day = $day->getForCalendarModel( Time::CM_GREGORIAN );
+		$year = $day->getYear();
+
+		$dateTime = $this->dataItem->asDateTime();
+		$dateTime->setDate( $year < 0 ? $year + 1 : $year, $day->getMonth(), $day->getDay() );
+
+		return $dateTime;
+	}
+
+	/**
+	 * $dateTime in the calendar model and precision of the formatted date, with
+	 * its stated era
+	 */
+	private function newDataItemFromGregorian( DateTime $dateTime ): Time {
+		$year = (int)$dateTime->format( 'Y' );
+
+		$day = new Time( Time::CM_GREGORIAN, $year < 1 ? $year - 1 : $year, (int)$dateTime->format( 'n' ), (int)$dateTime->format( 'j' ) );
+		$day = $day->getForCalendarModel( $this->dataItem->getCalendarModel() );
+
+		$year = $day->getYear();
 		$precision = $this->dataItem->getPrecision();
+		$hasTime = $precision >= Time::PREC_YMDT;
 
-		// Look for the Z precision which indicates the position of the TZ
-		if ( $precision === SMW_PREC_YMDT && $timezone !== '' ) {
-			$precision = SMW_PREC_YMDTZ;
-		}
-
-		$preferredDateFormatByPrecision = $lang->getPreferredDateFormatByPrecision(
-			$precision
+		return new Time(
+			$this->dataItem->getCalendarModel(),
+			$year > 0 && $this->dataItem->getEra() > 0 ? "+$year" : $year,
+			$precision >= Time::PREC_YM ? $day->getMonth() : false,
+			$precision >= Time::PREC_YMD ? $day->getDay() : false,
+			$hasTime ? (int)$dateTime->format( 'G' ) : false,
+			$hasTime ? (int)$dateTime->format( 'i' ) : false,
+			$hasTime ? (int)$dateTime->format( 's' ) : false
 		);
-
-		// Mark the position since we cannot use DateTime::setTimezone in case
-		// it is a military zone
-		$preferredDateFormatByPrecision = str_replace( 'T', '**', $preferredDateFormatByPrecision );
-
-		$dateString = $this->formatWithLocalizedTextReplacement(
-			$dateTime,
-			$preferredDateFormatByPrecision
-		);
-
-		return str_replace( '**', $timezone, $dateString );
 	}
 
 	/**

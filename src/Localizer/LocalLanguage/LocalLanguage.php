@@ -268,22 +268,20 @@ class LocalLanguage {
 	}
 
 	/**
+	 * The English formats in every language
+	 *
+	 * @deprecated since 7.5.3, use Localizer::getIcuDateFormat()
 	 * @since 2.4
 	 */
 	public function getPreferredDateFormatByPrecision( ?int $precision = null ): string {
-		$dateOutputFormats = $this->languageContents->get(
-			'date.precision',
-			$this->languageCode
-		);
-
-		foreach ( $dateOutputFormats as $key => $format ) {
-			if ( defined( $key ) && constant( $key ) === $precision ) {
-				return $format;
-			}
-		}
-
-		// Fallback
-		return 'd F Y H:i:s';
+		return match ( $precision ) {
+			SMW_PREC_Y => 'Y',
+			SMW_PREC_YM => 'F Y',
+			SMW_PREC_YMD => 'F j, Y',
+			SMW_PREC_YMDT => 'H:i:s, j F Y',
+			SMW_PREC_YMDTZ => 'H:i:s T, j F Y',
+			default => 'd F Y H:i:s',
+		};
 	}
 
 	/**

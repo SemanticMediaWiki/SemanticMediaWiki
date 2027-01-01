@@ -171,13 +171,6 @@
                 "dez"
             ]
         ],
-        "precision": {
-            "SMW_PREC_Y": "Y",
-            "SMW_PREC_YM": "F Y",
-            "SMW_PREC_YMD": "j F Y",
-            "SMW_PREC_YMDT": "H:i:s, j F Y",
-            "SMW_PREC_YMDTZ": "H:i:s T, j F Y"
-        },
         "format": [
             [
                 "SMW_Y"

@@ -45,7 +45,10 @@ class EraCaption {
 		return $name === null ? $year : $year . $this->space . $name;
 	}
 
-	private function findName( Time $dataItem ): ?string {
+	/**
+	 * The name of the era of $dataItem, or null for a year AD that does not state it
+	 */
+	public function findName( Time $dataItem ): ?string {
 		if ( $dataItem->getYear() < 0 ) {
 			return $this->beforeChrist;
 		}

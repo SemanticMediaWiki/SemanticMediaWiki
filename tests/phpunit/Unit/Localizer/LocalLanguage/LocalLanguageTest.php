@@ -46,50 +46,6 @@ class LocalLanguageTest extends TestCase {
 		LocalLanguage::clear();
 	}
 
-	public function testGetPreferredDateFormatByPrecisionOnMatchedPrecision() {
-		$contents = [
-			"SMW_PREC_YMDT" => "d m Y"
-		];
-
-		$this->languageContents->expects( $this->atLeastOnce() )
-			->method( 'get' )
-			->with(
-				'date.precision',
-				$this->anything() )
-			->willReturn( $contents );
-
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
-
-		$this->assertEquals(
-			'd m Y',
-			$instance->getPreferredDateFormatByPrecision( SMW_PREC_YMDT )
-		);
-	}
-
-	public function testGetPreferredDateFormatOnNotMatchablePrecision() {
-		$contents = [
-			"Foo" => "d m Y"
-		];
-
-		$this->languageContents->expects( $this->atLeastOnce() )
-			->method( 'get' )
-			->with(
-				'date.precision',
-				$this->anything() )
-			->willReturn( $contents );
-
-		$instance = new LocalLanguage(
-			$this->languageContents
-		);
-
-		$this->assertEquals(
-			'd F Y H:i:s',
-			$instance->getPreferredDateFormatByPrecision( SMW_PREC_YMDT )
-		);
-	}
-
 	public function testGetDatatypeLabels() {
 		$contents = [
 			"Foo" => "Bar"
