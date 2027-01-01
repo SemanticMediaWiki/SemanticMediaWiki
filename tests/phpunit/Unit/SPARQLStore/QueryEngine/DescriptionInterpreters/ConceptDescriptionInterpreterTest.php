@@ -8,13 +8,13 @@ use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\Query\Language\ConceptDescription;
-use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\SPARQLStore\QueryEngine\Condition\FalseCondition;
 use SMW\SPARQLStore\QueryEngine\Condition\WhereCondition;
 use SMW\SPARQLStore\QueryEngine\ConditionBuilder;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreterFactory;
 use SMW\SPARQLStore\QueryEngine\DescriptionInterpreters\ConceptDescriptionInterpreter;
 use SMW\Store;
+use SMW\Tests\TestEnvironment;
 use SMW\Tests\Utils\UtilityFactory;
 use SMW\Utils\CircularReferenceGuard;
 use SMW\Utils\ConceptExpansionGuard;
@@ -30,20 +30,20 @@ use SMW\Utils\ConceptExpansionGuard;
  */
 class ConceptDescriptionInterpreterTest extends TestCase {
 
-	private $applicationFactory;
+	private TestEnvironment $testEnvironment;
 	private $descriptionInterpreterFactory;
 	private int $expansionProbe = 0;
 
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->applicationFactory = ApplicationFactory::getInstance();
+		$this->testEnvironment = new TestEnvironment();
 
 		$this->descriptionInterpreterFactory = new DescriptionInterpreterFactory();
 	}
 
 	protected function tearDown(): void {
-		$this->applicationFactory->clear();
+		$this->testEnvironment->tearDown();
 
 		parent::tearDown();
 	}
@@ -130,8 +130,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 			->with( new WikiPage( 'Foo', SMW_NS_CONCEPT ) )
 			->willReturn( $semanticData );
 
-		$this->applicationFactory = ApplicationFactory::getInstance();
-		$this->applicationFactory->registerObject( 'Store', $store );
+		$this->testEnvironment->registerObject( 'Store', $store );
 
 		$description = new ConceptDescription( new WikiPage( 'Foo', SMW_NS_CONCEPT ) );
 		$orderByProperty = null;
@@ -182,7 +181,7 @@ class ConceptDescriptionInterpreterTest extends TestCase {
 			->method( 'getSemanticData' )
 			->willReturn( $semanticData );
 
-		$this->applicationFactory->registerObject( 'Store', $store );
+		$this->testEnvironment->registerObject( 'Store', $store );
 
 		$circularReferenceGuard = $this->getMockBuilder( CircularReferenceGuard::class )
 			->disableOriginalConstructor()

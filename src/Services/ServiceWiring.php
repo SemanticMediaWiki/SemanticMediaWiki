@@ -80,36 +80,16 @@ use Wikimedia\ObjectCache\BagOStuff;
  * `ServiceWiringFiles`; each callback registers an `SMW.<Name>` service on
  * MediaWiki's `ServiceContainer`.
  *
- * Each callback first consults `ServicesFactory::hasTestOverride()` and, when a
- * test override has been registered for the matching name, returns it through
- * the corresponding `ServicesFactory::getX()` accessor. That keeps the global
- * container and `ServicesFactory::testOverrides` in agreement, so code paths
- * that resolve services through `MediaWikiServices` (notably `JobClasses`,
- * `SpecialPages`, `APIModules` and `HookHandlers` ObjectFactory specs) see the
- * same mock as code paths that go through `ServicesFactory::getX()` directly.
- *
- * When no test override is set the callback falls through to its normal
- * construction logic, which uses these dependency-resolution rules:
+ * The callbacks resolve their dependencies as follows:
  *
  * - MediaWiki-core service: `$services->getXxx()`.
  *
  * - SMW factory-method services defined on `ServicesFactory` directly (not in
  *   this file): `ServicesFactory::getInstance()->newX()` or similar.
  *
- * - Sibling SMW service that is commonly test-mocked (`Store`, `Settings`,
- *   `Cache`, `EntityCache`, etc.): resolve through the matching
- *   `ServicesFactory::getX()` accessor. The accessor itself consults
- *   `testOverrides` first, so the override is honoured transitively for
- *   dependencies as well.
- *
- * - Sibling SMW service that is rarely test-mocked:
- *   `$services->getService( 'SMW.X' )`.
- *
- * Callbacks MUST NOT call `ServicesFactory::getInstance()->getX()` for the
- * same service the callback is wiring as the fallthrough path: that would
- * recurse (the accessor proxies back to the global container when no override
- * is set). The `hasTestOverride()` guard above is safe because the accessor
- * returns from `testOverrides` immediately when the override is present.
+ * - Sibling SMW service: the matching `ServicesFactory::getX()` accessor or
+ *   `$services->getService( 'SMW.X' )`. These return the same instance, except
+ *   for ObjectCache and EventDispatcher, whose accessors bypass the container.
  *
  * @codeCoverageIgnore
  *
@@ -119,12 +99,6 @@ use Wikimedia\ObjectCache\BagOStuff;
 return [
 
 	'SMW.Settings' => static function ( MediaWikiServices $services ): Settings {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'Settings' ) ) {
-			return $servicesFactory->getSettings();
-		}
-
 		$settings = new Settings();
 
 		$settings->setHookContainer(
@@ -138,10 +112,6 @@ return [
 
 	'SMW.Store' => static function ( MediaWikiServices $services ): Store {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'Store' ) ) {
-			return $servicesFactory->getStore();
-		}
 
 		$settings = $servicesFactory->getSettings();
 
@@ -176,10 +146,6 @@ return [
 	'SMW.EntityCache' => static function ( MediaWikiServices $services ): EntityCache {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'EntityCache' ) ) {
-			return $servicesFactory->getEntityCache();
-		}
-
 		return new EntityCache(
 			$servicesFactory->getObjectCache(),
 			new MapCacheLRU( 1000 )
@@ -187,48 +153,22 @@ return [
 	},
 
 	'SMW.JobQueue' => static function ( MediaWikiServices $services ): JobQueue {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'JobQueue' ) ) {
-			return $servicesFactory->getJobQueue();
-		}
-
-		// JobQueueGroup is commonly swapped in tests (e.g. ChangePropagationNotifierTest);
-		// resolving it through ServicesFactory honours the testOverrides map.
 		return new JobQueue(
-			$servicesFactory->getJobQueueGroup()
+			$services->getJobQueueGroup()
 		);
 	},
 
 	'SMW.LinkBatch' => static function ( MediaWikiServices $services ): LinkBatch {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'LinkBatch' ) ) {
-			return $servicesFactory->getLinkBatch();
-		}
-
 		return new LinkBatch(
 			$services->getLinkBatchFactory()->newLinkBatch()
 		);
 	},
 
 	'SMW.PermissionManager' => static function ( MediaWikiServices $services ): PermissionManager {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'PermissionManager' ) ) {
-			return $servicesFactory->getPermissionManager();
-		}
-
 		return new PermissionManager( $services->getPermissionManager() );
 	},
 
 	'SMW.RevisionGuard' => static function ( MediaWikiServices $services ): RevisionGuard {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'RevisionGuard' ) ) {
-			return $servicesFactory->getRevisionGuard();
-		}
-
 		$revisionGuard = new RevisionGuard(
 			$services->getRevisionLookup()
 		);
@@ -241,41 +181,19 @@ return [
 	},
 
 	'SMW.ConnectionManager' => static function ( MediaWikiServices $services ): ConnectionManager {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ConnectionManager' ) ) {
-			return $servicesFactory->getConnectionManager();
-		}
-
 		return new ConnectionManager();
 	},
 
 	'SMW.SetupFile' => static function ( MediaWikiServices $services ): SetupFile {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'SetupFile' ) ) {
-			return $servicesFactory->getSetupFile();
-		}
-
 		return new SetupFile();
 	},
 
 	'SMW.SiteReadiness' => static function ( MediaWikiServices $services ): SiteReadiness {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'SiteReadiness' ) ) {
-			return $servicesFactory->getSiteReadiness();
-		}
-
 		return new SiteReadiness();
 	},
 
 	'SMW.MediaWikiNsContentReader' => static function ( MediaWikiServices $services ): MediaWikiNsContentReader {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'MediaWikiNsContentReader' ) ) {
-			return $servicesFactory->getMediaWikiNsContentReader();
-		}
 
 		$mediaWikiNsContentReader = new MediaWikiNsContentReader();
 
@@ -287,32 +205,16 @@ return [
 	},
 
 	'SMW.InMemoryPoolCache' => static function ( MediaWikiServices $services ): InMemoryPoolCache {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'InMemoryPoolCache' ) ) {
-			return $servicesFactory->getInMemoryPoolCache();
-		}
-
 		return InMemoryPoolCache::getInstance();
 	},
 
 	'SMW.PropertyAnnotatorFactory' => static function ( MediaWikiServices $services ): AnnotatorFactory {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'PropertyAnnotatorFactory' ) ) {
-			return $servicesFactory->getPropertyAnnotatorFactory();
-		}
-
 		return new AnnotatorFactory( $servicesFactory->getStore(), $servicesFactory->getPageCreator() );
 	},
 
 	'SMW.ConnectionProvider' => static function ( MediaWikiServices $services ): ConnectionProvider {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ConnectionProvider' ) ) {
-			return $servicesFactory->getConnectionProvider();
-		}
-
 		$connectionProvider = new ConnectionProvider();
 
 		$connectionProvider->setLogger(
@@ -323,41 +225,19 @@ return [
 	},
 
 	'SMW.SchemaFactory' => static function ( MediaWikiServices $services ): SchemaFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'SchemaFactory' ) ) {
-			return $servicesFactory->getSchemaFactory();
-		}
-
 		return new SchemaFactory();
 	},
 
 	'SMW.ConstraintFactory' => static function ( MediaWikiServices $services ): ConstraintFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ConstraintFactory' ) ) {
-			return $servicesFactory->getConstraintFactory();
-		}
-
 		return new ConstraintFactory();
 	},
 
 	'SMW.ElasticFactory' => static function ( MediaWikiServices $services ): ElasticFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ElasticFactory' ) ) {
-			return $servicesFactory->getElasticFactory();
-		}
-
 		return new ElasticFactory();
 	},
 
 	'SMW.QueryCreator' => static function ( MediaWikiServices $services ): QueryCreator {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'QueryCreator' ) ) {
-			return $servicesFactory->getQueryCreator();
-		}
 
 		$settings = $servicesFactory->getSettings();
 
@@ -379,51 +259,23 @@ return [
 	},
 
 	'SMW.ParamListProcessor' => static function ( MediaWikiServices $services ): ParamListProcessor {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ParamListProcessor' ) ) {
-			return $servicesFactory->getParamListProcessor();
-		}
-
 		return new ParamListProcessor();
 	},
 
 	'SMW.FactboxText' => static function ( MediaWikiServices $services ): FactboxText {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'FactboxText' ) ) {
-			return $servicesFactory->getFactboxText();
-		}
-
 		return new FactboxText();
 	},
 
 	'SMW.IteratorFactory' => static function ( MediaWikiServices $services ): IteratorFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'IteratorFactory' ) ) {
-			return $servicesFactory->getIteratorFactory();
-		}
-
 		return new IteratorFactory();
 	},
 
 	'SMW.JobFactory' => static function ( MediaWikiServices $services ): JobFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'JobFactory' ) ) {
-			return $servicesFactory->getJobFactory();
-		}
-
 		return new JobFactory( $services->getJobFactory() );
 	},
 
 	'SMW.TaskFactory' => static function ( MediaWikiServices $services ): TaskFactory {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'TaskFactory' ) ) {
-			return $servicesFactory->getTaskFactory();
-		}
 
 		return new TaskFactory(
 			$servicesFactory->getStore(),
@@ -436,21 +288,11 @@ return [
 	},
 
 	'SMW.FactboxFactory' => static function ( MediaWikiServices $services ): FactboxFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'FactboxFactory' ) ) {
-			return $servicesFactory->getFactboxFactory();
-		}
-
 		return new FactboxFactory();
 	},
 
 	'SMW.QuerySourceFactory' => static function ( MediaWikiServices $services ): QuerySourceFactory {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'QuerySourceFactory' ) ) {
-			return $servicesFactory->getQuerySourceFactory();
-		}
 
 		return new QuerySourceFactory(
 			$servicesFactory->getStore(),
@@ -459,51 +301,23 @@ return [
 	},
 
 	'SMW.QueryFactory' => static function ( MediaWikiServices $services ): QueryFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'QueryFactory' ) ) {
-			return $servicesFactory->getQueryFactory();
-		}
-
 		return new QueryFactory();
 	},
 
 	'SMW.DataItemFactory' => static function ( MediaWikiServices $services ): DataItemFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'DataItemFactory' ) ) {
-			return $servicesFactory->getDataItemFactory();
-		}
-
 		return new DataItemFactory();
 	},
 
 	'SMW.DataTypeRegistry' => static function ( MediaWikiServices $services ): DataTypeRegistry {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'DataTypeRegistry' ) ) {
-			return $servicesFactory->getDataTypeRegistry();
-		}
-
 		return DataTypeRegistry::getInstance();
 	},
 
 	'SMW.QueryDependencyLinksStoreFactory' => static function ( MediaWikiServices $services ): QueryDependencyLinksStoreFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'QueryDependencyLinksStoreFactory' ) ) {
-			return $servicesFactory->getQueryDependencyLinksStoreFactory();
-		}
-
 		return new QueryDependencyLinksStoreFactory();
 	},
 
 	'SMW.PropertySpecificationLookup' => static function ( MediaWikiServices $services ): SpecificationLookup {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'PropertySpecificationLookup' ) ) {
-			return $servicesFactory->getPropertySpecificationLookup();
-		}
 
 		$contentLanguage = Localizer::getInstance()->getContentLanguage();
 
@@ -521,10 +335,6 @@ return [
 
 	'SMW.ProtectionValidator' => static function ( MediaWikiServices $services ): ProtectionValidator {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ProtectionValidator' ) ) {
-			return $servicesFactory->getProtectionValidator();
-		}
 
 		$settings = $servicesFactory->getSettings();
 
@@ -558,10 +368,6 @@ return [
 	'SMW.TitlePermissions' => static function ( MediaWikiServices $services ): TitlePermissions {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'TitlePermissions' ) ) {
-			return $servicesFactory->getTitlePermissions();
-		}
-
 		return new TitlePermissions(
 			$servicesFactory->getProtectionValidator(),
 			$servicesFactory->getPermissionManager()
@@ -585,10 +391,6 @@ return [
 	'SMW.ContentParserFactory' => static function ( MediaWikiServices $services ): ContentParserFactory {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'ContentParserFactory' ) ) {
-			return $servicesFactory->getContentParserFactory();
-		}
-
 		return new ContentParserFactory(
 			static fn (): Parser => $services->getParser(),
 			$servicesFactory->getRevisionGuard()
@@ -596,12 +398,6 @@ return [
 	},
 
 	'SMW.ParserDataFactory' => static function ( MediaWikiServices $services ): ParserDataFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ParserDataFactory' ) ) {
-			return $servicesFactory->getParserDataFactory();
-		}
-
 		return new ParserDataFactory(
 			LoggerFactory::getInstance( 'smw' )
 		);
@@ -609,10 +405,6 @@ return [
 
 	'SMW.PageUpdaterFactory' => static function ( MediaWikiServices $services ): PageUpdaterFactory {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'PageUpdaterFactory' ) ) {
-			return $servicesFactory->getPageUpdaterFactory();
-		}
 
 		return new PageUpdaterFactory( $servicesFactory );
 	},
@@ -623,10 +415,6 @@ return [
 
 	'SMW.PropertyLabelFinder' => static function ( MediaWikiServices $services ): PropertyLabelFinder {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'PropertyLabelFinder' ) ) {
-			return $servicesFactory->getPropertyLabelFinder();
-		}
 
 		$lang = Localizer::getInstance()->getLang();
 
@@ -641,19 +429,11 @@ return [
 	'SMW.ResultCache' => static function ( MediaWikiServices $services ): ResultCache {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'ResultCache' ) ) {
-			return $servicesFactory->getResultCache();
-		}
-
 		return $servicesFactory->newResultCache();
 	},
 
 	'SMW.InvalidateResultCacheEventListener' => static function ( MediaWikiServices $services ): InvalidateResultCacheEventListener {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'InvalidateResultCacheEventListener' ) ) {
-			return $servicesFactory->getInvalidateResultCacheEventListener();
-		}
 
 		return new InvalidateResultCacheEventListener(
 			$servicesFactory->getResultCache()
@@ -663,10 +443,6 @@ return [
 	'SMW.InvalidateEntityCacheEventListener' => static function ( MediaWikiServices $services ): InvalidateEntityCacheEventListener {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'InvalidateEntityCacheEventListener' ) ) {
-			return $servicesFactory->getInvalidateEntityCacheEventListener();
-		}
-
 		return new InvalidateEntityCacheEventListener(
 			$servicesFactory->getEntityCache()
 		);
@@ -674,10 +450,6 @@ return [
 
 	'SMW.InvalidatePropertySpecificationLookupCacheEventListener' => static function ( MediaWikiServices $services ): InvalidatePropertySpecificationLookupCacheEventListener {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'InvalidatePropertySpecificationLookupCacheEventListener' ) ) {
-			return $servicesFactory->getInvalidatePropertySpecificationLookupCacheEventListener();
-		}
 
 		return new InvalidatePropertySpecificationLookupCacheEventListener(
 			$servicesFactory->getPropertySpecificationLookup()
@@ -687,39 +459,19 @@ return [
 	'SMW.SerializerFactory' => static function ( MediaWikiServices $services ): SerializerFactory {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'SerializerFactory' ) ) {
-			return $servicesFactory->getSerializerFactory();
-		}
-
 		return new SerializerFactory( $servicesFactory->getStore() );
 	},
 
 	'SMW.ParserFunctionFactory' => static function ( MediaWikiServices $services ): ParserFunctionFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'ParserFunctionFactory' ) ) {
-			return $servicesFactory->getParserFunctionFactory();
-		}
-
 		return new ParserFunctionFactory();
 	},
 
 	'SMW.MaintenanceFactory' => static function ( MediaWikiServices $services ): MaintenanceFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'MaintenanceFactory' ) ) {
-			return $servicesFactory->getMaintenanceFactory();
-		}
-
 		return new MaintenanceFactory();
 	},
 
 	'SMW.CacheFactory' => static function ( MediaWikiServices $services ): CacheFactory {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'CacheFactory' ) ) {
-			return $servicesFactory->getCacheFactory();
-		}
 
 		return new CacheFactory(
 			$servicesFactory->getSettings()->get( 'smwgMainCacheType' )
@@ -727,21 +479,11 @@ return [
 	},
 
 	'SMW.PageCreator' => static function ( MediaWikiServices $services ): PageCreator {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'PageCreator' ) ) {
-			return $servicesFactory->getPageCreator();
-		}
-
 		return new PageCreator();
 	},
 
 	'SMW.MwCollaboratorFactory' => static function ( MediaWikiServices $services ): MwCollaboratorFactory {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'MwCollaboratorFactory' ) ) {
-			return $servicesFactory->getMwCollaboratorFactory();
-		}
 
 		return new MwCollaboratorFactory( $servicesFactory );
 	},
@@ -774,10 +516,6 @@ return [
 	'SMW.NamespaceExaminer' => static function ( MediaWikiServices $services ): NamespaceExaminer {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'NamespaceExaminer' ) ) {
-			return $servicesFactory->getNamespaceExaminer();
-		}
-
 		$settings = $servicesFactory->getSettings();
 
 		$namespaceExaminer = new NamespaceExaminer(
@@ -794,10 +532,6 @@ return [
 	'SMW.DataValueServiceFactory' => static function ( MediaWikiServices $services ): DataValueServiceFactory {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'DataValueServiceFactory' ) ) {
-			return $servicesFactory->getDataValueServiceFactory();
-		}
-
 		$servicesContainer = DataValueServiceFactory::newServicesContainer(
 			$servicesFactory->getSettings()->get( 'smwgServicesFileDir' )
 		);
@@ -808,10 +542,6 @@ return [
 	'SMW.ImporterServiceFactory' => static function ( MediaWikiServices $services ): ImporterServiceFactory {
 		$servicesFactory = ServicesFactory::getInstance();
 
-		if ( $servicesFactory->hasTestOverride( 'ImporterServiceFactory' ) ) {
-			return $servicesFactory->getImporterServiceFactory();
-		}
-
 		$servicesContainer = ImporterServiceFactory::newServicesContainer(
 			$servicesFactory->getSettings()->get( 'smwgServicesFileDir' )
 		);
@@ -821,10 +551,6 @@ return [
 
 	'SMW.DisplayTitleFinder' => static function ( MediaWikiServices $services ): DisplayTitleFinder {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'DisplayTitleFinder' ) ) {
-			return $servicesFactory->getDisplayTitleFinder();
-		}
 
 		$settings = $servicesFactory->getSettings();
 
@@ -842,10 +568,6 @@ return [
 
 	'SMW.HierarchyLookup' => static function ( MediaWikiServices $services ): HierarchyLookup {
 		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'HierarchyLookup' ) ) {
-			return $servicesFactory->getHierarchyLookup();
-		}
 
 		$settings = $servicesFactory->getSettings();
 
@@ -933,12 +655,6 @@ return [
 	},
 
 	'SMW.FulltextSearchTableFactory' => static function ( MediaWikiServices $services ): FulltextSearchTableFactory {
-		$servicesFactory = ServicesFactory::getInstance();
-
-		if ( $servicesFactory->hasTestOverride( 'FulltextSearchTableFactory' ) ) {
-			return $servicesFactory->singleton( 'FulltextSearchTableFactory' );
-		}
-
 		return new FulltextSearchTableFactory();
 	},
 

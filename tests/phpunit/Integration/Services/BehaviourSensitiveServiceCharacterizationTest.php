@@ -58,8 +58,7 @@ class BehaviourSensitiveServiceCharacterizationTest extends MediaWikiIntegration
 	// -------------------------------------------------------------------------
 
 	/**
-	 * JobQueueGroup is reached via create('JobQueueGroup') inside the JobQueue callback.
-	 * The callback delegates to MediaWikiServices::getJobQueueGroup() which is a MW singleton,
+	 * create('JobQueueGroup') delegates to MediaWikiServices::getJobQueueGroup() which is a MW singleton,
 	 * so two create() calls return the same underlying instance.
 	 */
 	public function testJobQueueGroupTypeAndIdentity(): void {

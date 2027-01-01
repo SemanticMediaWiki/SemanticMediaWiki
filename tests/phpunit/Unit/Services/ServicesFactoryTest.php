@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\Services;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\CacheFactory;
 use SMW\Connection\ConnectionManager;
 use SMW\DataItemFactory;
@@ -278,6 +279,18 @@ class ServicesFactoryTest extends TestCase {
 			JobQueue::class,
 			$this->servicesFactory->getJobQueue()
 		);
+	}
+
+	public function testServiceOfARegisteredFileIsAvailable() {
+		$this->servicesFactory->registerFromFile( __DIR__ . '/../../Fixtures/Services/extensionServices.php' );
+
+		$this->assertSame( 'Foo', $this->servicesFactory->singleton( 'ExtensionService' )->getString() );
+		$this->assertSame( 'Foo', $this->servicesFactory->create( 'ExtensionService' )->getString() );
+	}
+
+	public function testUnknownServiceIsRejected() {
+		$this->expectException( RuntimeException::class );
+		$this->servicesFactory->singleton( 'ExtensionService' );
 	}
 
 	/**
