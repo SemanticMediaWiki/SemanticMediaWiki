@@ -1020,6 +1020,7 @@
 	"apihelp-smwinfo-example-1": "Example showing how to retrieve multiple Semantic MediaWiki statistics using the info parameter.",
 	"smw-apihelp-smwtask-example-update": "Example of running an update task for a particular subject:",
 	"smw-api-invalid-parameters": "Invalid parameters, \"$1\"",
+	"smw-api-json-object-expected": "Expected a JSON object",
 	"smw-parser-recursion-level-exceeded": "The level of $1 recursions was exceeded during a parse process. It is suggested to validate the template structure, or if necessary to adjust the configuration parameter <code>$maxRecursionDepth</code>.",
 	"smw-property-page-list-count": "Showing $1 {{PLURAL:$1|page|pages}} using this property.",
 	"smw-property-page-list-search-count": "Showing $1 {{PLURAL:$1|page|pages}} using this property with a \"$2\" value match.",

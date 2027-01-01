@@ -39,6 +39,24 @@ class SchemaContentTest extends TestCase {
 		);
 	}
 
+	public function testBrokenJsonIsInvalidWithTheReason() {
+		$instance = new SchemaContent( '{ "Foo": 42, }' );
+
+		$this->assertFalse( $instance->isValid() );
+		$this->assertSame( 'smw-schema-error-json', $instance->getErrorMsgKey() );
+		$this->assertSame( wfMessage( 'json-error-syntax' )->text(), $instance->getErrorMsg() );
+	}
+
+	public function testJsonWithCommentsIsInvalid() {
+		$this->assertFalse( ( new SchemaContent( '{ /* comment */ "Foo": 42 }' ) )->isValid() );
+	}
+
+	public function testToJsonKeepsEmptyObjectsApartFromEmptyArrays() {
+		$text = '{"object":{},"array":[]}';
+
+		$this->assertSame( $text, ( new SchemaContent( $text ) )->toJson() );
+	}
+
 	public function testIsYaml() {
 		if ( !class_exists( Yaml::class ) ) {
 			$this->markTestSkipped( 'Skipping because `Symfony\Component\Yaml\Yaml` is not available!' );

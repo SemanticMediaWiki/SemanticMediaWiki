@@ -3,12 +3,12 @@
 namespace SMW\MediaWiki\Content;
 
 use MediaWiki\Content\JsonContent;
+use MediaWiki\Json\FormatJson;
 use MediaWiki\Page\PageReference;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Title\Title;
 use MediaWiki\User\UserIdentity;
 use RuntimeException;
-use SMW\Exception\JSONParseException;
 use SMW\Schema\SchemaFactory;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -206,18 +206,15 @@ class SchemaContent extends JsonContent {
 
 		// Note that this parses it without casting objects to associative arrays.
 		// Objects and arrays are kept as distinguishable types in the PHP values.
-		$this->parse = json_decode( $this->mText );
-		$this->isValid = json_last_error() === JSON_ERROR_NONE;
+		$status = FormatJson::parse( $this->mText );
+		$this->parse = $status->getValue();
+		$this->isValid = $status->isOK();
 
 		if ( $this->isValid ) {
 			return true;
 		}
 
-		$jsonParseException = new JSONParseException(
-			$this->mText
-		);
-
-		$this->errorMsg = $jsonParseException->getTidyMessage();
+		$this->errorMsg = wfMessage( $status->getMessages()[0] )->text();
 		$this->errorMsgKey = 'smw-schema-error-json';
 
 		return false;

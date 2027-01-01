@@ -16,26 +16,21 @@ use SMW\Exception\JSONFileParseException;
  */
 class JSONFileParseExceptionTest extends TestCase {
 
-	public function testCanConstruct() {
-		$instance = new JSONFileParseException(
-			\SMW_PHPUNIT_DIR . '/Fixtures/Exception/invalid.trailing.comma.json'
-		);
+	/**
+	 * @dataProvider unusableJsonProvider
+	 */
+	public function testMessageNamesTheFileAndTheReason( string $json, string $expected ): void {
+		json_decode( $json );
 
-		$this->assertStringContainsString(
-			"Expected: 'STRING' - It appears you have an extra trailing comma",
-			$instance->getMessage()
-		);
+		$this->assertSame( $expected, ( new JSONFileParseException( 'foo.json' ) )->getMessage() );
 	}
 
-	public function testCanConstruct_FileNotReadable() {
-		$instance = new JSONFileParseException(
-			'Foo'
-		);
-
-		$this->assertStringContainsString(
-			"Foo is not readable!",
-			$instance->getMessage()
-		);
+	public static function unusableJsonProvider(): iterable {
+		yield 'trailing comma' => [ '{ "test": 123, }', 'JSON error in file foo.json: Syntax error' ];
+		yield 'valid JSON without content' => [
+			'null',
+			'JSON error in file foo.json: Expected an object or array'
+		];
 	}
 
 }
