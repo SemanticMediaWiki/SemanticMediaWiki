@@ -73,6 +73,9 @@ class TimeValueFormatter extends DataValueFormatter {
 	 *
 	 * BCE dates are returned unwrapped: the HTML <time> datetime attribute has
 	 * no year 0 or negative years, and writes years after 9999 without a sign.
+	 *
+	 * The dir attribute keeps the parts of a date in order next to text written
+	 * in the other direction.
 	 */
 	private function wrapInTimeElement( string $caption ): string {
 		// The caption may already carry a <time> element (for example the
@@ -86,7 +89,11 @@ class TimeValueFormatter extends DataValueFormatter {
 			return $caption;
 		}
 
-		return Html::rawElement( 'time', [ 'datetime' => ltrim( $this->getPartialISO8601Date(), '+' ) ], $caption );
+		return Html::rawElement(
+			'time',
+			[ 'datetime' => ltrim( $this->getPartialISO8601Date(), '+' ), 'dir' => 'auto' ],
+			$caption
+		);
 	}
 
 	/**
@@ -409,6 +416,7 @@ class TimeValueFormatter extends DataValueFormatter {
 				[
 					'datetime' => $this->getISO8601Date() . 'Z',
 					'class' => 'smw-localtime',
+					'dir' => 'auto',
 				],
 				$timeText
 			);

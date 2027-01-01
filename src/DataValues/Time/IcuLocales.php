@@ -5,6 +5,7 @@ namespace SMW\DataValues\Time;
 use Error;
 use IntlCalendar;
 use IntlDateFormatter;
+use IntlDatePatternGenerator;
 use Locale;
 use MediaWiki\Language\Language;
 use MediaWiki\Language\LanguageCode;
@@ -69,6 +70,17 @@ class IcuLocales {
 		}
 
 		return is_string( $pattern ) ? $pattern : null;
+	}
+
+	/**
+	 * ICU's Gregorian pattern for the fields of $skeleton in $locale, such as
+	 * "d 'de' MMMM 'de' y" for es and yMMMMd
+	 *
+	 * @since 7.5.3
+	 */
+	public static function findBestPattern( string $locale, string $skeleton ): string {
+		// @phan-suppress-next-line PhanParamTooManyInternal Phan's signature map lists no parameters for this class
+		return IntlDatePatternGenerator::create( "$locale@calendar=gregorian" )?->getBestPattern( $skeleton ) ?: '';
 	}
 
 	/**

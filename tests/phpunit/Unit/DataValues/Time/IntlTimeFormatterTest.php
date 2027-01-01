@@ -51,67 +51,97 @@ class IntlTimeFormatterTest extends TestCase {
 	}
 
 	/**
+	 * The words and spaces between a date and its time differ between ICU versions
+	 *
 	 * @dataProvider localizedFormatProvider
 	 */
-	public function testGetLocalizedFormat( $serialization, $languageCode, $flag, $expected ) {
+	public function testGetLocalizedFormat( string $serialization, int $flag, string $expectedPattern ) {
 		$instance = new IntlTimeFormatter(
 			Time::doUnserialize( $serialization ),
-			Localizer::getInstance()->getLanguage( $languageCode )
+			Localizer::getInstance()->getLanguage( 'en' )
 		);
 
-		$this->assertEquals(
-			$expected,
+		$this->assertMatchesRegularExpression(
+			$expectedPattern,
 			$instance->getLocalizedFormat( $flag )
 		);
 	}
 
 	/**
-	 * @dataProvider languageDateFormatProvider
+	 * @dataProvider shiftedDateProvider
 	 */
-	public function testGetLocalizedFormatUsesTheDateFormatAndNamesOfTheLanguage( string $serialization, string $languageCode, string $expected ): void {
+	public function testTimeOffsetMovesTheDate( string $serialization, int $offset, string $expectedDate, string $expectedTime ): void {
+		$text = $this->formatWithWikiTimeOffset( $serialization, $offset );
+
+		$this->assertStringContainsString( $expectedDate, $text );
+		$this->assertStringContainsString( $expectedTime, $text );
+	}
+
+	public static function shiftedDateProvider(): iterable {
+		yield 'into the next year' => [ '1/2024/12/31/23/30/0/0', 60, 'January 1, 2025', '00:30:00' ];
+		yield 'after 9999' => [ '1/12000/12/31/23/30/0/0', 60, 'January 1, 12001', '00:30:00' ];
+		yield 'into the Julian leap day' => [ '2/1500/2/28/23/30/0/0', 60, 'February 29, 1500', '00:30:00' ];
+		yield 'within the Julian leap day' => [ '2/1500/2/29/12/30/0/0', 60, 'February 29, 1500', '13:30:00' ];
+		yield 'from AD into BC' => [ '2/1/1/1/0/30/0/0', -60, 'December 31, 1 BC', '23:30:00' ];
+	}
+
+	public function testTimeOffsetMovesTheDateFromBCIntoAD(): void {
+		$this->assertMatchesRegularExpression(
+			'/^January 1, 1\b(?! BC)/',
+			$this->formatWithWikiTimeOffset( '2/-1/12/31/23/30/0/0', 60 )
+		);
+	}
+
+	public function testTimeOffsetKeepsAStatedEra(): void {
+		$this->assertStringContainsString(
+			'May 5, 300 AD',
+			$this->formatWithWikiTimeOffset( '2/+300/5/5/12/0/0/0', 60 )
+		);
+	}
+
+	public function testWritesTheLeapDayOfAJulianDate(): void {
 		$instance = new IntlTimeFormatter(
-			Time::doUnserialize( $serialization ),
-			$this->newLanguageWithNumberedNames( $languageCode )
+			Time::doUnserialize( '2/1500/2/29' ),
+			Localizer::getInstance()->getLanguage( 'en' )
 		);
 
-		$this->assertSame(
-			$expected,
-			$instance->getLocalizedFormat( IntlTimeFormatter::LOCL_DEFAULT )
-		);
+		$this->assertSame( 'February 29, 1500', $instance->getLocalizedFormat() );
 	}
 
-	private function newLanguageWithNumberedNames( string $languageCode ): Language {
-		$language = $this->createStub( Language::class );
-		$language->method( 'getCode' )->willReturn( $languageCode );
-		$language->method( 'getMonthName' )->willReturnCallback( static fn ( $month ) => "month-name-$month" );
-		$language->method( 'getMonthAbbreviation' )->willReturnCallback( static fn ( $month ) => "month-abbreviation-$month" );
-		$language->method( 'getWeekdayName' )->willReturnCallback( static fn ( $day ) => "weekday-name-$day" );
-		$language->method( 'getWeekdayAbbreviation' )->willReturnCallback( static fn ( $day ) => "weekday-abbreviation-$day" );
-
-		return $language;
-	}
-
-	public function testGetLocalizedFormatWithWikiTimeOffset() {
+	private function formatWithWikiTimeOffset( string $serialization, int $offset ): string {
 		$reset = $GLOBALS['wgLocalTZoffset'] ?? 0;
-		$GLOBALS['wgLocalTZoffset'] = 60;
+		$GLOBALS['wgLocalTZoffset'] = $offset;
 
 		try {
 			$instance = new IntlTimeFormatter(
-				Time::doUnserialize( '1/2024/06/01/14/00/00/00' ),
+				Time::doUnserialize( $serialization ),
 				Localizer::getInstance()->getLanguage( 'en' )
 			);
 
-			// 14:00 + 60 min wiki offset = 15:00, independent of any user pref.
-			$this->assertStringContainsString(
-				'15:00',
-				$instance->getLocalizedFormat( IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET )
-			);
+			return $instance->getLocalizedFormat( IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET );
 		} finally {
 			$GLOBALS['wgLocalTZoffset'] = $reset;
 			// getWikiLocalTime mutated the LocalTime static offset; reset it to
 			// the class default so it does not leak into later test classes.
 			LocalTime::setLocalTimeOffset( 0 );
 		}
+	}
+
+	/**
+	 * @testWith ["1/2024/6/1", "June 1, 2024"]
+	 *           ["1/2024/6", "June 2024"]
+	 */
+	public function testTimeOffsetAddsNoPartsToTheDate( string $serialization, string $expected ): void {
+		$this->assertSame( $expected, $this->formatWithWikiTimeOffset( $serialization, 60 ) );
+	}
+
+	public function testWritesTheEraOfTheLanguage(): void {
+		$instance = new IntlTimeFormatter(
+			Time::doUnserialize( '2/-68' ),
+			Localizer::getInstance()->getLanguage( 'de' )
+		);
+
+		$this->assertSame( '68 v. Chr.', $instance->getLocalizedFormat() );
 	}
 
 	public function testContainsValidDateFormatRule() {
@@ -207,82 +237,35 @@ class IntlTimeFormatterTest extends TestCase {
 		return $provider;
 	}
 
-	public function localizedFormatProvider() {
-		# 0
-		$provider[] = [
+	public static function localizedFormatProvider(): iterable {
+		yield 'time' => [
 			'1/2000/12/12/1/1/20/200',
-			'en',
 			IntlTimeFormatter::LOCL_DEFAULT,
-			'01:01:20, 12 December 2000'
+			'/^December 12, 2000\D+01:01:20$/u'
 		];
 
-		# 1
-		$provider['midnight-en'] = [
+		yield 'midnight' => [
 			'1/2016/05/08/0/0/0/0',
-			'en',
 			IntlTimeFormatter::LOCL_DEFAULT,
-			'00:00:00, 8 May 2016'
+			'/^May 8, 2016\D+00:00:00$/u'
 		];
 
-		# 2
-		$provider['after-midnight'] = [
-			'1/2016/05/08/0/0/01/0',
-			'en',
-			IntlTimeFormatter::LOCL_DEFAULT,
-			'00:00:01, 8 May 2016'
-		];
-
-		# 3
-		$provider['timezone-short'] = [
+		yield 'timezone' => [
 			'1/1970/1/12/11/43/0/14',
-			'en',
 			IntlTimeFormatter::LOCL_TIMEZONE,
-			'12:43:00 BST, 12 January 1970'
+			'/^January 12, 1970\D+12:43:00\s+BST$/u'
 		];
 
-		# 4
-		// -'07:43:00 America/Cuiaba, 12 January 1970'
-		// +'08:43:00 America/Cuiaba, 12 January 1970'
-		// Because of Daylight Saving Time UTC-3/Standard Time UTC-4
-		//	$provider['timezone-long'] = array(
-		//		'1/1970/1/12/11/43/0/America/Cuiaba',
-		//		'en',
-		//		IntlTimeFormatter::LOCL_TIMEZONE,
-		//		'07:43:00 America/Cuiaba, 12 January 1970'
-		//	);
-
-		return $provider;
-	}
-
-	public static function languageDateFormatProvider(): iterable {
-		yield 'ja' => [
-			'1/2000/12/12/1/1/20/200',
-			'ja',
-			'2000年12月12日 (weekday-abbreviation-3) 01:01:20'
+		yield 'military timezone' => [
+			'1/2000/12/12/23/30/0/2',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^December 13, 2000\D+00:30:00\s+A$/u'
 		];
 
-		yield 'es' => [
-			'1/2000/12/12/1/1/20/200',
-			'es',
-			'01:01:20 12 month-abbreviation-12 2000'
-		];
-
-		yield 'ja on a Monday' => [
-			'1/2016/05/02/1/1/20/200',
-			'ja',
-			'2016年5月2日 (weekday-abbreviation-2) 01:01:20'
-		];
-
-		yield 'ja on a Sunday' => [
-			'1/2016/05/08/1/1/20/200',
-			'ja',
-			'2016年5月8日 (weekday-abbreviation-1) 01:01:20'
-		];
-
-		yield 'ja at midnight' => [
-			'1/2016/05/08/00/00/00/00',
-			'ja',
-			'2016年5月8日 (weekday-abbreviation-1) 00:00:00'
+		yield 'unknown timezone' => [
+			'1/2000/12/12/23/30/0/Foo',
+			IntlTimeFormatter::LOCL_TIMEZONE,
+			'/^December 12, 2000\D+23:30:00$/u'
 		];
 	}
 

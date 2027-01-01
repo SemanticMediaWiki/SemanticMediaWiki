@@ -134,12 +134,6 @@
                 "dic"
             ]
         ],
-        "precision": {
-            "SMW_PREC_Y": "Y",
-            "SMW_PREC_YM": "M Y",
-            "SMW_PREC_YMD": "j M Y",
-            "SMW_PREC_YMDT": "H:i:s j M Y"
-        },
         "format": [
             [
                 "SMW_Y"

@@ -543,7 +543,19 @@ class TimeValue extends DataValue {
 	 * {@inheritDoc}
 	 */
 	public function getWikiValue(): string {
-		return $this->m_wikivalue ?: strip_tags( $this->getLongWikiText() );
+		if ( $this->m_wikivalue ) {
+			return $this->m_wikivalue;
+		}
+
+		$timeValue = $this;
+
+		// Dates in the viewer's language may not read back
+		if ( str_contains( strtoupper( (string)$this->getOutputFormat() ), 'LOCL' ) ) {
+			$timeValue = clone $this;
+			$timeValue->setOutputFormat( '' );
+		}
+
+		return strip_tags( $timeValue->getLongWikiText() );
 	}
 
 	/**

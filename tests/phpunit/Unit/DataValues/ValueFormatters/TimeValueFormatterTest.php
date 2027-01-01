@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\DataValues\ValueFormatters;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use SMW\DataItems\Time;
 use SMW\DataValues\DataValue;
 use SMW\DataValues\TimeValue;
 use SMW\DataValues\ValueFormatters\TimeValueFormatter;
@@ -139,11 +140,11 @@ class TimeValueFormatterTest extends TestCase {
 
 		// HTML output carries a machine-readable datetime for assistive technology
 		$this->assertStringContainsString(
-			'<time datetime="2000-02-23T12:02:00">',
+			'<time datetime="2000-02-23T12:02:00" dir="auto">',
 			$instance->format( TimeValueFormatter::HTML_SHORT )
 		);
 		$this->assertStringContainsString(
-			'<time datetime="2000-02-23T12:02:00">',
+			'<time datetime="2000-02-23T12:02:00" dir="auto">',
 			$instance->format( TimeValueFormatter::HTML_LONG )
 		);
 
@@ -203,7 +204,7 @@ class TimeValueFormatterTest extends TestCase {
 		$instance = new TimeValueFormatter( $timeValue );
 		$output = $instance->format( TimeValueFormatter::HTML_LONG );
 
-		$this->assertStringContainsString( '<time datetime="2000-02-23T12:02:00">', $output );
+		$this->assertStringContainsString( '<time datetime="2000-02-23T12:02:00" dir="auto">', $output );
 		$this->assertStringContainsString( '2000-02-23', $output );
 	}
 
@@ -238,7 +239,7 @@ class TimeValueFormatterTest extends TestCase {
 		$instance = new TimeValueFormatter( $timeValue );
 
 		$this->assertStringContainsString(
-			'<time datetime="12000">',
+			'<time datetime="12000" dir="auto">',
 			$instance->format( TimeValueFormatter::HTML_SHORT )
 		);
 	}
@@ -436,8 +437,35 @@ class TimeValueFormatterTest extends TestCase {
 		);
 
 		$this->assertEquals(
-			'<time datetime="2015-02-28">' . $instance->getLocalizedFormat( $timeValue->getDataItem() ) . '</time>',
+			'<time datetime="2015-02-28" dir="auto">' . $instance->getLocalizedFormat( $timeValue->getDataItem() ) . '</time>',
 			$instance->format( TimeValueFormatter::HTML_LONG )
+		);
+	}
+
+	/**
+	 * Query strings and search links use the wiki value as input
+	 */
+	public function testWikiValueIsNotWrittenInTheLOCLFormat() {
+		$factory = $this->createStub( DataValueServiceFactory::class );
+		$factory->method( 'getValueFormatter' )->willReturnCallback( static fn ( $value ) => new TimeValueFormatter( $value ) );
+
+		$timeValue = new TimeValue( '_dat' );
+		$timeValue->setDataValueServiceFactory( $factory );
+		$timeValue->setDataItem( new Time( Time::CM_GREGORIAN, 2026, 11, 5, 13, 42, 57 ) );
+		$timeValue->setOption( DataValue::OPT_USER_LANGUAGE, 'ko' );
+		$timeValue->setOutputFormat( 'LOCL' );
+
+		$this->assertSame( '5 November 2026 13:42:57', $timeValue->getWikiValue() );
+		$this->assertSame( 'LOCL', $timeValue->getOutputFormat() );
+	}
+
+	public function testLOCLOutputFormatConvertsAnOldGregorianDate() {
+		$timeValue = $this->newTimeValue( '14 January 1500 Gr', 'LOCL', false );
+		$timeValue->setOption( 'smwgDVFeatures', SMW_DV_TIMEV_CM );
+
+		$this->assertSame(
+			'January 5, 1500 <sup>JL</sup>',
+			( new TimeValueFormatter( $timeValue ) )->format( TimeValueFormatter::WIKI_LONG )
 		);
 	}
 
@@ -473,8 +501,8 @@ class TimeValueFormatterTest extends TestCase {
 
 		$instance = new TimeValueFormatter( $timeValue );
 
-		$this->assertEquals(
-			'<time datetime="2015-02-28T11:12:00">12:12:00 A, 28 February 2015</time>',
+		$this->assertMatchesRegularExpression(
+			'/^<time datetime="2015-02-28T11:12:00" dir="auto">February 28, 2015\D+12:12:00\s+A<\/time>$/u',
 			$instance->format( TimeValueFormatter::HTML_LONG )
 		);
 
@@ -497,8 +525,8 @@ class TimeValueFormatterTest extends TestCase {
 
 		$instance = new TimeValueFormatter( $timeValue );
 
-		$this->assertEquals(
-			'<time datetime="2015-02-28T11:12:00">12:12:00 A, 28 (february) 2015</time>',
+		$this->assertMatchesRegularExpression(
+			'/^<time datetime="2015-02-28T11:12:00" dir="auto">\(february\) 28, 2015\D+12:12:00\s+A<\/time>$/u',
 			$instance->format( TimeValueFormatter::HTML_LONG )
 		);
 
@@ -538,7 +566,7 @@ class TimeValueFormatterTest extends TestCase {
 			$output = $instance->format( TimeValueFormatter::HTML_LONG );
 
 			$this->assertStringContainsString( '<time ', $output );
-			$this->assertStringContainsString( 'class="smw-localtime"', $output );
+			$this->assertStringContainsString( 'class="smw-localtime" dir="auto"', $output );
 			$this->assertStringContainsString( 'datetime="' . $expectedAnchor . '"', $output );
 		} finally {
 			$GLOBALS['wgLocalTZoffset'] = $reset;
@@ -672,7 +700,7 @@ class TimeValueFormatterTest extends TestCase {
 			'ISO',
 			null,
 			'',
-			'<time datetime="2000">2000</time>'
+			'<time datetime="2000" dir="auto">2000</time>'
 		];
 
 		# 4
@@ -692,7 +720,7 @@ class TimeValueFormatterTest extends TestCase {
 			'ISO',
 			null,
 			'',
-			'<time datetime="2000">2000-01-01</time>'
+			'<time datetime="2000" dir="auto">2000-01-01</time>'
 		];
 
 		# 6
@@ -712,7 +740,7 @@ class TimeValueFormatterTest extends TestCase {
 			'MEDIAWIKI',
 			null,
 			'',
-			'<time datetime="2000">2000</time>'
+			'<time datetime="2000" dir="auto">2000</time>'
 		];
 
 		# 8
@@ -752,7 +780,7 @@ class TimeValueFormatterTest extends TestCase {
 			'ISO',
 			null,
 			'',
-			'<time datetime="2000-02">2000-02</time>'
+			'<time datetime="2000-02" dir="auto">2000-02</time>'
 		];
 
 		# 12
@@ -772,7 +800,7 @@ class TimeValueFormatterTest extends TestCase {
 			'ISO',
 			null,
 			'',
-			'<time datetime="2000-02">2000-02-01</time>'
+			'<time datetime="2000-02" dir="auto">2000-02-01</time>'
 		];
 
 		# 14
@@ -782,7 +810,7 @@ class TimeValueFormatterTest extends TestCase {
 			'LOCL',
 			null,
 			'en',
-			'<time datetime="2000-02">February 2000</time>'
+			'<time datetime="2000-02" dir="auto">February 2000</time>'
 		];
 
 		return $provider;

@@ -62,7 +62,7 @@
 				"to-contain": [
 					"<span class=\"smw-factbox-value\">(smw_true_words)&#160;&#160;",
 					"SearchByProperty/:Has-20boolean/true",
-					"<span class=\"smw-factbox-value\"><time datetime=\"1991-01-12T08:56:00\">08:56:00, 12 (january) 1991</time>&#160;&#160;"
+					"<span class=\"smw-factbox-value\"><time datetime=\"1991-01-12T08:56:00\" dir=\"auto\">(january) 12, 1991.*08:56:00</time>&#160;&#160;"
 				]
 			}
 		},
