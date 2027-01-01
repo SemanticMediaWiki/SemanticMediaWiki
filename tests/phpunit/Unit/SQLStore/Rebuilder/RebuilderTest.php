@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\SQLStore\Rebuilder;
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\JobFactory;
@@ -16,6 +17,7 @@ use SMW\SQLStore\Rebuilder\Rebuilder;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
+use stdClass;
 
 /**
  * @covers \SMW\SQLStore\Rebuilder\Rebuilder
@@ -352,29 +354,16 @@ class RebuilderTest extends TestCase {
 	}
 
 	public function testRedirectRowIsCleanedUpWhenItsPageIsDispatchedInTheSameStep(): void {
-		$title = $this->createMock( Title::class );
-		$title->method( 'getNamespace' )->willReturn( NS_MAIN );
-		$title->method( 'getDBKey' )->willReturn( 'Foo' );
+		$title = $this->newTitle( NS_MAIN, 'Foo' );
 		$title->method( 'exists' )->willReturn( true );
 
 		$this->titleFactory->method( 'newFromRow' )->willReturn( $title );
 		$this->titleFactory->method( 'makeTitleSafe' )->willReturn( $title );
-		$this->entityValidator->method( 'inNamespace' )->willReturn( true );
-		$this->entityValidator->method( 'isSemanticEnabled' )->willReturn( true );
+		$this->acceptEveryEntity();
 		$this->entityValidator->method( 'isRedirect' )->willReturn( true );
-		$this->jobFactory->method( 'newUpdateJob' )->willReturn( $this->createMock( UpdateJob::class ) );
 
 		$instance = $this->newRebuilderAnswering( [
-			[ (object)[
-				'smw_id' => 600,
-				'smw_title' => 'Foo',
-				'smw_namespace' => NS_MAIN,
-				'smw_iw' => SMW_SQL3_SMWREDIIW,
-				'smw_subobject' => '',
-				'smw_sortkey' => 'Foo',
-				'smw_proptable_hash' => null,
-				'smw_rev' => null
-			] ],
+			[ $this->newEntityRow( 600, NS_MAIN, 'Foo', SMW_SQL3_SMWREDIIW ) ],
 			[ (object)[ 'page_id' => 600, 'page_namespace' => NS_MAIN, 'page_title' => 'Foo' ] ]
 		] );
 
@@ -385,6 +374,89 @@ class RebuilderTest extends TestCase {
 		$id = 600;
 
 		$instance->rebuild( $id );
+	}
+
+	public function testOnlyRedirectRowsOfPagesNotYetDispatchedAreCleanedUp(): void {
+		$this->titleFactory->method( 'newFromRow' )->willReturn( $this->newTitle( NS_MAIN, 'Foo' ) );
+		$this->titleFactory->method( 'makeTitleSafe' )->willReturn( $this->newTitle( NS_MAIN, 'Bar' ) );
+		$this->acceptEveryEntity();
+		$this->entityValidator->method( 'isRedirect' )->willReturn( true );
+
+		$instance = $this->newRebuilderAnswering( [
+			// First step: no entity, the page, then the highest page ID and entity ID
+			[],
+			[ (object)[ 'page_id' => 600, 'page_namespace' => NS_MAIN, 'page_title' => 'Foo' ] ],
+			[ [ 2000 ] ],
+			[ [ 2000 ] ],
+			// Second step: two redirect rows, no page
+			[
+				$this->newEntityRow( 601, NS_MAIN, 'Foo', SMW_SQL3_SMWREDIIW ),
+				$this->newEntityRow( 602, NS_MAIN, 'Bar', SMW_SQL3_SMWREDIIW )
+			],
+			[]
+		] );
+
+		$this->propertyTableIdReferenceDisposer->expects( $this->once() )
+			->method( 'cleanUpTableEntriesById' )
+			->with( 602 );
+
+		$id = 600;
+
+		$instance->rebuild( $id );
+		$instance->rebuild( $id );
+	}
+
+	public function testMissingPageWithSeveralEntityRowsIsDispatchedOnce(): void {
+		$this->titleFactory->method( 'makeTitleSafe' )->willReturnCallback(
+			fn ( int $namespace, string $titleKey ): Title => $this->newTitle( $namespace, $titleKey )
+		);
+		$this->acceptEveryEntity();
+
+		$instance = $this->newRebuilderAnswering( [
+			[
+				$this->newEntityRow( 600, SMW_NS_PROPERTY, 'Foo', '' ),
+				$this->newEntityRow( 601, NS_MAIN, 'Foo', '' ),
+				$this->newEntityRow( 602, SMW_NS_PROPERTY, 'Foo', '' ),
+				$this->newEntityRow( 603, NS_MAIN, 'Bar', '' )
+			],
+			[]
+		] );
+
+		$id = 600;
+
+		$instance->rebuild( $id );
+
+		$this->assertSame(
+			[ [ 's' => SMW_NS_PROPERTY . ':Foo' ], [ 's' => NS_MAIN . ':Foo' ], [ 's' => NS_MAIN . ':Bar' ] ],
+			$instance->getDispatchedEntities()
+		);
+	}
+
+	private function newTitle( int $namespace, string $dbKey ): Title&MockObject {
+		$title = $this->createMock( Title::class );
+		$title->method( 'getNamespace' )->willReturn( $namespace );
+		$title->method( 'getDBKey' )->willReturn( $dbKey );
+		$title->method( 'getPrefixedDBKey' )->willReturn( "$namespace:$dbKey" );
+
+		return $title;
+	}
+
+	private function acceptEveryEntity(): void {
+		$this->entityValidator->method( 'inNamespace' )->willReturn( true );
+		$this->entityValidator->method( 'isSemanticEnabled' )->willReturn( true );
+	}
+
+	private function newEntityRow( int $id, int $namespace, string $title, string $interwiki ): stdClass {
+		return (object)[
+			'smw_id' => $id,
+			'smw_title' => $title,
+			'smw_namespace' => $namespace,
+			'smw_iw' => $interwiki,
+			'smw_subobject' => '',
+			'smw_sortkey' => $title,
+			'smw_proptable_hash' => 'a:0:{}',
+			'smw_rev' => null
+		];
 	}
 
 	/**
