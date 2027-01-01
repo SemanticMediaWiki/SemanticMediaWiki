@@ -52,11 +52,19 @@ class SortOrderWalkPlannerTest extends TestCase {
 		$this->assertSame( 0, $this->getCandidateLimit( 50000, 0, self::MYSQL, 'Using where; Using temporary' ) );
 	}
 
+	public function testMembersOfACachedConceptAreNotWorthAWalk(): void {
+		$this->assertSame(
+			0,
+			$this->getCandidateLimit( matches: 50000, from: ' INNER JOIN `smw_concept_cache` AS t1 ON t0.smw_id=t1.s_id' )
+		);
+	}
+
 	private function getCandidateLimit(
 		int $matches,
 		int $offset = 0,
 		string $serverVersion = self::MARIADB,
-		string $planExtra = ''
+		string $planExtra = '',
+		string $from = ''
 	): int {
 		$entityCount = $this->createMock( SelectQueryBuilder::class );
 		$entityCount->method( $this->logicalNot( $this->equalTo( 'fetchField' ) ) )->willReturnSelf();
@@ -74,6 +82,7 @@ class SortOrderWalkPlannerTest extends TestCase {
 		$root->alias = 't0';
 		$root->joinTable = SQLStore::ID_TABLE;
 		$root->joinfield = 't0.smw_id';
+		$root->from = $from;
 
 		return ( new SortOrderWalkPlanner( $connection, new SubqueryQueryBuilder( $connection ) ) )->getCandidateLimit(
 			$root,
