@@ -23,8 +23,6 @@ class UpdateJobParserCacheTest extends SMWIntegrationTestCase {
 	public function testInvalidatesTheParserCacheOfAPageItParses(): void {
 		$earlier = '20200101000000';
 		$title = $this->newPageTouchedAt( $earlier );
-		// The store of integration tests gets none of the options that the SMW.Store service sets
-		$this->getStore()->setOption( 'smwgAutoRefreshSubject', true );
 
 		$this->runUpdateJob( $title );
 

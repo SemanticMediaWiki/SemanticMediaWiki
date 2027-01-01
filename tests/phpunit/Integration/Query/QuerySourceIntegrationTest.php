@@ -2,17 +2,17 @@
 
 namespace SMW\Tests\Integration\Query;
 
-use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\Query\QueryProcessor;
 use SMW\Query\QueryResult;
 use SMW\Store;
 use SMW\Tests\NonExistentQueryStore;
-use SMW\Tests\TestEnvironment;
+use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Utils\Mock\FakeQueryStore;
 
 /**
  * @group semantic-mediawiki
+ * @group Database
  * @group medium
  *
  * @license GPL-2.0-or-later
@@ -20,15 +20,18 @@ use SMW\Tests\Utils\Mock\FakeQueryStore;
  *
  * @author mwjames
  */
-class QuerySourceIntegrationTest extends TestCase {
+class QuerySourceIntegrationTest extends SMWIntegrationTestCase {
 
-	private $testEnvironment;
 	private $store;
 
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->testEnvironment = new TestEnvironment();
+		$this->store = $this->getMockBuilder( Store::class )
+			->disableOriginalConstructor()
+			->getMockForAbstractClass();
+
+		$this->setService( 'SMW.Store', $this->store );
 
 		$this->testEnvironment->addConfiguration(
 			'smwgQuerySources',
@@ -38,17 +41,6 @@ class QuerySourceIntegrationTest extends TestCase {
 				'bar'    => NonExistentQueryStore::class,
 			]
 		);
-
-		$this->store = $this->getMockBuilder( Store::class )
-			->disableOriginalConstructor()
-			->getMockForAbstractClass();
-
-		$this->testEnvironment->registerObject( 'Store', $this->store );
-	}
-
-	protected function tearDown(): void {
-		$this->testEnvironment->tearDown();
-		parent::tearDown();
 	}
 
 	public function testQueryProcessorWithDefaultSource() {

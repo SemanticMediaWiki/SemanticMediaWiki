@@ -51,9 +51,6 @@ class RenderingAfterEditTest extends SMWIntegrationTestCase {
 			MainConfigNames::CacheEpoch => '20190101000000',
 		] );
 		$this->useReplacedServices();
-
-		// The store of integration tests gets none of the options that the SMW.Store service sets
-		$this->getStore()->setOption( 'smwgAutoRefreshSubject', true );
 	}
 
 	protected function tearDown(): void {

@@ -253,8 +253,7 @@ class PageRevisitTest extends SMWIntegrationTestCase {
 		$setupFile = $this->createStub( SetupFile::class );
 		$setupFile->method( 'findIncompleteTasks' )->willReturn( $tasks );
 
-		$this->testEnvironment->registerObject( 'SetupFile', $setupFile );
-		$this->getServiceContainer()->resetServiceForTesting( 'SMW.SetupFile' );
+		$this->setService( 'SMW.SetupFile', $setupFile );
 	}
 
 	/**

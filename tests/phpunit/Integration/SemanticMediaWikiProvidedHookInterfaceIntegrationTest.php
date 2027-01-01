@@ -5,15 +5,12 @@ namespace SMW\Tests\Integration;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
-use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SMW\Connection\ConnectionManager;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
 use SMW\MediaWiki\Connection\Database;
-use SMW\MediaWiki\JobFactory;
-use SMW\MediaWiki\Jobs\UpdateJob;
 use SMW\MediaWiki\MagicWordsFinder;
 use SMW\MediaWiki\RedirectTargetFinder;
 use SMW\Parser\InTextAnnotationParser;
@@ -32,46 +29,30 @@ use SMW\SQLStore\RedirectUpdater;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\SQLStoreFactory;
 use SMW\SQLStore\SQLStoreUpdater;
-use SMW\Tests\TestEnvironment;
+use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
 use stdClass;
-use Wikimedia\ScopedCallback;
 
 /**
  * @group semantic-mediawiki
+ * @group Database
  *
  * @license GPL-2.0-or-later
  * @since 2.1
  *
  * @author mwjames
  */
-class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
+class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends SMWIntegrationTestCase {
 
 	use MockSelectQueryBuilderTrait;
 	use MockWriteQueryBuilderTrait;
 
-	private $testEnvironment;
 	private $applicationFactory;
 	private $spyLogger;
 
-	/** @var ScopedCallback[] */
-	private array $hookHandles = [];
-
 	protected function setUp(): void {
 		parent::setUp();
-
-		$updateJob = $this->getMockBuilder( UpdateJob::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$jobFactory = $this->getMockBuilder( JobFactory::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$jobFactory->expects( $this->any() )
-			->method( 'newUpdateJob' )
-			->willReturn( $updateJob );
 
 		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
 			->disableOriginalConstructor()
@@ -81,37 +62,14 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->method( 'getConnection' )
 			->willReturnCallback( [ $this, 'mockConnection' ] );
 
-		$this->testEnvironment = new TestEnvironment();
+		$this->setService( 'SMW.ConnectionManager', $connectionManager );
+
+		// SMW's own handler answers with the query result cache before the store is asked
+		$this->clearHook( 'SMW::Store::BeforeQueryResultLookupComplete' );
+
 		$this->spyLogger = $this->testEnvironment->newSpyLogger();
 
-		$this->testEnvironment->registerObject( 'ConnectionManager', $connectionManager );
-		$this->testEnvironment->registerObject( 'JobFactory', $jobFactory );
-
 		$this->applicationFactory = ApplicationFactory::getInstance();
-	}
-
-	protected function tearDown(): void {
-		// Release every scopedRegister'd hook handler. ScopedCallback::consume
-		// triggers the unregister closure that scopedRegister installed.
-		foreach ( $this->hookHandles as $handle ) {
-			ScopedCallback::consume( $handle );
-		}
-		$this->hookHandles = [];
-
-		$this->applicationFactory->clear();
-		$this->testEnvironment->tearDown();
-		parent::tearDown();
-	}
-
-	/**
-	 * Test-local equivalent of MediaWikiIntegrationTestCase::setTemporaryHook,
-	 * usable from a plain PHPUnit TestCase. Registers the handler against the
-	 * live HookContainer and tracks the ScopedCallback for tearDown cleanup.
-	 */
-	private function setHookCallback( string $hook, callable $handler ): void {
-		$this->hookHandles[] = MediaWikiServices::getInstance()
-			->getHookContainer()
-			->scopedRegister( $hook, $handler );
 	}
 
 	public function mockConnection( $id ) {
@@ -186,7 +144,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 		$store->expects( $this->once() )
 			->method( 'fetchQueryResult' );
 
-		$this->setHookCallback( 'SMW::Store::BeforeQueryResultLookupComplete', static function ( $store, $query, &$queryResult ) {
+		$this->setTemporaryHook( 'SMW::Store::BeforeQueryResultLookupComplete', static function ( $store, $query, &$queryResult ) {
 			$queryResult = 'Foo';
 			return true;
 		} );
@@ -212,7 +170,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 		$store->expects( $this->never() )
 			->method( 'fetchQueryResult' );
 
-		$this->setHookCallback( 'SMW::Store::BeforeQueryResultLookupComplete', static function ( $store, $query, &$queryResult ) {
+		$this->setTemporaryHook( 'SMW::Store::BeforeQueryResultLookupComplete', static function ( $store, $query, &$queryResult ) {
 			$queryResult = 'Foo';
 
 			// Return false to suppress additional calls to fetchQueryResult
@@ -245,13 +203,13 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->method( 'fetchQueryResult' )
 			->willReturn( $queryResult );
 
-		$this->setHookCallback( 'SMW::Store::AfterQueryResultLookupComplete', static function ( $store, &$queryResult ) {
+		$this->setTemporaryHook( 'SMW::Store::AfterQueryResultLookupComplete', static function ( $store, &$queryResult ) {
 			if ( !$queryResult instanceof QueryResult ) {
 				throw new RuntimeException( 'Expected a QueryResult instance' );
 			}
 
 			return true;
-		} );
+		}, false );
 
 		$store->getQueryResult( $query );
 	}
@@ -310,9 +268,9 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->method( 'getSemanticData' )
 			->willReturn( $semanticData );
 
-		$this->applicationFactory->registerObject( 'Store', $store );
+		$this->setService( 'SMW.Store', $store );
 
-		$this->setHookCallback( 'SMW::Factbox::BeforeContentGeneration', static function ( &$text, $semanticData ) {
+		$this->setTemporaryHook( 'SMW::Factbox::BeforeContentGeneration', static function ( &$text, $semanticData ) {
 			$text = $semanticData->getSubject()->getTitle()->getText();
 			return false;
 		} );
@@ -406,7 +364,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 		$null = 0;
 
 		$reachedTheBeforeChangeTitleCompleteHook = false;
-		$this->setHookCallback( 'SMW::SQLStore::BeforeChangeTitleComplete', static function () use ( &$reachedTheBeforeChangeTitleCompleteHook ) {
+		$this->setTemporaryHook( 'SMW::SQLStore::BeforeChangeTitleComplete', static function () use ( &$reachedTheBeforeChangeTitleCompleteHook ) {
 			$reachedTheBeforeChangeTitleCompleteHook = true;
 		} );
 
@@ -442,7 +400,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->willReturn( [] );
 
 		$reachedTheBeforeDeleteSubjectCompleteHook = false;
-		$this->setHookCallback( 'SMW::SQLStore::BeforeDeleteSubjectComplete', static function () use ( &$reachedTheBeforeDeleteSubjectCompleteHook ) {
+		$this->setTemporaryHook( 'SMW::SQLStore::BeforeDeleteSubjectComplete', static function () use ( &$reachedTheBeforeDeleteSubjectCompleteHook ) {
 			$reachedTheBeforeDeleteSubjectCompleteHook = true;
 		} );
 
@@ -480,7 +438,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->willReturn( [] );
 
 		$reachedTheAfterDeleteSubjectCompleteHook = false;
-		$this->setHookCallback( 'SMW::SQLStore::AfterDeleteSubjectComplete', static function () use ( &$reachedTheAfterDeleteSubjectCompleteHook ) {
+		$this->setTemporaryHook( 'SMW::SQLStore::AfterDeleteSubjectComplete', static function () use ( &$reachedTheAfterDeleteSubjectCompleteHook ) {
 			$reachedTheAfterDeleteSubjectCompleteHook = true;
 		} );
 
@@ -544,7 +502,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->setMethods( null )
 			->getMock();
 
-		$this->setHookCallback( 'SMW::Parser::BeforeMagicWordsFinder', static function ( &$magicWords ) {
+		$this->setTemporaryHook( 'SMW::Parser::BeforeMagicWordsFinder', static function ( &$magicWords ) {
 			$magicWords = [ 'Foo' ];
 			return true;
 		} );
@@ -563,7 +521,7 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 			->setMethods( null )
 			->getMock();
 
-		$this->setHookCallback( 'SMW::SQLStore::AddCustomFixedPropertyTables', static function ( &$customFixedProperties, &$fixedPropertyTablePrefix ) {
+		$this->setTemporaryHook( 'SMW::SQLStore::AddCustomFixedPropertyTables', static function ( &$customFixedProperties, &$fixedPropertyTablePrefix ) {
 			// Standard table prefix
 			$customFixedProperties['Foo'] = '_Bar';
 
@@ -606,11 +564,11 @@ class SemanticMediaWikiProvidedHookInterfaceIntegrationTest extends TestCase {
 
 		$store->setLogger( $this->spyLogger );
 
-		$this->setHookCallback( 'SMW::SQLStore::AfterDataUpdateComplete', static function ( $store, $semanticData, $changeOp ) use ( $test ){
+		$this->setTemporaryHook( 'SMW::SQLStore::AfterDataUpdateComplete', static function ( $store, $semanticData, $changeOp ) use ( $test ){
 			$test->is( $changeOp->getChangedEntityIdSummaryList() );
 
 			return true;
-		} );
+		}, false );
 
 		$store->updateData(
 			new SemanticData( WikiPage::newFromText( 'Foo' ) )

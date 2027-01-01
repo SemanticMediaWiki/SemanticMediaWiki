@@ -235,8 +235,8 @@ class StoreTest extends SMWIntegrationTestCase {
 	}
 
 	public function testCachedRedirectIsIgnoredOnceNoExtensionRegistersItsTarget(): void {
-		$this->testEnvironment->registerObject(
-			'EntityCache',
+		$this->setService(
+			'SMW.EntityCache',
 			new EntityCache( new HashBagOStuff(), new MapCacheLRU( 10 ) )
 		);
 
