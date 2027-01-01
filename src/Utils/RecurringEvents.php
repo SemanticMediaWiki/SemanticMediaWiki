@@ -306,15 +306,7 @@ class RecurringEvents {
 					$display_month = ( $cur_month == 0 ) ? 12 : $cur_month;
 				}
 
-				// If the date is greater than 28 for February, and it is not
-				// a leap year, change it to be a fixed 28 otherwise set it to
-				// 29 (for a leap year date)
-				if ( $cur_month == 2 && $cur_day > 28 ) {
-					$cur_day = !date( 'L', strtotime( "$cur_year-1-1" ) ) ? 28 : 29;
-				} elseif ( $cur_day > 30 ) {
-					// Check whether 31 is a valid day of a month
-					$cur_day = ( $display_month - 1 ) % 7 % 2 ? 30 : 31;
-				}
+				$cur_day = min( $cur_day, Time::getDayNumberForMonth( $display_month, $cur_year, Time::CM_GREGORIAN ) );
 
 				$date_str = "$cur_year-$display_month-$cur_day $cur_time";
 				$cur_date = $this->requireTimeValue( DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str ) );
