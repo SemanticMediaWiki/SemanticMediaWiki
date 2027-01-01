@@ -72,7 +72,9 @@ class Era {
 	 */
 	private function isInYear( array $day, int $year ): bool {
 		$gregorian = self::newGregorianCalendar();
-		$gregorian->set( $day[0], $day[1] - 1, $day[2] );
+		$gregorian->set( IntlCalendar::FIELD_YEAR, $day[0] );
+		$gregorian->set( IntlCalendar::FIELD_MONTH, $day[1] - 1 );
+		$gregorian->set( IntlCalendar::FIELD_DAY_OF_MONTH, $day[2] );
 
 		$calendar = $this->newCalendar();
 		$calendar->setTime( $gregorian->getTime() );
