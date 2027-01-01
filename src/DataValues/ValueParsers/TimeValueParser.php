@@ -105,8 +105,8 @@ class TimeValueParser implements ValueParser {
 
 	/**
 	 * Reads a time zone identifier at the end, such as "America/Argentina/Mendoza",
-	 * and turns a date with an RFC 2822 offset, such as "2018-10-11 18:23:59 +0200",
-	 * into an ISO 8601 date
+	 * and turns a date with an offset, such as "2018-10-11 18:23:59 +0200", into a
+	 * date with the offset joined to the time, or into an ISO 8601 date
 	 *
 	 * @return array{string, int|float|false, string|false} the date without the
 	 *  identifier, and the time zone offset and time zone
@@ -118,7 +118,7 @@ class TimeValueParser implements ValueParser {
 		$timzoneIdentifier = substr( $string, strrpos( $string, ' ' ) + 1 );
 
 		if ( Timezone::isValid( $timzoneIdentifier ) ) {
-			$string = str_replace( $timzoneIdentifier, '', $string );
+			$string = rtrim( substr( $string, 0, -strlen( $timzoneIdentifier ) ) );
 			$timezoneoffset = Timezone::getOffsetByAbbreviation( $timzoneIdentifier ) / 3600;
 			$timezone = Timezone::getIdByAbbreviation( $timzoneIdentifier );
 		}
@@ -126,8 +126,14 @@ class TimeValueParser implements ValueParser {
 		$offsetMarker = substr( $string, -5, 1 );
 
 		if ( ( $offsetMarker === '+' || $offsetMarker === '-' ) && substr_count( $string, ':' ) == 2 ) {
-			$string = date( 'c', strtotime( $string ) );
+			$timestamp = strtotime( $string );
+
+			if ( $timestamp !== false ) {
+				return [ gmdate( 'c', $timestamp ), $timezoneoffset, $timezone ];
+			}
 		}
+
+		$string = TimeStringParser::joinOffset( $string );
 
 		return [ $string, $timezoneoffset, $timezone ];
 	}

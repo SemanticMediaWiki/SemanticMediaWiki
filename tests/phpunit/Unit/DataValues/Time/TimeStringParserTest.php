@@ -52,6 +52,16 @@ class TimeStringParserTest extends TestCase {
 			[ 'hours' => 13, 'minutes' => 45, 'seconds' => 23, 'timeoffset' => -5.5 ],
 		];
 
+		yield 'time with an offset of less than an hour behind' => [
+			'13:45-0:30',
+			[ 'hours' => 13, 'minutes' => 45, 'seconds' => false, 'timeoffset' => -0.5 ],
+		];
+
+		yield 'time with a quarter-hour offset without a colon' => [
+			'13:45+0545',
+			[ 'hours' => 13, 'minutes' => 45, 'seconds' => false, 'timeoffset' => 5.75 ],
+		];
+
 		yield 'time with T prefix' => [
 			'T13:45:23',
 			[ 'hours' => 13, 'minutes' => 45, 'seconds' => 23, 'timeoffset' => false ],
