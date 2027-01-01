@@ -17,6 +17,7 @@ use SMW\MediaWiki\ParsoidAnnotationLinks;
 use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
+use SMW\Protection\SavedRevisions;
 use SMW\Settings;
 use SMW\SiteReadiness;
 use SMW\SQLStore\SQLStore;
@@ -72,6 +73,7 @@ class LinksUpdateCompleteTest extends TestCase {
 			$this->createStub( ParsoidAnnotationLinks::class ),
 			new PurgedPages( new JsonCodec() ),
 			new CachedRenderings(),
+			new SavedRevisions(),
 			Settings::newFromArray( [ 'smwgQueryDependencyPropertyExemptionList' => [ '_MDAT' ] ] ),
 			$this->spyLogger
 		);
@@ -90,6 +92,7 @@ class LinksUpdateCompleteTest extends TestCase {
 				$this->createStub( ParsoidAnnotationLinks::class ),
 				new PurgedPages( new JsonCodec() ),
 				new CachedRenderings(),
+				new SavedRevisions(),
 				Settings::newFromArray( [] ),
 				$logger
 			)

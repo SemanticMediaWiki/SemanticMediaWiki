@@ -3,6 +3,7 @@
 namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Deferred\LinksUpdate\LinksDeletionUpdate;
+use MediaWiki\Deferred\LinksUpdate\LinksUpdate;
 use MediaWiki\Hook\LinksUpdateCompleteHook;
 use MediaWiki\Parser\ParserOutputLinkTypes;
 use MediaWiki\Title\Title;
@@ -16,8 +17,10 @@ use SMW\MediaWiki\PurgedPages;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\NamespaceExaminer;
 use SMW\ParserData;
+use SMW\Protection\SavedRevisions;
 use SMW\Settings;
 use SMW\SiteReadiness;
+use Wikimedia\Rdbms\IDBAccessObject;
 
 /**
  * LinksUpdateComplete hook is called at the end of LinksUpdate()
@@ -44,6 +47,7 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		private readonly ParsoidAnnotationLinks $parsoidAnnotationLinks,
 		private readonly PurgedPages $purgedPages,
 		private readonly CachedRenderings $cachedRenderings,
+		private readonly SavedRevisions $savedRevisions,
 		private readonly Settings $settings,
 		private readonly LoggerInterface $logger,
 	) {
@@ -113,6 +117,10 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 			$parserData->setOption( $parserData::OPT_FORCED_UPDATE, true );
 		}
 
+		if ( $this->isNullEditOfTheLatestWikitext( $linksUpdate ) ) {
+			$parserData->setOption( $parserData::OPT_FORCED_UPDATE, true );
+		}
+
 		// A rendering that MediaWiki did not cache, such as that of RefreshLinksJob, leaves an older one in the
 		// cache, which shows what the queries found back then
 		if ( $this->cachedRenderings->contains( $parserOutput ) ) {
@@ -126,6 +134,22 @@ class LinksUpdateComplete implements LinksUpdateCompleteHook {
 		$parserData->updateStore( $opts );
 
 		return true;
+	}
+
+	/**
+	 * A null edit keeps the revision, whose data counts as stored already, but what the page's wikitext evaluates to can
+	 * have changed. Other content has no such values, and storing a schema starts change propagation to every page that
+	 * uses it. Data of an older revision must not replace that of a newer one.
+	 */
+	private function isNullEditOfTheLatestWikitext( LinksUpdate $linksUpdate ): bool {
+		$title = $linksUpdate->getTitle();
+		$revision = $linksUpdate->getRevisionRecord();
+
+		return $revision !== null
+			&& $linksUpdate->isRecursive() === false
+			&& $title->hasContentModel( CONTENT_MODEL_WIKITEXT )
+			&& $this->savedRevisions->contains( $revision->getId() )
+			&& $revision->getId() === $title->getLatestRevID( IDBAccessObject::READ_LATEST );
 	}
 
 	/**

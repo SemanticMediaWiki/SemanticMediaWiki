@@ -133,4 +133,16 @@ trait WebRequestsTrait {
 		return $this->getServiceContainer()->getWikiPageFactory()->newFromTitle( Title::newFromPageReference( $page ) );
 	}
 
+	/**
+	 * Deferred updates wait for the end of a web request
+	 */
+	private function editInWebRequest( WikiPage $page, string $text ): void {
+		$updatesWait = DeferredUpdates::preventOpportunisticUpdates();
+		$this->editPage( $page, $text );
+		unset( $updatesWait );
+
+		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
+		$this->finishTheRequest();
+	}
+
 }

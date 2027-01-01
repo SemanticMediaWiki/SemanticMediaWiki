@@ -7,7 +7,7 @@ use SMW\Protection\SavedRevisions;
 
 /**
  * Hook: PageSaveComplete, called after a page is saved, null edits included. Records who saved the revision, so
- * that its store update may change the page's protection.
+ * that its store update may change the page's protection, and LinksUpdateComplete knows a null edit from a job.
  *
  * @see https://www.mediawiki.org/wiki/Manual:Hooks/PageSaveComplete
  *
