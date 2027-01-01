@@ -153,6 +153,13 @@ class QuerySegment {
 	public ?string $ownWhere = null;
 
 	/**
+	 * The field with the linked page when this segment sorts by the names of linked pages
+	 *
+	 * @since 7.5.3
+	 */
+	public ?string $sortLinkField = null;
+
+	/**
 	 * @var string
 	 */
 	public $sortIndexField;

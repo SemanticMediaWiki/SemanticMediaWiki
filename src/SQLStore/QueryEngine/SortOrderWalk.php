@@ -75,7 +75,7 @@ class SortOrderWalk {
 			return null;
 		}
 
-		$candidateLimit = $this->planner->getCandidateLimit( $root, $sqlOptions );
+		$candidateLimit = $this->planner->getCandidateLimit( $root, $sqlOptions, $sortSegment );
 
 		if ( $candidateLimit === 0 ) {
 			return null;
@@ -90,7 +90,7 @@ class SortOrderWalk {
 	 * @param QuerySegment[] $querySegmentList
 	 */
 	private function findSortSegment( QuerySegment $root, string $orderBy, array $querySegmentList ): ?QuerySegment {
-		if ( preg_match( '/^(t\d+)\.(\w+) (?:ASC|DESC)$/', $orderBy, $matches ) !== 1 ) {
+		if ( preg_match( '/^(?:ids)?(t\d+)\.(\w+) (?:ASC|DESC)$/', $orderBy, $matches ) !== 1 ) {
 			return null;
 		}
 
@@ -114,6 +114,7 @@ class SortOrderWalk {
 			$segment->joinType === '' &&
 			!$segment->not &&
 			$this->selectsOneProperty( $root, $segment ) &&
+			!$this->hasConditionOnLinkedPage( $root, $segment ) &&
 			$this->describesResultPages( $root, $segment->alias );
 	}
 
@@ -123,6 +124,14 @@ class SortOrderWalk {
 	 */
 	private function selectsOneProperty( QuerySegment $root, QuerySegment $segment ): bool {
 		return (string)$segment->ownWhere !== '' || !str_contains( $root->from, " ON {$segment->alias}.p_id=" );
+	}
+
+	/**
+	 * Such a condition is often about the very names that the query sorts by, so that the matches come last
+	 */
+	private function hasConditionOnLinkedPage( QuerySegment $root, QuerySegment $segment ): bool {
+		return $segment->sortLinkField !== null &&
+			str_contains( $root->from, " ON {$segment->alias}.{$segment->sortLinkField}=" );
 	}
 
 	/**

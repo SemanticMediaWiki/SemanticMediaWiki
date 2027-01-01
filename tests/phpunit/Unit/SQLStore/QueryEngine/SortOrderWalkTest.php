@@ -58,6 +58,14 @@ class SortOrderWalkTest extends TestCase {
 		$this->assertNull( $this->walk( 't5.o_sortkey DESC ' ) );
 	}
 
+	public function testSortByTheNamesOfLinkedPagesIsAnsweredByTheWalk(): void {
+		$this->assertNotNull( $this->walk( 'idst3.smw_sort ASC ', sortLinkField: 'o_id' ) );
+	}
+
+	public function testSortByTheNamesOfLinkedPagesWithAConditionIsLeftToTheRegularQuery(): void {
+		$this->assertNull( $this->walk( 'idst1.smw_sort ASC ', sortLinkField: 'o_id' ) );
+	}
+
 	public function testSortByTwoColumnsIsLeftToTheRegularQuery(): void {
 		$this->assertNull( $this->walk( 't1.o_sortkey ASC , t0.smw_sort ASC ' ) );
 	}
@@ -101,16 +109,23 @@ class SortOrderWalkTest extends TestCase {
 		string $orderBy,
 		int $candidateLimit = 5000,
 		int $found = self::LIMIT,
-		string $databaseType = 'mysql'
+		string $databaseType = 'mysql',
+		?string $sortLinkField = null
 	): ?IResultWrapper {
+		$segments = [
+			...array_map( $this->newPropertySegment( ... ), [ 't1', 't2', 't3' ] ),
+			$this->newPropertySegment( 't4', ownWhere: '' ),
+			$this->newPropertySegment( 't5', ownWhere: '' ),
+		];
+
+		foreach ( $segments as $segment ) {
+			$segment->sortLinkField = $sortLinkField;
+		}
+
 		return $this->newSortOrderWalk( $candidateLimit, $found, $databaseType )->fetchResults(
 			$this->newRoot(),
 			[ 'LIMIT' => self::LIMIT, 'OFFSET' => 0, 'ORDER BY' => $orderBy ],
-			[
-				...array_map( $this->newPropertySegment( ... ), [ 't1', 't2', 't3' ] ),
-				$this->newPropertySegment( 't4', ownWhere: '' ),
-				$this->newPropertySegment( 't5', ownWhere: '' ),
-			]
+			$segments
 		);
 	}
 

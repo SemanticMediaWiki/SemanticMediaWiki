@@ -52,6 +52,34 @@ class SortOrderWalkPlannerTest extends TestCase {
 		$this->assertSame( 0, $this->getCandidateLimit( 50000, 0, self::MYSQL, 'Using where; Using temporary' ) );
 	}
 
+	public function testSortByLinkedPagesIsWorthAWalkWhenMostLinksAreOfMatches(): void {
+		$this->assertGreaterThan( 0, $this->getCandidateLimitForLinkedPageSort( matches: 50000, links: 60000 ) );
+	}
+
+	public function testSortByLinkedPagesIsNotWorthAWalkWhenFewLinksAreOfMatches(): void {
+		$this->assertSame( 0, $this->getCandidateLimitForLinkedPageSort( matches: 50000, links: 500000 ) );
+	}
+
+	public function testSortByLinkedPagesIsNotWorthAWalkOnMySQL(): void {
+		$this->assertSame(
+			0,
+			$this->getCandidateLimit(
+				50000, 0, self::MYSQL, 'Using where; Using temporary; Using filesort', links: 60000, sortLinkField: 'o_id'
+			)
+		);
+	}
+
+	public function testLinksDoNotMatterToOtherSorts(): void {
+		$this->assertGreaterThan( 0, $this->getCandidateLimit( matches: 50000, links: 500000 ) );
+	}
+
+	public function testSortByLinkedPagesIsNotWorthAWalkWhenAPatternSelectsTheMatches(): void {
+		$this->assertSame(
+			0,
+			$this->getCandidateLimitForLinkedPageSort( matches: 50000, links: 60000, where: "t2.o_hash LIKE '%77%'" )
+		);
+	}
+
 	public function testMembersOfACachedConceptAreNotWorthAWalk(): void {
 		$this->assertSame(
 			0,
@@ -59,12 +87,19 @@ class SortOrderWalkPlannerTest extends TestCase {
 		);
 	}
 
+	private function getCandidateLimitForLinkedPageSort( int $matches, int $links, string $where = '' ): int {
+		return $this->getCandidateLimit( $matches, links: $links, where: $where, sortLinkField: 'o_id' );
+	}
+
 	private function getCandidateLimit(
 		int $matches,
 		int $offset = 0,
 		string $serverVersion = self::MARIADB,
 		string $planExtra = '',
-		string $from = ''
+		int $links = 0,
+		string $from = '',
+		string $where = '',
+		?string $sortLinkField = null
 	): int {
 		$entityCount = $this->createMock( SelectQueryBuilder::class );
 		$entityCount->method( $this->logicalNot( $this->equalTo( 'fetchField' ) ) )->willReturnSelf();
@@ -74,8 +109,10 @@ class SortOrderWalkPlannerTest extends TestCase {
 		$connection->method( 'getInfo' )->willReturn( [ 'mysql' => $serverVersion ] );
 		$connection->method( 'tableName' )->willReturnArgument( 0 );
 		$connection->method( 'newSelectQueryBuilder' )->willReturn( $entityCount );
-		$connection->method( 'readQuery' )->willReturn(
-			new FakeResultWrapper( [ [ 'rows' => $matches, 'Extra' => $planExtra ] ] )
+		$connection->method( 'readQuery' )->willReturnCallback(
+			static fn ( string $sql ) => new FakeResultWrapper(
+				[ [ 'rows' => str_contains( $sql, 't1.p_id=1' ) ? $links : $matches, 'Extra' => $planExtra ] ]
+			)
 		);
 
 		$root = new QuerySegment();
@@ -83,10 +120,18 @@ class SortOrderWalkPlannerTest extends TestCase {
 		$root->joinTable = SQLStore::ID_TABLE;
 		$root->joinfield = 't0.smw_id';
 		$root->from = $from;
+		$root->where = $where;
+
+		$sortSegment = new QuerySegment();
+		$sortSegment->alias = 't1';
+		$sortSegment->joinTable = 'smw_di_wikipage';
+		$sortSegment->ownWhere = 't1.p_id=1';
+		$sortSegment->sortLinkField = $sortLinkField;
 
 		return ( new SortOrderWalkPlanner( $connection, new SubqueryQueryBuilder( $connection ) ) )->getCandidateLimit(
 			$root,
-			[ 'LIMIT' => 15, 'OFFSET' => $offset, 'ORDER BY' => 't0.smw_sort ASC ' ]
+			[ 'LIMIT' => 15, 'OFFSET' => $offset, 'ORDER BY' => 't0.smw_sort ASC ' ],
+			$sortSegment
 		);
 	}
 

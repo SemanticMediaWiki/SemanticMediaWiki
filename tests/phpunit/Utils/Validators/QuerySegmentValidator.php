@@ -54,6 +54,7 @@ class QuerySegmentValidator extends Assert {
 		$this->assertPublicProperty( $expected, $querySegment, 'where' );
 		$this->assertPublicProperty( $expected, $querySegment, 'from' );
 		$this->assertPublicProperty( $expected, $querySegment, 'queryNumber' );
+		$this->assertPublicProperty( $expected, $querySegment, 'sortLinkField' );
 	}
 
 	private function assertPublicProperty( $expected, QuerySegment $querySegment, $property ) {
