@@ -40,6 +40,12 @@ class SortOrderWalkPlanner {
 	 */
 	private const MATCHES_PER_FREE_CANDIDATE = 50;
 
+	/**
+	 * Sorting by linked pages starts with collecting every page that the property links to, however few candidates are
+	 * checked. That takes longer than the regular query when the property has many more links than there are matches.
+	 */
+	private const LINKS_PER_MATCH = 2;
+
 	public function __construct(
 		private readonly Database $connection,
 		private readonly SubqueryQueryBuilder $subqueryQueryBuilder,
@@ -49,15 +55,26 @@ class SortOrderWalkPlanner {
 	/**
 	 * @return int The number of candidates to check at most, 0 when the regular query has to run
 	 */
-	public function getCandidateLimit( QuerySegment $root, array $sqlOptions ): int {
+	public function getCandidateLimit( QuerySegment $root, array $sqlOptions, QuerySegment $sortSegment ): int {
 		// Its index only finds all members of a concept, which would be read for every candidate
 		if ( str_contains( $root->from, SQLStore::CONCEPT_CACHE_TABLE ) ) {
+			return 0;
+		}
+
+		$sortsByLinkedPages = $sortSegment->sortLinkField !== null;
+
+		// MySQL's estimates are too far off to tell when this pays off
+		if ( $sortsByLinkedPages && !$this->isMariaDB() ) {
 			return 0;
 		}
 
 		$matches = $this->estimateCollectedMatches( $root, $sqlOptions );
 
 		if ( $matches < self::MIN_MATCHES ) {
+			return 0;
+		}
+
+		if ( $sortsByLinkedPages && !$this->canCollectLinkedPages( $root, $sortSegment, $matches ) ) {
 			return 0;
 		}
 
@@ -75,13 +92,29 @@ class SortOrderWalkPlanner {
 		);
 	}
 
+	private function canCollectLinkedPages( QuerySegment $root, QuerySegment $sortSegment, int $matches ): bool {
+		// The estimate counts all rows that are compared with a pattern as matches. When few of them match, collecting
+		// the linked pages takes longer than the regular query.
+		if ( str_contains( $root->where, ' LIKE ' ) ) {
+			return false;
+		}
+
+		$links = $this->estimateRows( $this->subqueryQueryBuilder->buildPropertyRowsSQL( $sortSegment ) );
+
+		return $links <= self::LINKS_PER_MATCH * $matches;
+	}
+
+	private function estimateRows( string $sql ): int {
+		return (int)( $this->explain( $sql )[0]->rows ?? 0 );
+	}
+
 	/**
 	 * The matches that the database expects to collect before the regular query can return any, which decide what that
 	 * query costs
 	 */
 	private function estimateCollectedMatches( QuerySegment $root, array $sqlOptions ): int {
 		if ( $this->isMariaDB() ) {
-			return (int)( $this->explain( $this->subqueryQueryBuilder->buildMatchSQL( $root ) )[0]->rows ?? 0 );
+			return $this->estimateRows( $this->subqueryQueryBuilder->buildMatchSQL( $root ) );
 		}
 
 		$plan = $this->explain( $this->subqueryQueryBuilder->buildMatchingPagesSQL( $root, $sqlOptions ) );

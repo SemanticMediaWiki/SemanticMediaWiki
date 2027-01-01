@@ -196,6 +196,7 @@ class SomePropertyInterpreter implements DescriptionInterpreter {
 					'ids' . $query->alias => [ 'INNER JOIN', "ids{$query->alias}.smw_id={$query->alias}.{$o_id}" ]
 				];
 				$query->sortfields[$sortkey] = "ids{$query->alias}.smw_sort";
+				$query->sortLinkField = $o_id;
 			}
 		} else { // non-page value description
 			$query->joinfield = "{$query->alias}.s_id";

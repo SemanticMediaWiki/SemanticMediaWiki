@@ -130,7 +130,7 @@ class SubqueryQueryBuilder {
 	 *
 	 * @param QuerySegment $root
 	 * @param array $sqlOptions Requires `LIMIT` and an `ORDER BY` of one column
-	 * @param QuerySegment $sortSegment The segment whose table has the sort column, $root for a sort by page name
+	 * @param QuerySegment $sortSegment The segment of the property to sort by, $root for a sort by page name
 	 * @param int $candidateLimit
 	 */
 	public function buildSortOrderWalkSQL(
@@ -142,22 +142,36 @@ class SubqueryQueryBuilder {
 		[ $sortColumn, $direction ] = explode( ' ', trim( $sqlOptions['ORDER BY'] ) );
 
 		$isRoot = $sortSegment === $root;
-		$candidateId = $isRoot ? "{$root->alias}.smw_id" : $sortSegment->joinfield;
 
-		// Without a condition on the table, MySQL may sort all of it instead of reading the first rows from the index
-		$candidates = "SELECT $candidateId AS s_id, $sortColumn AS sf0"
-			. ' FROM ' . $this->connection->tableName( $sortSegment->joinTable ) . " AS {$sortSegment->alias}"
-			. ( $isRoot ? '' : ' WHERE ' . ( $sortSegment->ownWhere ?: "$sortColumn IS NOT NULL" ) )
-			. " ORDER BY $sortColumn $direction LIMIT $candidateLimit";
+		$linkField = $sortSegment->sortLinkField;
 
-		// A scalar subquery, because the database may turn EXISTS into a join that collects all matches first
-		$isMatch = '(SELECT 1 FROM ' . $this->connection->tableName( $root->joinTable ) . " AS {$root->alias}{$root->from}"
-			. " WHERE {$root->alias}.smw_id = candidate.s_id"
-			. ( $isRoot ? '' : " AND $sortColumn = candidate.sf0" )
-			. ( $root->where === '' ? '' : " AND ({$root->where})" )
-			. ' LIMIT 1) = 1';
+		if ( $linkField !== null ) {
+			$candidates = $this->buildLinkedPageCandidatesSQL( $sortSegment, $linkField, $direction, $candidateLimit );
+			// By id, as finding the link by the name of the linked page can take reading all links of the candidate
+			$isCandidateRow = " AND {$sortSegment->alias}.$linkField = candidate.link";
+		} else {
+			$candidateId = $isRoot ? "{$root->alias}.smw_id" : $sortSegment->joinfield;
+
+			// Without a condition on the table, MySQL may sort all of it instead of reading the first rows from the index
+			$candidates = "SELECT $candidateId AS s_id, $sortColumn AS sf0"
+				. ' FROM ' . $this->connection->tableName( $sortSegment->joinTable ) . " AS {$sortSegment->alias}"
+				. ( $isRoot ? '' : ' WHERE ' . ( $sortSegment->ownWhere ?: "$sortColumn IS NOT NULL" ) )
+				. " ORDER BY $sortColumn $direction LIMIT $candidateLimit";
+			$isCandidateRow = $isRoot ? '' : " AND $sortColumn = candidate.sf0";
+		}
 
 		$outer = self::OUTER_ALIAS;
+
+		// The order in which the index has rows with the same value, so that the candidate limit cuts them off in this order
+		$tieDirection = $linkField === null ? $direction : 'ASC';
+
+		// A scalar subquery, because the database may turn EXISTS into a join that collects all matches first. It
+		// refers to $outer, as the database would check all candidates before sorting them if it referred to those.
+		$isMatch = '(SELECT 1 FROM ' . $this->connection->tableName( $root->joinTable ) . " AS {$root->alias}{$root->from}"
+			. " WHERE {$root->alias}.smw_id = $outer.smw_id"
+			. $isCandidateRow
+			. ( $root->where === '' ? '' : " AND ({$root->where})" )
+			. ' LIMIT 1) = 1';
 
 		$limit = (int)$sqlOptions['LIMIT'];
 		$offset = (int)( $sqlOptions['OFFSET'] ?? 0 );
@@ -167,11 +181,46 @@ class SubqueryQueryBuilder {
 			. " FROM ($candidates) AS candidate"
 			. ' INNER JOIN ' . $this->connection->tableName( self::ID_TABLE ) . " AS $outer ON $outer.smw_id = candidate.s_id"
 			. " WHERE $isMatch"
-			. " ORDER BY candidate.sf0 $direction"
+			. " ORDER BY candidate.sf0 $direction, candidate.s_id $tieDirection"
 			. ' LIMIT ' . $this->innerLimit( $limit, $offset );
 
 		// A page can have several values that sort the same
-		return "SELECT DISTINCT * FROM ($matches) AS matches ORDER BY sf0 $direction LIMIT $limit OFFSET $offset";
+		return "SELECT DISTINCT * FROM ($matches) AS matches ORDER BY sf0 $direction, id $tieDirection LIMIT $limit OFFSET $offset";
+	}
+
+	/**
+	 * The names of linked pages are in another table than the links, so no index has the links in sort order. Sorting
+	 * each linked page once takes less than sorting every link.
+	 */
+	private function buildLinkedPageCandidatesSQL(
+		QuerySegment $sortSegment,
+		string $linkField,
+		string $direction,
+		int $candidateLimit
+	): string {
+		$alias = $sortSegment->alias;
+		$links = $this->connection->tableName( $sortSegment->joinTable ) . " AS $alias";
+		$where = (string)$sortSegment->ownWhere === '' ? '' : " WHERE {$sortSegment->ownWhere}";
+
+		// The addition keeps MariaDB from going through the links of all properties in an index that starts with the field
+		$linkedPages = 'SELECT ids.smw_id, ids.smw_sort'
+			. " FROM (SELECT DISTINCT $alias.$linkField + 0 AS smw_id FROM $links$where) AS linked"
+			. ' STRAIGHT_JOIN ' . $this->connection->tableName( self::ID_TABLE ) . ' AS ids ON ids.smw_id = linked.smw_id'
+			. " ORDER BY ids.smw_sort $direction LIMIT $candidateLimit";
+
+		return "SELECT {$sortSegment->joinfield} AS s_id, sorted.smw_id AS link, sorted.smw_sort AS sf0"
+			. " FROM ($linkedPages) AS sorted STRAIGHT_JOIN $links ON $alias.$linkField = sorted.smw_id$where"
+			. " ORDER BY sorted.smw_sort $direction LIMIT $candidateLimit";
+	}
+
+	/**
+	 * Builds SQL for the rows of a property that its own conditions select
+	 *
+	 * @since 7.5.3
+	 */
+	public function buildPropertyRowsSQL( QuerySegment $segment ): string {
+		return 'SELECT 1 FROM ' . $this->connection->tableName( $segment->joinTable ) . " AS {$segment->alias}"
+			. ( (string)$segment->ownWhere === '' ? '' : " WHERE {$segment->ownWhere}" );
 	}
 
 	/**

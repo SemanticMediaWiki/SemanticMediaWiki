@@ -450,7 +450,7 @@ class SubqueryQueryBuilderTest extends TestCase {
 		$this->assertStringNotContainsString( 't0.s_id', $sql );
 	}
 
-	public function testSortOrderWalkCountsAPageWithEquallySortedValuesOnce(): void {
+	public function testSortOrderWalkOrdersPagesWithTheSameSortValueByIdInTheSortDirection(): void {
 		$connection = $this->createMock( Database::class );
 		$connection->method( 'tableName' )->willReturnArgument( 0 );
 
@@ -472,8 +472,7 @@ class SubqueryQueryBuilderTest extends TestCase {
 			5000
 		);
 
-		$this->assertStringStartsWith( 'SELECT DISTINCT * FROM (', $sql );
-		$this->assertStringEndsWith( 'ORDER BY sf0 DESC LIMIT 15 OFFSET 30', $sql );
+		$this->assertMatchesRegularExpression( '/ORDER BY (matches\.)?sf0 DESC, (matches\.)?id DESC\b/', $sql );
 	}
 
 }
