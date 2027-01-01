@@ -237,19 +237,19 @@ class RecurringEvents {
 			return;
 		}
 
-		// A series repeats by the clocks of its time zone, which may change their offset between two dates
-		$location = $this->findLocation( $start_date->getDataItem() );
+		// A series repeats by the clocks of its time zone, which may show another day than UTC or change their offset
+		$timezone = $this->findTimezone( $start_date->getDataItem() );
 
-		if ( $location !== null ) {
-			$start_date = $this->requireTimeValue( $this->getTimeOnClocksOf( $location, $start_date ) );
-			$end_date = $this->getTimeOnClocksOf( $location, $end_date );
+		if ( $timezone !== null ) {
+			$start_date = $this->requireTimeValue( $this->getTimeOnClocksOf( $timezone, $start_date ) );
+			$end_date = $this->getTimeOnClocksOf( $timezone, $end_date );
 		}
 
 		// Exclude dates
 		foreach ( $excluded_dates as $date_str ) {
 			$excluded_date = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date_str );
 			$excluded_dates_jd[] = $this->getJulianDay(
-				$location === null ? $excluded_date : $this->getTimeOnClocksOf( $location, $excluded_date )
+				$timezone === null ? $excluded_date : $this->getTimeOnClocksOf( $timezone, $excluded_date )
 			);
 		}
 
@@ -276,7 +276,7 @@ class RecurringEvents {
 
 		$cur_date = $start_date;
 		$cur_date_jd = $this->getJulianDay( $cur_date );
-		$read_date_jd = $this->getJulianDayAsRead( $location, $cur_date ) ?? $cur_date_jd;
+		$read_date_jd = $this->getJulianDayAsRead( $timezone, $cur_date ) ?? $cur_date_jd;
 		$i = 0;
 
 		do {
@@ -284,7 +284,7 @@ class RecurringEvents {
 			$exclude_date = ( in_array( $read_date_jd, $excluded_dates_jd ) );
 
 			if ( !$exclude_date ) {
-				$all_date_strings[] = $cur_date->getLongWikiText() . ( $location === null ? '' : " $location" );
+				$all_date_strings[] = $cur_date->getLongWikiText() . ( $timezone === null ? '' : " $timezone" );
 			}
 
 			// Now get the next date.
@@ -361,7 +361,7 @@ class RecurringEvents {
 				$cur_date = $this->getJulianDayTimeValue( $cur_date_jd );
 			}
 
-			$read_date_jd = $this->getJulianDayAsRead( $location, $cur_date ) ?? $cur_date_jd;
+			$read_date_jd = $this->getJulianDayAsRead( $timezone, $cur_date ) ?? $cur_date_jd;
 
 			// should we stop?
 			if ( $end_date === null ) {
@@ -375,47 +375,52 @@ class RecurringEvents {
 		$all_date_strings = array_filter( array_merge( $all_date_strings, $included_dates ) );
 
 		// Set dates
-		$this->dates = $location === null ? str_replace( ' 00:00:00', '', $all_date_strings ) : $all_date_strings;
+		$this->dates = $timezone === null ? str_replace( ' 00:00:00', '', $all_date_strings ) : $all_date_strings;
 	}
 
 	/**
-	 * The "Area/Location" time zone of a date with a time
+	 * The time zone of a date with a time, unless its clocks show the time in UTC.
+	 * A letter is left out, as it cannot follow the time in the text of a date.
 	 */
-	private function findLocation( DataItem $dataItem ): ?string {
+	private function findTimezone( DataItem $dataItem ): ?string {
 		if ( !$dataItem instanceof Time || $dataItem->getPrecision() !== Time::PREC_YMDT ) {
 			return null;
 		}
 
-		$timezone = $dataItem->getTimezone();
+		$timezone = Timezone::getTimezoneLiteralById( $dataItem->getTimezone() );
 
-		return is_string( $timezone ) && Timezone::isLocation( $timezone ) ? $timezone : null;
+		if ( $timezone === false || Timezone::isMilitary( $timezone ) || Timezone::getOffsetByAbbreviation( $timezone ) === 0 ) {
+			return null;
+		}
+
+		return $timezone;
 	}
 
-	private function getTimeOnClocksOf( string $location, ?DataValue $date ): ?DataValue {
+	private function getTimeOnClocksOf( string $timezone, ?DataValue $date ): ?DataValue {
 		$dataItem = $date?->getDataItem();
 
 		if ( !$dataItem instanceof Time || $dataItem->getPrecision() !== Time::PREC_YMDT ) {
 			return $date;
 		}
 
-		$offset = Timezone::newDateTimeZone( $location )->getOffset( Timezone::newGregorianDateTime( $dataItem ) );
+		$offset = Timezone::newDateTimeZone( $timezone )->getOffset( Timezone::newGregorianDateTime( $dataItem ) );
 
 		return $this->getJulianDayTimeValue( $dataItem->getJD() + $offset / 86400 );
 	}
 
 	/**
-	 * The Julian day, on the clocks of $location, that the date has once it is
+	 * The Julian day, on the clocks of $timezone, that the date has once it is
 	 * read from its text: a time that a clock change skips is read as a later one.
-	 * Null without a location, or where the wiki language cannot read its own dates.
+	 * Null without a time zone, or where the wiki language cannot read its own dates.
 	 */
-	private function getJulianDayAsRead( ?string $location, TimeValue $date ): ?float {
-		if ( $location === null ) {
+	private function getJulianDayAsRead( ?string $timezone, TimeValue $date ): ?float {
+		if ( $timezone === null ) {
 			return null;
 		}
 
-		$readDate = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date->getLongWikiText() . " $location" );
+		$readDate = DataValueFactory::getInstance()->newDataValueByType( '_dat', $date->getLongWikiText() . " $timezone" );
 
-		return $this->getJulianDay( $this->getTimeOnClocksOf( $location, $readDate ) );
+		return $this->getJulianDay( $this->getTimeOnClocksOf( $timezone, $readDate ) );
 	}
 
 	/**

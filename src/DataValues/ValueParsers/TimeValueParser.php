@@ -75,6 +75,7 @@ class TimeValueParser implements ValueParser {
 		$this->vocabulary = Localizer::getInstance()->getDateVocabulary( $this->pageLanguageCode );
 
 		$string = $this->replaceMonthPhrases( $this->replaceEraNames( $userValue ) );
+		$string = $this->replaceMonthSpelledLikeTimezone( $string );
 		[ $string, $timezoneoffset, $timezone ] = $this->readTimezone( $string );
 		[ $tokens, $eraYear ] = $this->readTokens( DateTokenizer::tokenize( $string ) );
 
@@ -101,6 +102,38 @@ class TimeValueParser implements ValueParser {
 			$string,
 			static fn ( int $number ): string => ' ' . Components::$monthsShort[$number - 1] . ' '
 		);
+	}
+
+	/**
+	 * Reads a month name that is also a time zone, such as "Awst", Welsh for
+	 * August, like AWST, as the month in a date that has no other one. A month
+	 * comes after one number at most, so AWST is the time zone in "2026-07 AWST".
+	 */
+	private function replaceMonthSpelledLikeTimezone( string $string ): string {
+		$tokens = DateTokenizer::tokenize( $string );
+		$numberCount = 0;
+
+		foreach ( $tokens as $token ) {
+			$type = DateTokenizer::classifyBeforeMonth( $token )['type'] ?? null;
+
+			if ( $type === DateTokenizer::TYPE_NUMBER ) {
+				$numberCount++;
+			}
+
+			$monthNumber = $type === DateTokenizer::TYPE_TIMEZONE ? $this->vocabulary->findMonthNumber( $token ) : false;
+
+			if ( $monthNumber === false ) {
+				continue;
+			}
+
+			if ( $numberCount > 1 || $this->hasMonth( $this->readTokens( $tokens )[0] ) ) {
+				return $string;
+			}
+
+			return preg_replace( "/(?<!\p{L})$token(?!\p{L})/u", Components::$monthsShort[$monthNumber - 1], $string, 1 ) ?? $string;
+		}
+
+		return $string;
 	}
 
 	/**

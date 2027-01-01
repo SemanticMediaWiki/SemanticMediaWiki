@@ -1,0 +1,73 @@
+{
+	"description": "Test that a date with a short time zone name in use today, such as JST, is stored in UTC and shown in its time zone (`#LOCL#TZ`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has date",
+			"contents": "[[Has type::Date]]"
+		},
+		{
+			"page": "Example/P0476/Winter",
+			"contents": "[[Has date::15 January 2026 12:00 JST]]"
+		},
+		{
+			"page": "Example/P0476/Summer",
+			"contents": "[[Has date::15 July 2026 12:00 HST]]"
+		},
+		{
+			"page": "Example/P0476/Q.1",
+			"contents": "{{#show: Example/P0476/Winter |?Has date#ISO }} {{#show: Example/P0476/Winter |?Has date#LOCL#TZ }}"
+		},
+		{
+			"page": "Example/P0476/Q.2",
+			"contents": "{{#show: Example/P0476/Summer |?Has date#ISO }} {{#show: Example/P0476/Summer |?Has date#LOCL#TZ }}"
+		},
+		{
+			"page": "Example/P0476/Q.3",
+			"contents": "{{#ask: [[Has date::15 January 2026 03:00]] |link=none }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 ahead of UTC: stored in UTC, shown in the time zone",
+			"subject": "Example/P0476/Q.1",
+			"assert-output": {
+				"to-contain": [
+					"2026-01-15T03:00:00",
+					"January 15, 2026.*12:00:00.*JST"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 behind UTC: stored in UTC, shown in the time zone",
+			"subject": "Example/P0476/Q.2",
+			"assert-output": {
+				"to-contain": [
+					"2026-07-15T22:00:00",
+					"July 15, 2026.*12:00:00.*HST"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#2 found by its time in UTC",
+			"subject": "Example/P0476/Q.3",
+			"assert-output": {
+				"to-contain": [
+					"Example/P0476/Winter"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en"
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}

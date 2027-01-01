@@ -117,6 +117,41 @@ class TimeValueMonthTest extends SMWIntegrationTestCase {
 		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'sh' ) );
 	}
 
+	/**
+	 * @dataProvider monthSpelledLikeATimezoneProvider
+	 */
+	public function testReadsAMonthNameSpelledLikeATimezone( string $value, string $pageLanguageCode, string $expected ): void {
+		$this->setWikiLanguage( 'en' );
+
+		$this->assertSame( $expected, $this->read( $value, $pageLanguageCode ) );
+	}
+
+	public static function monthSpelledLikeATimezoneProvider(): iterable {
+		yield 'between day and year' => [ '15 Awst 2026', 'cy', '1/2026/8/15' ];
+		yield 'after the year' => [ '2026 Awst', 'cy', '1/2026/8' ];
+		yield 'after a time and another time zone' => [ '12:00 UTC 15 Awst 2026', 'cy', '1/2026/8/15/12/0/0/0' ];
+		yield 'before the same name as a time zone' => [ '15 AWST 2026 12:00 AWST', 'cy', '1/2026/8/15/4/0/0/12' ];
+		yield 'between dashes' => [ '2026-Awst-15', 'cy', '1/2026/8/15' ];
+		yield 'time zone before another month' => [ '12:00 AWST 15 Gorffennaf 2026', 'cy', '1/2026/7/15/4/0/0/12' ];
+		yield 'time zone after a month in numbers' => [ '2026-07 AWST', 'cy', '1/2026/7' ];
+		yield 'Mizo January' => [ '15 Pkt 2026', 'lus', '1/2026/1/15' ];
+	}
+
+	public function testNameIsATimezoneInADateWithAMonthNameOfTheWikiLanguage(): void {
+		$this->setWikiLanguage( 'de' );
+
+		$this->assertSame( '1/2026/7/15/4/0/0/12', $this->read( '12:00 AWST 15 Juli 2026', 'cy' ) );
+	}
+
+	public function testCaptionWritesAndReadsBackAMonthNameSpelledLikeATimezone(): void {
+		$this->setWikiLanguage( 'cy' );
+
+		$dataItem = new Time( Time::CM_GREGORIAN, 2020, 8, 5, 12, 0, 0 );
+
+		$this->assertStringContainsString( 'Awst', DataValueFactory::getInstance()->newDataValueByItem( $dataItem )->getWikiValue() );
+		$this->assertSame( $dataItem->getSerialization(), $this->readCaption( $dataItem, 'en' ) );
+	}
+
 	private function setWikiLanguage( string $languageCode ): void {
 		$this->setService( 'ContentLanguage', $this->getServiceContainer()->getLanguageFactory()->getLanguage( $languageCode ) );
 		Localizer::clear();
