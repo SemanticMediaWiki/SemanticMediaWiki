@@ -89,10 +89,6 @@ class JsonImportContentsFileDirReaderTest extends TestCase {
 	}
 
 	public function testGetContentList_WithError() {
-		$importContents = $this->getMockBuilder( ImportContents::class )
-			->disableOriginalConstructor()
-			->getMock();
-
 		$this->fileFetcher->expects( $this->atLeastOnce() )
 			->method( 'findByExtension' )
 			->willReturn( [ 'FooFile' => [] ] );
@@ -111,10 +107,34 @@ class JsonImportContentsFileDirReaderTest extends TestCase {
 
 		$instance->getContentList();
 
-		$this->assertStringContainsString(
-			'FooFile is not readable',
-			implode( '', $instance->getErrors() )
+		$this->assertSame(
+			[ 'JSON error in file FooFile: Syntax error' ],
+			$instance->getErrors()
 		);
+	}
+
+	public function testBrokenFileDoesNotStopOtherFilesFromBeingRead(): void {
+		$this->fileFetcher->method( 'findByExtension' )
+			->willReturn( [ 'a.json' => [], 'broken.json' => [], 'c.json' => [] ] );
+
+		$this->file->method( 'read' )
+			->willReturnMap( [
+				[ 'a.json', null, '{}' ],
+				[ 'broken.json', null, '{ "test": 123, }' ],
+				[ 'c.json', null, '{}' ],
+			] );
+
+		$this->contentModeller->method( 'makeContentList' )
+			->willReturn( [ new ImportContents() ] );
+
+		$instance = new JsonImportContentsFileDirReader(
+			$this->contentModeller,
+			$this->fileFetcher,
+			$this->file,
+			[ 'Foo' ]
+		);
+
+		$this->assertSame( [ 'a.json', 'c.json' ], array_keys( $instance->getContentList() ) );
 	}
 
 }

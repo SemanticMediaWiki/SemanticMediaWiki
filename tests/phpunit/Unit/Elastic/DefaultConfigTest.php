@@ -3,7 +3,6 @@
 namespace SMW\Tests\Unit\Elastic;
 
 use PHPUnit\Framework\TestCase;
-use SMW\Exception\JSONParseException;
 use SMW\Setup\ConfigBootstrap;
 
 /**
@@ -24,14 +23,7 @@ class DefaultConfigTest extends TestCase {
 	}
 
 	public function testJSONFileValidity() {
-		$jsonParseException = new JSONParseException(
-			$this->contents
-		);
-
-		$this->assertEmpty(
-			'',
-			$jsonParseException->getMessage()
-		);
+		$this->assertJson( $this->contents );
 	}
 
 	/**

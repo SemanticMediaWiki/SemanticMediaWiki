@@ -2,6 +2,7 @@
 
 namespace SMW\Tests\Unit\MediaWiki\Api;
 
+use MediaWiki\Api\ApiUsageException;
 use MediaWiki\Title\TitleFactory;
 use PHPUnit\Framework\TestCase;
 use SMW\DataItems\WikiPage;
@@ -230,6 +231,38 @@ class BrowseTest extends TestCase {
 		);
 
 		$instance->execute();
+	}
+
+	/**
+	 * @dataProvider invalidParamsProvider
+	 */
+	public function testInvalidParamsAreRejectedWithTheReason( string $params, string $expectedMessage ): void {
+		$instance = new Browse(
+			$this->apiFactory->newApiMain( [ 'action' => 'smwbrowse', 'browse' => 'property', 'params' => $params ] ),
+			'smwbrowse',
+			$this->store,
+			Settings::newFromArray( [] ),
+			$this->createMock( BagOStuff::class ),
+			$this->titleFactory
+		);
+
+		try {
+			$instance->execute();
+			$this->fail( 'Expected an ApiUsageException' );
+		} catch ( ApiUsageException $e ) {
+			$this->assertSame( $expectedMessage, $e->getMessageObject()->inLanguage( 'qqx' )->text() );
+		}
+	}
+
+	public static function invalidParamsProvider(): iterable {
+		yield 'trailing comma' => [
+			'{ "limit": 10, }',
+			'(smw-api-invalid-parameters: (invalid-json-data: (json-error-syntax)))'
+		];
+		yield 'not an object' => [
+			'5',
+			'(smw-api-invalid-parameters: (smw-api-json-object-expected))'
+		];
 	}
 
 	public function browseIdProvider() {

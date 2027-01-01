@@ -4,8 +4,8 @@ namespace SMW\MediaWiki\Api;
 
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Api\ApiMain;
+use MediaWiki\Json\FormatJson;
 use MediaWiki\Title\TitleFactory;
-use SMW\Exception\JSONParseException;
 use SMW\Exception\ParameterNotFoundException;
 use SMW\Exception\RedirectTargetUnresolvableException;
 use SMW\MediaWiki\Api\Browse\ArticleAugmentor;
@@ -53,13 +53,16 @@ class Browse extends ApiBase {
 	public function execute(): void {
 		$params = $this->extractRequestParams();
 
-		$parameters = json_decode( $params['params'], true );
+		$status = FormatJson::parse( $params['params'], FormatJson::FORCE_ASSOC );
+		$parameters = $status->getValue();
 		$res = [];
 
-		if ( json_last_error() !== JSON_ERROR_NONE || !is_array( $parameters ) ) {
-			$error = new JSONParseException( $params['params'] );
+		if ( !is_array( $parameters ) ) {
+			$reason = $status->isOK()
+				? $this->msg( 'smw-api-json-object-expected' )
+				: $this->msg( 'invalid-json-data', $status->getMessages()[0] );
 
-			$this->dieWithError( [ 'smw-api-invalid-parameters', 'JSON: ' . $error->getMessage() ] );
+			$this->dieWithError( [ 'smw-api-invalid-parameters', $reason ] );
 		}
 
 		if ( $params['browse'] === 'category' ) {
