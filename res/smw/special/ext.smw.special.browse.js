@@ -52,6 +52,7 @@
 		self.api.post( {
 			action: "smwbrowse",
 			browse: "subject",
+			uselang: self.options.lang,
 			params: JSON.stringify( {
 				subject: subject.dbkey,
 				ns: subject.ns,
@@ -82,6 +83,7 @@
 		self.api.post( {
 			action: "smwbrowse",
 			browse: "subject",
+			uselang: self.options.lang,
 			params: JSON.stringify( {
 				subject: subject[0],
 				ns: subject[1],
