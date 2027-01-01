@@ -208,11 +208,7 @@ class DataRebuilder {
 			$this->cliMsgFormatter->twoCols( 'Storage engine:', $GLOBALS['smwgDefaultStore'] )
 		);
 
-		if (
-			$this->options->has( 'page' ) ||
-			$this->options->has( 'query' ) ||
-			$this->hasFilters() ||
-			$this->options->has( 'redirects' ) ) {
+		if ( $this->hasSelection() ) {
 
 			if ( $this->options->safeGet( 'use-job', false ) ) {
 				$this->reportMessage(
@@ -232,8 +228,11 @@ class DataRebuilder {
 		return $rebuilt;
 	}
 
-	private function hasFilters(): bool {
-		return $this->filters !== [];
+	private function hasSelection(): bool {
+		return $this->options->has( 'page' ) ||
+			$this->options->has( 'query' ) ||
+			$this->filters !== [] ||
+			$this->options->has( 'redirects' );
 	}
 
 	/**
@@ -618,11 +617,10 @@ class DataRebuilder {
 			"\n" . $this->cliMsgFormatter->wordwrap( $text ) . "\n"
 		);
 
-		if ( $this->options->has( 's' ) || $this->options->has( 'e' ) ) {
+		if ( $this->leavesPagesOut() ) {
 			$text = [
-				"WARNING: -s or -e are used, so some pages will not be refreshed at all!",
-				"Data for those pages will only be available again when they have been",
-				"refreshed as well!"
+				'WARNING: The options used leave out some pages, which will have no',
+				'semantic data until they have been rebuilt as well, without -f!'
 			];
 
 			$this->reportMessage(
@@ -656,7 +654,7 @@ class DataRebuilder {
 			$this->cliMsgFormatter->firstCol( '   ... creating tables ...' )
 		);
 
-		$this->store->setupStore( $this->verbose );
+		$this->store->setup( $this->verbose );
 
 		$this->reportMessage(
 			$this->cliMsgFormatter->secondCol( '✓' )
@@ -674,6 +672,12 @@ class DataRebuilder {
 		return true;
 	}
 
+	private function leavesPagesOut(): bool {
+		return $this->hasSelection() ||
+			$this->start > 1 ||
+			$this->end !== false;
+	}
+
 	private function reportSecondRunReminder(): void {
 		$this->reportMessage(
 			$this->cliMsgFormatter->section( 'Second run' )
@@ -685,7 +689,11 @@ class DataRebuilder {
 			'for example, a category that a template adds based on a query.',
 			"\n\n",
 			'Once all pages have been rebuilt, including any queued update jobs,',
-			'run rebuildData ONE MORE TIME, without -f or any option that skips pages.'
+			'run rebuildData ONE MORE TIME, without -f or any option that skips pages.',
+			"\n\n",
+			'Pages edited during the rebuild, directly or through a template, may',
+			'also be missing from their category pages. If so, run the MediaWiki',
+			'script refreshLinks.php after the second run.'
 		];
 
 		$this->reportMessage(
