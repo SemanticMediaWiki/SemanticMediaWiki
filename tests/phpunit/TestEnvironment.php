@@ -3,7 +3,9 @@
 namespace SMW\Tests;
 
 use Exception;
+use InvalidArgumentException;
 use MediaWiki\Deferred\DeferredUpdates;
+use MediaWiki\MainConfigNames;
 use MediaWiki\MediaWikiServices;
 use SMW\DataValueFactory;
 use SMW\Localizer\Localizer;
@@ -19,6 +21,16 @@ use SMW\Tests\Utils\Validators\ValidatorFactory;
  * @author mwjames
  */
 class TestEnvironment {
+
+	/**
+	 * Static, so that the next teardown also restores what a test without one left replaced.
+	 *
+	 * @var string[]
+	 */
+	private static array $replacedServices = [];
+
+	/** @var array<string, callable>|null */
+	private static ?array $serviceWiring = null;
 
 	private readonly ApplicationFactory $applicationFactory;
 
@@ -168,20 +180,74 @@ class TestEnvironment {
 	}
 
 	/**
+	 * Replaces a service in MediaWiki's service container until tearDown(). SMW's services that were built before are
+	 * built again when next asked for, so that they get the replacement too.
+	 *
 	 * @since 2.4
+	 *
+	 * @param string $id An SMW service without its `SMW.` prefix, such as `Store`, or a MediaWiki service
+	 * @param mixed $object The replacement, or a callable that gets the ServicesFactory and returns it
+	 *
+	 * @throws InvalidArgumentException when there is no such service
 	 */
 	public function registerObject( string $id, $object ): self {
-		$this->applicationFactory->registerObject( $id, $object );
+		$name = self::getServiceName( $id );
+		$replacement = is_callable( $object ) ? $object( $this->applicationFactory ) : $object;
+
+		self::redefineService( $name, static fn () => $replacement );
+		self::$replacedServices[] = $name;
+
+		ApplicationFactory::clear();
+
 		return $this;
+	}
+
+	private static function getServiceName( string $id ): string {
+		foreach ( [ "SMW.$id", $id ] as $name ) {
+			if ( isset( self::getServiceWiring()[$name] ) ) {
+				return $name;
+			}
+		}
+
+		throw new InvalidArgumentException(
+			"Cannot replace \"$id\": MediaWiki's service container has no service named \"SMW.$id\" or \"$id\"."
+		);
+	}
+
+	/**
+	 * @return array<string, callable>
+	 */
+	private static function getServiceWiring(): array {
+		self::$serviceWiring ??= array_merge( ...array_map(
+			static fn ( string $file ): array => require $file,
+			MediaWikiServices::getInstance()->getBootstrapConfig()->get( MainConfigNames::ServiceWiringFiles )
+		) );
+
+		return self::$serviceWiring;
+	}
+
+	private static function redefineService( string $name, callable $instantiator ): void {
+		$services = MediaWikiServices::getInstance();
+		$services->resetServiceForTesting( $name );
+		$services->redefineService( $name, $instantiator );
 	}
 
 	/**
 	 * @since 2.4
 	 */
 	public function tearDown(): void {
+		self::restoreServices();
 		$this->testConfig->reset();
 		$this->applicationFactory->clear();
 		$this->dataValueFactory->clear();
+	}
+
+	private static function restoreServices(): void {
+		foreach ( self::$replacedServices as $name ) {
+			self::redefineService( $name, self::getServiceWiring()[$name] );
+		}
+
+		self::$replacedServices = [];
 	}
 
 	/**

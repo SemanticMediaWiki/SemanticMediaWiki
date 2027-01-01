@@ -36,6 +36,11 @@ class SequenceMapTest extends TestCase {
 		$this->testEnvironment->registerObject( 'SchemaFactory', $this->schemaFactory );
 	}
 
+	protected function tearDown(): void {
+		$this->testEnvironment->tearDown();
+		parent::tearDown();
+	}
+
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			SequenceMap::class,

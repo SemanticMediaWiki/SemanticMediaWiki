@@ -69,6 +69,11 @@ class PropertyValueFormatterTest extends TestCase {
 			->willReturn( $constraintValueValidator );
 	}
 
+	protected function tearDown(): void {
+		$this->testEnvironment->tearDown();
+		parent::tearDown();
+	}
+
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			PropertyValueFormatter::class,

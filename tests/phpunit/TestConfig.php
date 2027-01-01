@@ -13,11 +13,6 @@ use SMW\Services\ServicesFactory as ApplicationFactory;
 class TestConfig {
 
 	/**
-	 * @var Settings
-	 */
-	private $settings;
-
-	/**
 	 * @var array
 	 */
 	private $configurations = [];
@@ -29,17 +24,12 @@ class TestConfig {
 
 	/**
 	 * @since 3.0
-	 */
-	public function __construct() {
-		$this->settings = ApplicationFactory::getInstance()->getSettings();
-	}
-
-	/**
-	 * @since 3.0
 	 *
 	 * @param array $configurations
 	 */
 	public function set( array $configurations = [] ) {
+		$settings = ApplicationFactory::getInstance()->getSettings();
+
 		foreach ( $configurations as $key => $value ) {
 
 			if ( array_key_exists( $key, $GLOBALS ) ) {
@@ -49,7 +39,7 @@ class TestConfig {
 			}
 
 			$GLOBALS[$key] = $value;
-			$this->settings->set( $key, $value );
+			$settings->set( $key, $value );
 		}
 	}
 
@@ -57,14 +47,16 @@ class TestConfig {
 	 * @since 3.0
 	 */
 	public function reset() {
+		$settings = ApplicationFactory::getInstance()->getSettings();
+
 		foreach ( $this->configurations as $key => $value ) {
 			$GLOBALS[$key] = $value;
-			$this->settings->set( $key, $value );
+			$settings->set( $key, $value );
 		}
 
 		foreach ( $this->newKeys as $key ) {
 			unset( $GLOBALS[$key] );
-			$this->settings->delete( $key );
+			$settings->delete( $key );
 		}
 	}
 

@@ -109,8 +109,7 @@ class ServicesFactory {
 	/**
 	 * Test-override map keyed by service name. When a service name is present
 	 * here the registered object is returned by the matching accessor and by
-	 * the `singleton()`/`create()` shims. This is how
-	 * `TestEnvironment::registerObject()` injects mocked services.
+	 * the `singleton()`/`create()` shims.
 	 *
 	 * @var array<string, mixed>
 	 */
@@ -150,7 +149,8 @@ class ServicesFactory {
 	 * `MediaWikiServices` so the next test starts with a freshly-constructed
 	 * service tree. Mirrors `MediaWikiIntegrationTestCase::resetServices()`,
 	 * which SMW's unit tests do not inherit because they extend plain
-	 * `TestCase`. Production code never calls this.
+	 * `TestCase`. It keeps services that a test replaced: those are restored by
+	 * `TestEnvironment::tearDown()`. Production code never calls this.
 	 *
 	 * @since 2.0
 	 */
@@ -324,6 +324,7 @@ class ServicesFactory {
 			'HierarchyLookup' => $this->newHierarchyLookup( ...$args ),
 			'DisplayTitleFinder' => $this->newDisplayTitleFinder( ...$args ),
 			'ResultCache' => $this->getResultCache( ...$args ),
+			'JobFactory' => $this->getJobFactory(),
 
 			// Bucket-B/C SMW services constructed fresh per call.
 			'IndicatorRegistry' => $this->newIndicatorRegistry( ...$args ),
@@ -346,7 +347,6 @@ class ServicesFactory {
 			'RevisionLookup' => $this->newRevisionLookup(),
 			'DefaultSearchEngineTypeForDB' => $this->getDefaultSearchEngineTypeForDB( ...$args ),
 			'WikiPage' => $this->newWikiPage( ...$args ),
-			'JobFactory' => $this->newJobFactory(),
 			default => throw new RuntimeException( "$serviceName is an unknown service!" ),
 		};
 	}
@@ -384,11 +384,7 @@ class ServicesFactory {
 	 * @since 2.0
 	 */
 	public function newJobFactory(): JobFactory {
-		if ( array_key_exists( 'JobFactory', $this->testOverrides ) ) {
-			return $this->testOverrides['JobFactory'];
-		}
-
-		return new JobFactory();
+		return $this->getJobFactory();
 	}
 
 	/**

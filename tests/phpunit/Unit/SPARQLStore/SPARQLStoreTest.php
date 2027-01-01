@@ -13,6 +13,7 @@ use SMW\DataModel\Subobject;
 use SMW\Enum;
 use SMW\Export\Exporter;
 use SMW\Exporter\Serializer\TurtleSerializer;
+use SMW\MediaWiki\Jobs\PageUpdaterFactory;
 use SMW\MediaWiki\PageUpdater;
 use SMW\Query\Language\Description;
 use SMW\Query\Query;
@@ -460,7 +461,9 @@ class SPARQLStoreTest extends TestCase {
 		$pageUpdater->method( 'doPurgeParserCache' )->willReturnCallback( static function () use ( &$purges ): void {
 			$purges++;
 		} );
-		$this->testEnvironment->registerObject( 'PageUpdater', $pageUpdater );
+		$pageUpdaterFactory = $this->createStub( PageUpdaterFactory::class );
+		$pageUpdaterFactory->method( 'newPageUpdater' )->willReturn( $pageUpdater );
+		$this->testEnvironment->registerObject( 'PageUpdaterFactory', $pageUpdaterFactory );
 
 		$instance = new SPARQLStore( $baseStore );
 		$instance->setConnectionManager( $connectionManager );
