@@ -21,6 +21,13 @@ use SMW\Tests\Utils\Validators\StringValidator;
  */
 class RdfTestCaseProcessor extends MediaWikiIntegrationTestCase {
 
+	public const ASSERTION_KEYS = [
+		'assert-output' => [
+			'to-contain' => [],
+			'not-contain' => [],
+		],
+	];
+
 	/**
 	 * @var Store
 	 */

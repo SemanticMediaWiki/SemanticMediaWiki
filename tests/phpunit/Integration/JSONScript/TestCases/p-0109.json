@@ -16,7 +16,7 @@
 			"about": "#0 switch #info to error display, inner `smw-highlighter` is removed",
 			"subject": "P0109/1",
 			"assert-output": {
-				"n-sequence": true,
+				"in-sequence": true,
 				"to-contain": [
 					"Info: <span class=\"smw-highlighter\" data-type=\"6\" data-state=\"persistent\"",
 					"title=\"Test some error "
@@ -28,7 +28,7 @@
 			"about": "#1 inner <span> remains",
 			"subject": "P0109/2",
 			"assert-output": {
-				"n-sequence": true,
+				"in-sequence": true,
 				"to-contain": [
 					"Info: <span class=\"smw-highlighter\" data-type=\"6\" data-state=\"persistent\"",
 					"Test some &lt;span style='color:red;'&gt;error&lt;/span&gt;"

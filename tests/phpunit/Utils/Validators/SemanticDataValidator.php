@@ -21,6 +21,18 @@ use SMW\DataValueFactory;
 class SemanticDataValidator extends Assert {
 
 	/**
+	 * Keys of assertThatPropertiesAreSet() that can be used in a JSON file
+	 */
+	public const EXPECTATION_KEYS = [
+		'strict-mode-valuematch' => [],
+		'strictPropertyValueMatch' => [],
+		'propertyCount' => [],
+		'propertyKeys' => [],
+		'propertyLabels' => [],
+		'propertyValues' => [],
+	];
+
+	/**
 	 * @var bool
 	 */
 	private $strictModeForValueMatch = true;

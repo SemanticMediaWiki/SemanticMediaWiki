@@ -22,6 +22,34 @@ use SMW\Tests\Utils\Validators\StringValidator;
  */
 class QueryTestCaseProcessor extends MediaWikiIntegrationTestCase {
 
+	public const QUERY_ASSERTION_KEYS = [
+		'assert-queryresult' => [
+			'count' => [],
+			'error' => [],
+			'isFromCache' => [],
+			'results' => [],
+			'dataitems' => [],
+			'check-sorting' => [],
+			'datavalues' => [],
+		],
+	];
+
+	public const CONCEPT_ASSERTION_KEYS = [
+		'assert-queryresult' => [
+			'count' => [],
+			'error' => [],
+			'results' => [],
+		],
+	];
+
+	public const FORMAT_ASSERTION_KEYS = [
+		'assert-output' => [
+			'to-contain' => [],
+			'in-sequence' => [],
+			'not-contain' => [],
+		],
+	];
+
 	/**
 	 * @var QueryParser
 	 */
@@ -208,6 +236,14 @@ class QueryTestCaseProcessor extends MediaWikiIntegrationTestCase {
 			);
 		}
 
+		if ( $queryTestCaseInterpreter->getExpectedSubjects() !== [] ) {
+			$this->queryResultValidator->assertThatQueryResultHasSubjects(
+				$queryTestCaseInterpreter->getExpectedSubjects(),
+				$queryResult,
+				$queryTestCaseInterpreter->isAbout()
+			);
+		}
+
 		$titleFactory = MediaWikiServices::getInstance()->getTitleFactory();
 		foreach ( $queryTestCaseInterpreter->getExpectedConceptCache() as $expectedConceptCache ) {
 
@@ -240,6 +276,12 @@ class QueryTestCaseProcessor extends MediaWikiIntegrationTestCase {
 
 		$this->stringValidator->assertThatStringContains(
 			$queryTestCaseInterpreter->getExpectedFormatOuputFor( 'to-contain' ),
+			$textOutput,
+			$queryTestCaseInterpreter->isAbout()
+		);
+
+		$this->stringValidator->assertThatStringNotContains(
+			$queryTestCaseInterpreter->getExpectedFormatOuputFor( 'not-contain' ),
 			$textOutput,
 			$queryTestCaseInterpreter->isAbout()
 		);

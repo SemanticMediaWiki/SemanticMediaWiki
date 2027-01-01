@@ -22,6 +22,15 @@ use SMW\Tests\Utils\Validators\HtmlValidator;
  */
 class ParserHtmlTestCaseProcessor extends MediaWikiIntegrationTestCase {
 
+	public const ASSERTION_KEYS = [
+		'assert-output' => [
+			'to-be-valid-html' => [],
+			'to-contain' => [],
+			'not-contain' => [],
+			'onPageView' => [],
+		],
+	];
+
 	/**
 	 * @var PageReader
 	 */

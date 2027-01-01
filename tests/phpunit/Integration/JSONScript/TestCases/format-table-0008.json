@@ -69,7 +69,7 @@
 					"Special:Ask/-5B-5BHas-20text::FT0008-5D-5D/-3FHas-20text/-3FModification-20date/mainlabel%3D/offset%3D0/format%3Dtable"
 				],
 				"not-contain": [
-					"Special:Ask/-5B-5BHas-20text::FT0008-5D-5D/-3FHas-20text-23/-3FModification-20date-23=Fecha-20de-20modificación/mainlabel=/offset=0/format=table"
+					"Special:Ask/-5B-5BHas-20text::FT0008-5D-5D/-3FHas-20text-23"
 				]
 			}
 		},

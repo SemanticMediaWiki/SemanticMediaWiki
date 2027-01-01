@@ -138,6 +138,21 @@ class CustomJsonScriptTest extends JSONScriptServicesTestCaseRunner {
 }
 ```
 
+## Failing on unknown assertions
+
+An `assert-*` key that the runner does not know, or an unknown key inside one such as a misspelled `no-contain`, is
+ignored by default. From SMW 7.5.3, a runner that extends `JSONScriptServicesTestCaseRunner` can make the test fail
+instead:
+
+```php
+protected function failsOnUnknownAssertions(): bool {
+	return true;
+}
+```
+
+Only the types that `getAssertionKeys()` lists are checked. Override it to have your own types checked, or to allow
+assertions of your own in an existing type.
+
 ## Requirements
 
 Describe methods and classes require SMW 3.1+.

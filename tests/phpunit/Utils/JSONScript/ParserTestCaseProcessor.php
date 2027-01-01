@@ -13,6 +13,8 @@ use SMW\SerializerFactory;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\Utils\PageReader;
 use SMW\Tests\Utils\UtilityFactory;
+use SMW\Tests\Utils\Validators\IncomingSemanticDataValidator;
+use SMW\Tests\Utils\Validators\SemanticDataValidator;
 
 /**
  * @group semantic-mediawiki
@@ -25,6 +27,25 @@ use SMW\Tests\Utils\UtilityFactory;
  * @author mwjames
  */
 class ParserTestCaseProcessor extends MediaWikiIntegrationTestCase {
+
+	public const ASSERTION_KEYS = [
+		'assert-store' => [
+			'semantic-data' => SemanticDataValidator::EXPECTATION_KEYS + [
+				'incoming' => IncomingSemanticDataValidator::EXPECTATION_KEYS,
+			],
+		],
+		'assert-output' => [
+			'onPageView' => [ 'parameters' => UnknownAssertionFinder::ANY_KEYS ],
+			'include-head-items' => [],
+			'to-contain' => [],
+			'in-sequence' => [],
+			'not-contain' => [],
+		],
+		'assert-msgoutput' => [
+			'to-contain' => [],
+			'not-contain' => [],
+		],
+	];
 
 	/**
 	 * @var PageReader
