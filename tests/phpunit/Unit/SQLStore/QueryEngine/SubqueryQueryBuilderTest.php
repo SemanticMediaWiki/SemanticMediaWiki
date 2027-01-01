@@ -449,4 +449,31 @@ class SubqueryQueryBuilderTest extends TestCase {
 		// No invalid t0.s_id reference
 		$this->assertStringNotContainsString( 't0.s_id', $sql );
 	}
+
+	public function testSortOrderWalkCountsAPageWithEquallySortedValuesOnce(): void {
+		$connection = $this->createMock( Database::class );
+		$connection->method( 'tableName' )->willReturnArgument( 0 );
+
+		$root = new QuerySegment();
+		$root->alias = 't0';
+		$root->joinTable = 'smw_object_ids';
+		$root->from = ' INNER JOIN smw_di_time AS t1 ON t0.smw_id=t1.s_id';
+
+		$sortSegment = new QuerySegment();
+		$sortSegment->alias = 't1';
+		$sortSegment->joinTable = 'smw_di_time';
+		$sortSegment->joinfield = 't1.s_id';
+		$sortSegment->ownWhere = 't1.p_id=1';
+
+		$sql = ( new SubqueryQueryBuilder( $connection ) )->buildSortOrderWalkSQL(
+			$root,
+			[ 'LIMIT' => 15, 'OFFSET' => 30, 'ORDER BY' => 't1.o_sortkey DESC ' ],
+			$sortSegment,
+			5000
+		);
+
+		$this->assertStringStartsWith( 'SELECT DISTINCT * FROM (', $sql );
+		$this->assertStringEndsWith( 'ORDER BY sf0 DESC LIMIT 15 OFFSET 30', $sql );
+	}
+
 }

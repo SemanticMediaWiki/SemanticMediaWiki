@@ -122,6 +122,82 @@ class SubqueryQueryBuilder {
 	}
 
 	/**
+	 * Builds SQL that returns the same page of results as buildInstanceQuerySQL() by checking the first
+	 * $candidateLimit candidates in sort order one by one. Fewer rows than the LIMIT do not mean that there are no
+	 * further results.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param QuerySegment $root
+	 * @param array $sqlOptions Requires `LIMIT` and an `ORDER BY` of one column
+	 * @param QuerySegment $sortSegment The segment whose table has the sort column, $root for a sort by page name
+	 * @param int $candidateLimit
+	 */
+	public function buildSortOrderWalkSQL(
+		QuerySegment $root,
+		array $sqlOptions,
+		QuerySegment $sortSegment,
+		int $candidateLimit
+	): string {
+		[ $sortColumn, $direction ] = explode( ' ', trim( $sqlOptions['ORDER BY'] ) );
+
+		$isRoot = $sortSegment === $root;
+		$candidateId = $isRoot ? "{$root->alias}.smw_id" : $sortSegment->joinfield;
+
+		$candidates = "SELECT $candidateId AS s_id, $sortColumn AS sf0"
+			. ' FROM ' . $this->connection->tableName( $sortSegment->joinTable ) . " AS {$sortSegment->alias}"
+			. ( $isRoot || $sortSegment->ownWhere === '' ? '' : " WHERE {$sortSegment->ownWhere}" )
+			. " ORDER BY $sortColumn $direction LIMIT $candidateLimit";
+
+		// A scalar subquery, because the database may turn EXISTS into a join that collects all matches first
+		$isMatch = '(SELECT 1 FROM ' . $this->connection->tableName( $root->joinTable ) . " AS {$root->alias}{$root->from}"
+			. " WHERE {$root->alias}.smw_id = candidate.s_id"
+			. ( $isRoot ? '' : " AND $sortColumn = candidate.sf0" )
+			. ( $root->where === '' ? '' : " AND ({$root->where})" )
+			. ' LIMIT 1) = 1';
+
+		$outer = self::OUTER_ALIAS;
+
+		$limit = (int)$sqlOptions['LIMIT'];
+		$offset = (int)( $sqlOptions['OFFSET'] ?? 0 );
+
+		$matches = "SELECT $outer.smw_id AS id, $outer.smw_title AS t, $outer.smw_namespace AS ns, $outer.smw_iw AS iw,"
+			. " $outer.smw_subobject AS so, $outer.smw_sortkey AS sortkey, candidate.sf0"
+			. " FROM ($candidates) AS candidate"
+			. ' INNER JOIN ' . $this->connection->tableName( self::ID_TABLE ) . " AS $outer ON $outer.smw_id = candidate.s_id"
+			. " WHERE $isMatch"
+			. " ORDER BY candidate.sf0 $direction"
+			. ' LIMIT ' . $this->innerLimit( $limit, $offset );
+
+		// A page can have several values that sort the same
+		return "SELECT DISTINCT * FROM ($matches) AS matches ORDER BY sf0 $direction LIMIT $limit OFFSET $offset";
+	}
+
+	/**
+	 * Builds SQL for the rows that the conditions of a query segment join
+	 *
+	 * @since 7.5.3
+	 */
+	public function buildMatchSQL( QuerySegment $root ): string {
+		return 'SELECT 1 FROM ' . $this->connection->tableName( $root->joinTable ) . " AS {$root->alias}{$root->from}"
+			. ( $root->where === '' ? '' : " WHERE {$root->where}" );
+	}
+
+	/**
+	 * Builds the part of buildInstanceQuerySQL() that finds the matching pages
+	 *
+	 * @since 7.5.3
+	 */
+	public function buildMatchingPagesSQL( QuerySegment $root, array $sqlOptions ): string {
+		return $this->buildInnerSelect(
+			$root,
+			$this->buildSortfieldAliases( $root->sortfields ),
+			$sqlOptions['ORDER BY'] ?? '',
+			$this->innerLimit( (int)$sqlOptions['LIMIT'], (int)( $sqlOptions['OFFSET'] ?? 0 ) )
+		);
+	}
+
+	/**
 	 * Builds COUNT(*) SQL for a query segment.
 	 *
 	 * The root segment must read `smw_object_ids`, as ConditionBuilder anchors

@@ -13,6 +13,8 @@ use SMW\SQLStore\QueryEngine\HierarchyTempTableBuilder;
 use SMW\SQLStore\QueryEngine\OrderCondition;
 use SMW\SQLStore\QueryEngine\QueryEngine;
 use SMW\SQLStore\QueryEngine\QuerySegmentListProcessor;
+use SMW\SQLStore\QueryEngine\SortOrderWalk;
+use SMW\SQLStore\QueryEngine\SortOrderWalkPlanner;
 use SMW\SQLStore\QueryEngine\SubqueryQueryBuilder;
 use SMW\SQLStore\TableBuilder\TemporaryTableBuilder;
 use SMW\Utils\CircularReferenceGuard;
@@ -114,12 +116,19 @@ class QueryEngineFactory {
 
 		$connection = $this->store->getConnection( 'mw.db.queryengine' );
 
+		$subqueryQueryBuilder = new SubqueryQueryBuilder( $connection );
+
 		$queryEngine = new QueryEngine(
 			$this->store,
 			$this->newConditionBuilder(),
 			$this->newQuerySegmentListProcessor(),
 			new EngineOptions(),
-			new SubqueryQueryBuilder( $connection )
+			$subqueryQueryBuilder,
+			new SortOrderWalk(
+				$connection,
+				$subqueryQueryBuilder,
+				new SortOrderWalkPlanner( $connection, $subqueryQueryBuilder )
+			)
 		);
 
 		$queryEngine->setLogger(

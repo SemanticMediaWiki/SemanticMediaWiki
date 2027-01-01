@@ -146,6 +146,13 @@ class QuerySegment {
 	public $where = '';
 
 	/**
+	 * The part of $where that only concerns the table of this segment, null before the segment is processed
+	 *
+	 * @since 7.5.3
+	 */
+	public ?string $ownWhere = null;
+
+	/**
 	 * @var string
 	 */
 	public $sortIndexField;
