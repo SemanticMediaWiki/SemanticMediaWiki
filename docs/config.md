@@ -909,16 +909,6 @@ Engine-specific notes:
 ]
 ```
 
-## $smwgIgnoreExtensionRegistrationCheck
-
-When `true`, suppresses the check that verifies the extension was correctly
-registered via `wfLoadExtension`. Also disables the SMW 3.2 validation that
-detects `wfLoadExtension('SemanticMediaWiki')` being used alongside the
-deprecated `enableSemantics`.
-
-**Since:** 3.1
-**Default:** `false`
-
 ## $smwgIgnoreQueryErrors
 
 When `true`, queries execute even if errors were detected during parsing.

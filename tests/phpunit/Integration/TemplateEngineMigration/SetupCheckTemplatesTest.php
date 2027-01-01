@@ -37,7 +37,7 @@ class SetupCheckTemplatesTest extends TestCase {
 			'borderColor' => '#d33',
 			'indicator' => 'Error',
 			'logo' => 'https://example.org/logo.png',
-			'html-content' => '<div class="errorbox"><b>boom</b></div>',
+			'html-content' => '<div><b>boom</b></div>',
 		] );
 
 		$this->assertStringContainsString( '<!DOCTYPE html>', $html );
@@ -50,7 +50,7 @@ class SetupCheckTemplatesTest extends TestCase {
 		$this->assertStringContainsString( 'Setup &lt;check&gt;', $html );
 
 		// Raw, pre-rendered body HTML survives unescaped.
-		$this->assertStringContainsString( '<div class="errorbox"><b>boom</b></div>', $html );
+		$this->assertStringContainsString( '<div><b>boom</b></div>', $html );
 	}
 
 	public function testSection(): void {
@@ -76,19 +76,6 @@ class SetupCheckTemplatesTest extends TestCase {
 
 		// Pre-rendered markup survives unescaped.
 		$this->assertStringContainsString( '<p>line one<br>line two</p>', $html );
-	}
-
-	public function testErrorbox(): void {
-		$html = $this->templateParser->processTemplate( 'Errorbox', [
-			'data-template' => 'errorbox',
-			'html-text' => '<b>trace</b>',
-		] );
-
-		$this->assertStringContainsString( '<!--errorbox-->', $html );
-		$this->assertStringContainsString( '<div class="errorbox"><pre>', $html );
-
-		// Raw stack trace / markup survives unescaped.
-		$this->assertStringContainsString( '<b>trace</b>', $html );
 	}
 
 	public function testProgress(): void {

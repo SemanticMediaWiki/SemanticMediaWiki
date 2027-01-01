@@ -5,7 +5,6 @@ namespace SMW\EventDispatcher;
 use SMW\EventDispatcher\Dispatcher\GenericEventDispatcher;
 use SMW\EventDispatcher\Listener\GenericCallbackEventListener;
 use SMW\EventDispatcher\Listener\GenericEventListenerCollection;
-use SMW\EventDispatcher\Listener\NullEventListener;
 
 /**
  * @license GPL-2.0-or-later
@@ -56,15 +55,6 @@ class EventDispatcherFactory {
 	 */
 	public function newDispatchContext() {
 		return new DispatchContext();
-	}
-
-	/**
-	 * @since 1.0
-	 *
-	 * @return NullEventListener
-	 */
-	public function newNullEventListener() {
-		return new NullEventListener();
 	}
 
 	/**

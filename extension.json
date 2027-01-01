@@ -1571,10 +1571,6 @@
 			"description": "Fulltext search table options.",
 			"merge_strategy": "array_plus"
 		},
-		"IgnoreExtensionRegistrationCheck": {
-			"value": false,
-			"description": "When `true`, suppresses the check that verifies the extension was correctly registered via `wfLoadExtension`."
-		},
 		"IgnoreQueryErrors": {
 			"value": true,
 			"description": "When `true`, queries execute even if errors were detected during parsing."

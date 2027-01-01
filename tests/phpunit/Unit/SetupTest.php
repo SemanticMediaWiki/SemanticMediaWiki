@@ -66,30 +66,6 @@ class SetupTest extends TestCase {
 		);
 	}
 
-	public function testRegisterExtensionCheck() {
-		$vars = [
-			'smwgIgnoreExtensionRegistrationCheck' => true
-		];
-
-		Setup::registerExtensionCheck( $vars );
-
-		$this->assertCount(
-			1,
-			$vars
-		);
-
-		$vars = [
-			'smwgIgnoreExtensionRegistrationCheck' => false
-		];
-
-		Setup::registerExtensionCheck( $vars );
-
-		$this->assertCount(
-			2,
-			$vars
-		);
-	}
-
 	public function testHookRunOnSetupAfterInitializationComplete() {
 		$this->hookContainer->expects( $this->once() )
 			->method( 'run' )

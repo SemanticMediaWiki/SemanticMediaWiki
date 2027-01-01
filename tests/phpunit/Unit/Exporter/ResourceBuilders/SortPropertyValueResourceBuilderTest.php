@@ -6,9 +6,9 @@ use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
 use SMW\Export\ExpData;
 use SMW\Export\Exporter;
+use SMW\Exporter\Element\ExpLiteral;
 use SMW\Exporter\Element\ExpNsResource;
 use SMW\Exporter\ResourceBuilders\SortPropertyValueResourceBuilder;
-use SMW\Serializers\ExpDataSerializer;
 use SMW\Tests\TestEnvironment;
 
 /**
@@ -24,13 +24,11 @@ class SortPropertyValueResourceBuilderTest extends TestCase {
 
 	private $dataItemFactory;
 	private $testEnvironment;
-	private $expDataSerializer;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->dataItemFactory = new DataItemFactory();
 		$this->testEnvironment = new TestEnvironment();
-		$this->expDataSerializer = new ExpDataSerializer();
 
 		$this->testEnvironment->resetPoolCacheById( Exporter::POOLCACHE_ID );
 	}
@@ -83,12 +81,7 @@ class SortPropertyValueResourceBuilderTest extends TestCase {
 			$dataItem
 		);
 
-		$res = json_encode( $this->expDataSerializer->serialize( $expData ) );
-
-		$this->assertStringNotContainsString(
-			'sort|http:\/\/semantic-mediawiki.org\/swivt\/1.0#|swivt',
-			$res
-		);
+		$this->assertSame( [], $this->getSortValues( $expData ) );
 	}
 
 	public function testAddResourceValueFor_SKEYPropertyWithEnabledCollationField() {
@@ -108,17 +101,7 @@ class SortPropertyValueResourceBuilderTest extends TestCase {
 			$dataItem
 		);
 
-		$res = json_encode( $this->expDataSerializer->serialize( $expData ) );
-
-		$this->assertStringContainsString(
-			'sort|http:\/\/semantic-mediawiki.org\/swivt\/1.0#|swivt',
-			$res
-		);
-
-		$this->assertStringContainsString(
-			'http:\/\/www.w3.org\/2001\/XMLSchema#string',
-			$res
-		);
+		$this->assertSortValueIsString( $expData );
 	}
 
 	public function testAddResourceValueFor_SKEYPropertyWithEnabledCollationFieldOnBlobItem() {
@@ -138,17 +121,21 @@ class SortPropertyValueResourceBuilderTest extends TestCase {
 			$dataItem
 		);
 
-		$res = json_encode( $this->expDataSerializer->serialize( $expData ) );
+		$this->assertSortValueIsString( $expData );
+	}
 
-		$this->assertStringContainsString(
-			'sort|http:\/\/semantic-mediawiki.org\/swivt\/1.0#|swivt',
-			$res
-		);
+	/**
+	 * @return ExpLiteral[]
+	 */
+	private function getSortValues( ExpData $expData ): array {
+		return $expData->getValues( Exporter::getInstance()->newExpNsResourceById( 'swivt', 'sort' ) );
+	}
 
-		$this->assertStringContainsString(
-			'http:\/\/www.w3.org\/2001\/XMLSchema#string',
-			$res
-		);
+	private function assertSortValueIsString( ExpData $expData ): void {
+		$sortValues = $this->getSortValues( $expData );
+
+		$this->assertCount( 1, $sortValues );
+		$this->assertSame( 'http://www.w3.org/2001/XMLSchema#string', $sortValues[0]->getDatatype() );
 	}
 
 }

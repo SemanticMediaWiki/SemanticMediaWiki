@@ -116,11 +116,7 @@ class UpdateEntityCollation extends Maintenance {
 			"\n" . $cliMsgFormatter->head()
 		);
 
-		$intl = 'N/A';
-
-		if ( extension_loaded( 'intl' ) ) {
-			$intl = phpversion( 'intl' ) . ' / ' . INTL_ICU_VERSION;
-		}
+		$intl = phpversion( 'intl' ) . ' / ' . INTL_ICU_VERSION;
 
 		$this->messageReporter->reportMessage(
 			"\n" . $cliMsgFormatter->twoCols( 'Intl / ICU:', $intl )

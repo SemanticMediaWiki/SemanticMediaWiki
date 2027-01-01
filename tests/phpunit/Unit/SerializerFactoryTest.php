@@ -8,12 +8,9 @@ use PHPUnit\Framework\TestCase;
 use Serializers\Serializer;
 use SMW\DataItems\WikiPage;
 use SMW\DataModel\SemanticData;
-use SMW\Deserializers\ExpDataDeserializer;
 use SMW\Deserializers\SemanticDataDeserializer;
-use SMW\Export\ExpData;
 use SMW\Query\QueryResult;
 use SMW\SerializerFactory;
-use SMW\Serializers\ExpDataSerializer;
 use SMW\Serializers\QueryResultSerializer;
 use SMW\Serializers\SemanticDataSerializer;
 use SMW\Store;
@@ -67,24 +64,6 @@ class SerializerFactoryTest extends TestCase {
 		$this->assertInstanceOf(
 			QueryResultSerializer::class,
 			$instance->newQueryResultSerializer()
-		);
-	}
-
-	public function testCanConstructExpDataSerializer() {
-		$instance = new SerializerFactory( $this->store );
-
-		$this->assertInstanceOf(
-			ExpDataSerializer::class,
-			$instance->newExpDataSerializer()
-		);
-	}
-
-	public function testCanConstructExpDataDeserializer() {
-		$instance = new SerializerFactory( $this->store );
-
-		$this->assertInstanceOf(
-			ExpDataDeserializer::class,
-			$instance->newExpDataDeserializer()
 		);
 	}
 
@@ -145,15 +124,6 @@ class SerializerFactoryTest extends TestCase {
 			$queryResult
 		];
 
-		# 2
-		$queryResult = $this->getMockBuilder( ExpData::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$provider[] = [
-			$queryResult
-		];
-
 		return $provider;
 	}
 
@@ -163,11 +133,6 @@ class SerializerFactoryTest extends TestCase {
 		# 0
 		$provider[] = [
 			[ 'serializer' => SemanticDataSerializer::class, 'subject' => 'Foo#0##' ]
-		];
-
-		# 1
-		$provider[] = [
-			[ 'serializer' => ExpDataSerializer::class ]
 		];
 
 		return $provider;

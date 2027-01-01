@@ -6,11 +6,8 @@ use Deserializers\Deserializer;
 use OutOfBoundsException;
 use Serializers\Serializer;
 use SMW\DataModel\SemanticData;
-use SMW\Deserializers\ExpDataDeserializer;
 use SMW\Deserializers\SemanticDataDeserializer;
-use SMW\Export\ExpData;
 use SMW\Query\QueryResult;
-use SMW\Serializers\ExpDataSerializer;
 use SMW\Serializers\QueryResultSerializer;
 use SMW\Serializers\SemanticDataSerializer;
 
@@ -44,8 +41,6 @@ class SerializerFactory {
 			$serializer = $this->newSemanticDataSerializer();
 		} elseif ( $object instanceof QueryResult ) {
 			$serializer = $this->newQueryResultSerializer();
-		} elseif ( $object instanceof ExpData ) {
-			$serializer = $this->newExpDataSerializer();
 		}
 
 		if ( !$serializer instanceof Serializer ) {
@@ -70,9 +65,6 @@ class SerializerFactory {
 			switch ( $serialization['serializer'] ) {
 				case 'SMW\Serializers\SemanticDataSerializer':
 					$deserializer = $this->newSemanticDataDeserializer();
-					break;
-				case 'SMW\Serializers\ExpDataSerializer':
-					$deserializer = $this->newExpDataDeserializer();
 					break;
 			}
 		}
@@ -109,24 +101,6 @@ class SerializerFactory {
 	 */
 	public function newQueryResultSerializer(): QueryResultSerializer {
 		return new QueryResultSerializer();
-	}
-
-	/**
-	 * @since 2.2
-	 *
-	 * @return ExpDataSerializer
-	 */
-	public function newExpDataSerializer(): ExpDataSerializer {
-		return new ExpDataSerializer();
-	}
-
-	/**
-	 * @since 2.2
-	 *
-	 * @return ExpDataDeserializer
-	 */
-	public function newExpDataDeserializer(): ExpDataDeserializer {
-		return new ExpDataDeserializer();
 	}
 
 }

@@ -53,7 +53,7 @@ class TextSanitizer {
 		}
 
 		return [
-			'ICU (Intl) PHP-extension' => ( extension_loaded( 'intl' ) ? INTL_ICU_VERSION : '(Disabled)' ),
+			'ICU (Intl) PHP-extension' => INTL_ICU_VERSION,
 			'LanguageDetector' => $languageDetector
 		];
 	}
@@ -198,33 +198,10 @@ class TextSanitizer {
 	 * @return array
 	 */
 	private function tokenize( string $text, int|string|null $language, array|string $exemptionList ): array {
-		$hasIcu = class_exists( IntlRuleBasedBreakIterator::class );
-		if ( $hasIcu ) {
-			$tokens = $this->tokenizeWithIcu( $text, $language );
-			$joined = implode( ' ', $tokens );
+		$tokens = $this->tokenizeWithIcu( $text, $language );
+		$joined = implode( ' ', $tokens );
 
-			return $this->tokenizeWithGenericRegex( $joined, $exemptionList );
-		}
-
-		$hasCjk = (bool)preg_match( '/[\x{4e00}-\x{9fa5}]/u', $text );
-		if ( $hasCjk ) {
-			$hasJapanese = (bool)preg_match( '/[\x{3040}-\x{309F}\x{30A0}-\x{30FF}]/u', $text );
-
-			if ( $hasJapanese ) {
-				$segmenter = new JaTinySegmenterTokenizer();
-				$tokens = $segmenter->tokenize( $text );
-			} else {
-				$tokens = $this->tokenizeWithNgram( $text );
-			}
-
-			$joined = implode( ' ', $tokens );
-			$tokens = $this->tokenizeWithCjkRegex( $joined, $exemptionList );
-			$joined = implode( ' ', $tokens );
-
-			return $this->tokenizeWithGenericRegex( $joined, $exemptionList );
-		}
-
-		return $this->tokenizeWithGenericRegex( $text, $exemptionList );
+		return $this->tokenizeWithGenericRegex( $joined, $exemptionList );
 	}
 
 	/**
@@ -287,56 +264,6 @@ class TextSanitizer {
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Port of CJKSimpleCharacterRegExTokenizer::tokenize()
-	 *
-	 * @param string $text
-	 * @param string|array $exemptionList
-	 *
-	 * @return array
-	 */
-	private function tokenizeWithCjkRegex( string $text, string|array $exemptionList ): array {
-		// @phan-suppress-next-line PhanParamSuspiciousOrder The pattern is the text to change
-		$pattern = str_replace(
-			$exemptionList,
-			'',
-			'([\s\、，,。／？《》〈〉；：""＂〃＇｀［］｛｝＼｜～！－＝＿＋）（()＊…—─％￥…◆★◇□■【】＃·啊吧把并被才从的得当对但到地而该过个给还和叫将就可来了啦里没你您哪那呢去却让使是时省随他我为现县向像象要由矣已以也又与于在之这则最乃\/\(\)\[\]{}<>\r\n"]|(?<!\d)\.(?!\d))'
-		);
-
-		$result = preg_split( '/' . $pattern . '/u', $text, -1, PREG_SPLIT_NO_EMPTY );
-
-		if ( $result !== false ) {
-			return $result;
-		}
-
-		return [];
-	}
-
-	/**
-	 * Port of NGramTokenizer::createNGrams() without marker support
-	 *
-	 * @param string $text
-	 * @param int $ngramSize
-	 *
-	 * @return array
-	 */
-	private function tokenizeWithNgram( string|array $text, $ngramSize = 2 ): array {
-		$ngramList = [];
-
-		// Text is already lowercased by sanitize() before reaching here
-		$textLength = mb_strlen( $text, 'UTF-8' );
-
-		for ( $i = 0; $i < $textLength; ++$i ) {
-			if ( $i + $ngramSize > $textLength ) {
-				continue;
-			}
-
-			$ngramList[] = mb_substr( $text, $i, $ngramSize, 'UTF-8' );
-		}
-
-		return $ngramList;
 	}
 
 	/**

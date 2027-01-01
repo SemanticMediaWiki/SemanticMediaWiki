@@ -1,11 +1,5 @@
 {
 	"$messages" : "Contains messages and keys used within this JSON to avoid duplicate text representations",
-	"smw-setupcheck-dependency-error": {
-		"en": "Dependency error"
-	},
-	"smw-setupcheck-registry-error": {
-		"en": "Registry error"
-	},
 	"smw-setupcheck-error": {
 		"en": "Error"
 	},
@@ -33,9 +27,6 @@
 	"smw-setupcheck-db-minimum-title":{
 		"en": "Minimum version"
 	},
-	"smw-setupcheck-stack-trace":{
-		"en": "Stack trace"
-	},
 	"smw-setupcheck-how-to-fix-error": {
 		"en": "How can I fix this error?"
 	},
@@ -47,21 +38,6 @@
 	},
 	"smw-setupcheck-requires-db-minimum-version": {
 		"en": "During the installation, the setup check found that the minimum requirement for the database environment defined by Semantic MediaWiki didn't match with the version available and is the reason why the installation of Semantic MediaWiki was aborted."
-	},
-	"smw-setupcheck-dependency-requires-semanticmediawiki":{
-		"en": "The reported extension requires Semantic MediaWiki to be enabled which is currently <b>not</b> the case thus adding <code>wfLoadExtension( 'SemanticMediaWiki' )</code> to <code>LocalSettings.php</code> should resolve the dependency error."
-	},
-	"smw-setupcheck-dependency-multiple-requires-semanticmediawiki":{
-		"en": "The reported extensions require Semantic MediaWiki to be enabled which is currently <b>not</b> the case thus adding <code>wfLoadExtension( 'SemanticMediaWiki' )</code> to <code>LocalSettings.php</code> should resolve the dependency error."
-	},
-	"smw-setupcheck-dependency-error-multiple": {
-		"en": "It was reported that multiple extensions have failed their dependencies including:"
-	},
-	"smw-setupcheck-enablesemantics-assistance": {
-		"en": "Information about <a href='https://www.semantic-mediawiki.org/wiki/Help:Installation'>installation</a> is available on the corresponding help page, you may also ask the <a href='https://www.semantic-mediawiki.org/wiki/Help:Getting_support'>project support</a> for assistance."
-	},
-	"smw-setupcheck-remove-wfloadextension": {
-		"en": "<code>enableSemantics</code> is deprecated. Remove it from <code>LocalSettings.php</code> and use only <code>wfLoadExtension( 'SemanticMediaWiki' )</code>."
 	},
 	"smw-setupcheck-administrator-assistance":{
 		"en": "An administrator (or any person with administrator rights) has to run either MediaWiki's <a href='https://www.mediawiki.org/wiki/Manual:Update.php'>update.php</a> or Semantic MediaWiki's <a href='https://www.semantic-mediawiki.org/wiki/Help:SetupStore.php'>setupStore.php</a> maintenance script."
@@ -80,24 +56,6 @@
 	},
 	"smw-setupcheck-reason-for-invalid-upgrade-key": {
 		"en": "Semantic MediaWiki's internal database structure has changed and requires some adjustments to be fully functional. There can be several reasons including:<ul><li>Changes to the list of fixed properties and may require additional table(s)</li><li>Changes to the overall table structure or indices requirements</li><li>Changes to the selected storage or query engine</li><li>Changes to the required <a href='https://www.semantic-mediawiki.org/wiki/Entity_collation'>entity collation</a></li></ul>"
-	},
-	"smw-setupcheck-registry-enablesemantics-conflict": {
-		"en": "<code>LocalSettings.php</code> contains both <code>enableSemantics</code> and <code>wfLoadExtension( 'SemanticMediaWiki' )</code> forcing the ExtensionRegistry to abort the registration process."
-	},
-	"smw-setupcheck-registry-invalid-wfloadextension-use" : {
-		"en": "<code>wfLoadExtension( 'SemanticMediaWiki' )</code> was used to enable Semantic MediaWiki which conflicts with <code>enableSemantics</code>."
-	},
-	"smw-setupcheck-stack-trace-abort-condition": {
-		"en": "The following stack trace may indicate which program (or extension) caused an abort condition."
-	},
-	"smw-setupcheck-registry-invalid-access":{
-		"en": "Some program (or extension) tried to access function(s) of Semantic MediaWiki without being correctly enabled."
-	},
-	"smw-setupcheck-registry-requires-enablesemantics": {
-		"en": "To use Semantic MediaWiki or functions of it, it is necessary to add <code>wfLoadExtension( 'SemanticMediaWiki' )</code> to your <code>LocalSettings.php</code>."
-	},
-	"smw-setupcheck-config-profile": {
-		"en": "Please check the spelling and location of available <a href='https://www.semantic-mediawiki.org/wiki/Config_preloading'>default profiles</a> in your <code>LocalSettings.php</code>."
 	},
 	"smw-setupcheck-in-maintenance-mode": {
 		"en": "The system is currently undergoing an <a href='https://www.semantic-mediawiki.org/wiki/Help:Upgrade'>upgrade</a> of the <a href='https://www.semantic-mediawiki.org/'>Semantic MediaWiki</a> extension together with its data repository and we would like to ask you for your patience and allow the maintenance to continue before the wiki can be made accessible again."
