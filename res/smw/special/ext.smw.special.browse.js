@@ -36,6 +36,7 @@
 	browse.prototype.setContext = function( context ) {
 		this.context = context;
 		this.options = context.data( 'mw-smw-browse-options' );
+		this.shownOptions = this.options;
 
 		return this;
 	}
@@ -47,24 +48,40 @@
 	browse.prototype.requestHTML = function() {
 
 		var self = this,
-			subject = self.context.data( 'mw-smw-browse-subject' );
+			subject = self.context.data( 'mw-smw-browse-subject' ),
+			options = self.options;
 
-		self.api.post( {
+		var request = self.api.post( {
 			action: "smwbrowse",
 			browse: "subject",
-			uselang: self.options.lang,
+			uselang: options.lang,
 			params: JSON.stringify( {
 				subject: subject.dbkey,
 				ns: subject.ns,
 				iw: subject.iw,
 				subobject: subject.subobject,
-				options: self.options,
+				options: options,
 				type: 'html'
 			} )
-		} ).done( function( data ) {
-			self.context.find( '.smw-browse-content' ).replaceWith( data.query );
+		} );
+
+		// A late answer must not replace that of a newer request
+		self.latestRequest = request;
+
+		request.done( function( data ) {
+			if ( request !== self.latestRequest ) {
+				return;
+			}
+
+			self.shownOptions = options;
+			self.context.html( data.query );
 			self.triggerEvents();
-		} ).fail ( function( xhr, status, error ) {
+		} ).fail( function( xhr, status, error ) {
+			if ( request !== self.latestRequest ) {
+				return;
+			}
+
+			self.options = self.shownOptions;
 			self.reportError( xhr, status, error );
 		} );
 	}
@@ -72,35 +89,12 @@
 	/**
 	 * @since 3.0
 	 * @method
+	 *
+	 * @param {Object} opts
 	 */
-	browse.prototype.doUpdate = function( opts  ) {
-
-		var self = this,
-			subject = self.context.data( 'mw-smw-browse-subject' );
-
-		subject = subject.split( "#" );
-
-		self.api.post( {
-			action: "smwbrowse",
-			browse: "subject",
-			uselang: self.options.lang,
-			params: JSON.stringify( {
-				subject: subject[0],
-				ns: subject[1],
-				iw: subject[2],
-				subobject: subject[3],
-				options: $.extend( self.options, opts ),
-				type: 'html'
-			} )
-		} ).done( function( data ) {
-			self.context.find( '.smw-browse-search' ).remove();
-			self.context.find( '.smw-browse-modules' ).remove();
-			self.context.find( '.smw-factbox' ).replaceWith( data.query );
-
-			self.triggerEvents();
-		} ).fail ( function( xhr, status, error ) {
-			self.reportError( xhr, status, error );
-		} );
+	browse.prototype.doUpdate = function( opts ) {
+		this.options = $.extend( {}, this.options, opts );
+		this.requestHTML();
 	}
 
 	/**
@@ -160,43 +154,36 @@
 		} );
 	}
 
-	var instance = new browse(
-		new mw.Api()
-	);
+	var linkOptions = {
+		'.smw-browse-hide-group': { "group": "hide" },
+		'.smw-browse-show-group': { "group": "show" },
+		'.smw_browse_hide_incoming': { "dir": "out", "offset": 0 },
+		'.smw_browse_show_incoming': { "dir": "both" }
+	};
 
 	$( document ).ready( function() {
-
-		/**
-		 * Group related actions
-		 */
-		$( document ).on( 'click', '.smw-browse-hide-group', function( event ) {
-			instance.doUpdate( { "group": "hide" } );
-			event.preventDefault();
-		} );
-
-		$( document ).on( 'click', '.smw-browse-show-group', function( event ) {
-			instance.doUpdate( { "group": "show" } );
-			event.preventDefault();
-		} );
-
-		/**
-		 * Incoming, outgoing related actions
-		 */
-		$( document ).on( 'click', '.smw_browse_hide_incoming', function( event ) {
-			instance.doUpdate( { "dir": "out" } );
-			event.preventDefault();
-		} );
-
-		$( document ).on( 'click', '.smw_browse_show_incoming', function( event ) {
-			instance.doUpdate( { "dir": "both" } );
-			event.preventDefault();
-		} );
 
 		$( '.smw-browse' ).each( function() {
 			if ( !$( this )[0].dataset.mwSmwBrowseSubject ) {
 				return;
 			}
-			instance.setContext( $( this ) ).requestHTML();
+
+			var context = $( this ),
+				instance = new browse( new mw.Api() );
+
+			instance.setContext( context ).requestHTML();
+
+			$.each( linkOptions, function( selector, opts ) {
+				context.on( 'click', selector, function( event ) {
+					// Leave opening the link in a new tab or window to the browser
+					if ( event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) {
+						return;
+					}
+
+					event.preventDefault();
+					instance.doUpdate( opts );
+				} );
+			} );
 		} );
 
 		var form = $( this ).find( '.smw-browse-search' );
