@@ -8,7 +8,6 @@ use SMW\EventDispatcher\Dispatcher\GenericEventDispatcher;
 use SMW\EventDispatcher\EventDispatcherFactory;
 use SMW\EventDispatcher\Listener\GenericCallbackEventListener;
 use SMW\EventDispatcher\Listener\GenericEventListenerCollection;
-use SMW\EventDispatcher\Listener\NullEventListener;
 
 /**
  * @covers \SMW\EventDispatcher\EventDispatcherFactory
@@ -53,15 +52,6 @@ class EventDispatcherFactoryTest extends TestCase {
 		$this->assertInstanceOf(
 			GenericEventDispatcher::class,
 			$instance->newGenericEventDispatcher()
-		);
-	}
-
-	public function testCanConstructNullEventListener() {
-		$instance = new EventDispatcherFactory();
-
-		$this->assertInstanceOf(
-			NullEventListener::class,
-			$instance->newNullEventListener()
 		);
 	}
 

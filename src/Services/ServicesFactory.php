@@ -90,7 +90,6 @@ use SMW\SQLStore\QueryDependencyLinksStoreFactory;
 use SMW\Store;
 use SMW\StoreFactory;
 use SMW\Utils\Stats;
-use SMW\Utils\TempFile;
 use Wikimedia\ObjectCache\BagOStuff;
 use Wikimedia\Rdbms\IConnectionProvider;
 use WikiPage;
@@ -331,13 +330,12 @@ class ServicesFactory {
 			'ParserData' => $this->newParserData( ...$args ),
 			'LinksProcessor' => $this->newLinksProcessor(),
 			'MessageFormatter' => $this->newMessageFormatter( ...$args ),
-			'PageUpdater' => $this->newPageUpdater( ...$args ),
+			'PageUpdater' => $this->newPageUpdater(),
 			'ContentParser' => $this->newContentParser( ...$args ),
 			// @deprecated since 7.5.0, use MediaWiki's DeferredUpdates
 			'DeferredCallableUpdate' => $this->newDeferredCallableUpdate( ...$args ),
 			// @deprecated since 7.5.0, use MediaWiki's DeferredUpdates
 			'DeferredTransactionalCallableUpdate' => $this->newDeferredTransactionalCallableUpdate( ...$args ),
-			'TempFile' => $this->newTempFile(),
 			'PostProcHandler' => $this->newPostProcHandler( ...$args ),
 			'QueryResultStore' => $this->newQueryResultStore( ...$args ),
 			'Stats' => $this->newStats( ...$args ),
@@ -653,20 +651,12 @@ class ServicesFactory {
 	/**
 	 * @since 2.5
 	 */
-	public function newPageUpdater( $connection = null ): PageUpdater {
+	public function newPageUpdater(): PageUpdater {
 		if ( array_key_exists( 'PageUpdater', $this->testOverrides ) ) {
 			return $this->testOverrides['PageUpdater'];
 		}
 
-		if ( $connection === null ) {
-			$connection = $this->getStore()->getConnection( 'mw.db' );
-		}
-
-		$pageUpdater = new PageUpdater( $connection );
-
-		$pageUpdater->setLogger(
-			LoggerFactory::getInstance( 'smw' )
-		);
+		$pageUpdater = new PageUpdater();
 
 		// https://phabricator.wikimedia.org/T154427
 		// It is unclear what changed in MW 1.29 but it has been observed that
@@ -1061,13 +1051,6 @@ class ServicesFactory {
 		);
 
 		return $propertyRestrictionExaminer;
-	}
-
-	/**
-	 * @since 7.0.0
-	 */
-	public function newTempFile(): TempFile {
-		return new TempFile();
 	}
 
 	/**

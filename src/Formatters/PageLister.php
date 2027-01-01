@@ -2,21 +2,17 @@
 
 namespace SMW\Formatters;
 
-use MediaWiki\Title\Title;
 use SMW\DataItems\WikiPage;
-use SMW\Localizer\Localizer;
 use SMW\Query\Language\Conjunction;
 use SMW\Query\Language\Description;
 use SMW\Query\Language\ValueDescription;
 use SMW\Query\PrintRequest;
 use SMW\Query\Query;
 use SMW\RequestOptions;
-use SMW\StoreFactory;
 
 /**
- * Helper class to generate HTML lists of wiki pages, with support for paged
- * navigation using the from/until and limit settings as in MediaWiki's
- * CategoryPage.
+ * Builds the request options and queries for paged lists of wiki pages, using
+ * the from/until and limit settings as in MediaWiki's CategoryPage.
  *
  * The class attempts to allow as much code as possible to be shared among
  * different places where similar lists are used.
@@ -30,71 +26,6 @@ use SMW\StoreFactory;
  * @author Jeroen De Dauw
  */
 class PageLister {
-
-	/**
-	 * Constructor
-	 */
-	public function __construct(
-		protected $mDiWikiPages,
-		protected $mDiProperty,
-		protected $mLimit,
-		protected $mFrom = '',
-		protected $mUntil = '',
-	) {
-	}
-
-	/**
-	 * Generates the prev/next link part to the HTML code of the top and
-	 * bottom section of the page. Whether and how these links appear
-	 * depends on specified boundaries, limit, and results. The title is
-	 * required to create a link to the right page. The query array gives
-	 * optional further parameters to append to all navigation links.
-	 */
-	public function getNavigationLinks( Title $title, array $query = [] ): string {
-		$limitText = Localizer::getInstance()->getUserLanguage()->formatNum( $this->mLimit );
-
-		$resultCount = count( $this->mDiWikiPages );
-		$beyondLimit = ( $resultCount > $this->mLimit );
-
-		if ( $this->mUntil !== null && $this->mUntil !== '' ) {
-			if ( $beyondLimit ) {
-				$first = StoreFactory::getStore()->getWikiPageSortKey( $this->mDiWikiPages[1] );
-			} else {
-				$first = '';
-			}
-
-			$last = $this->mUntil;
-		} elseif ( $beyondLimit || ( $this->mFrom !== null && $this->mFrom !== '' ) ) {
-			$first = $this->mFrom;
-
-			if ( $beyondLimit ) {
-				$last = StoreFactory::getStore()->getWikiPageSortKey( $this->mDiWikiPages[$resultCount - 1] );
-			} else {
-				$last = '';
-			}
-		} else {
-			return '';
-		}
-
-		$prevLink = wfMessage( 'smw-prev', $limitText )->escaped();
-		if ( $first !== '' ) {
-			$prevLink = $this->makeSelfLink( $title, $prevLink, $query + [ 'until' => $first ] );
-		}
-
-		$nextLink = wfMessage( 'smw-next', $limitText )->escaped();
-		if ( $last !== '' ) {
-			$nextLink = $this->makeSelfLink( $title, $nextLink, $query + [ 'from' => $last ] );
-		}
-
-		return "($prevLink) ($nextLink)";
-	}
-
-	/**
-	 * Format an HTML link with the given text and parameters.
-	 */
-	protected function makeSelfLink( Title $title, $linkText, array $parameters ): string {
-		return smwfGetLinker()->link( $title, $linkText, [], $parameters );
-	}
 
 	/**
 	 * Make RequestOptions suitable for obtaining a list of results for

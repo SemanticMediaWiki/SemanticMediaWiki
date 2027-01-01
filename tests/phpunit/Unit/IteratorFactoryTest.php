@@ -5,11 +5,9 @@ namespace SMW\Tests\Unit;
 use ArrayIterator;
 use Iterator;
 use PHPUnit\Framework\TestCase;
-use SMW\Exception\FileNotFoundException;
 use SMW\IteratorFactory;
 use SMW\Iterators\AppendIterator;
 use SMW\Iterators\ChunkedIterator;
-use SMW\Iterators\CsvFileIterator;
 use SMW\Iterators\MappingIterator;
 use SMW\Iterators\ResultIterator;
 use Wikimedia\Rdbms\ResultWrapper;
@@ -69,17 +67,6 @@ class IteratorFactoryTest extends TestCase {
 		$this->assertInstanceOf(
 			AppendIterator::class,
 			$instance->newAppendIterator()
-		);
-	}
-
-	public function testCanConstructCsvFileIterator() {
-		$instance = new IteratorFactory();
-
-		$this->expectException( FileNotFoundException::class );
-
-		$this->assertInstanceOf(
-			CsvFileIterator::class,
-			$instance->newCsvFileIterator( 'Foo' )
 		);
 	}
 

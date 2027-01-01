@@ -21,39 +21,6 @@ use Wikimedia\ObjectCache\HashBagOStuff;
 class SetupCheck {
 
 	/**
-	 * Semantic MediaWiki was loaded or accessed but not correctly enabled.
-	 */
-	const ERROR_EXTENSION_LOAD = 'ERROR_EXTENSION_LOAD';
-
-	/**
-	 * Semantic MediaWiki was loaded or accessed but not correctly enabled.
-	 */
-	const ERROR_EXTENSION_INVALID_ACCESS = 'ERROR_EXTENSION_INVALID_ACCESS';
-
-	/**
-	 * A user tried to use `wfLoadExtension( 'SemanticMediaWiki' )` and
-	 * the deprecated `enableSemantics` at the same time, causing the
-	 * ExtensionRegistry to throw an "Uncaught Exception: It was attempted
-	 * to load SemanticMediaWiki twice ..."
-	 */
-	const ERROR_EXTENSION_REGISTRY = 'ERROR_EXTENSION_REGISTRY';
-
-	/**
-	 * A dependency (extension, MediaWiki) causes an error
-	 */
-	const ERROR_EXTENSION_DEPENDENCY = 'ERROR_EXTENSION_DEPENDENCY';
-
-	/**
-	 * Multiple dependencies (extension, MediaWiki) caused an error
-	 */
-	const ERROR_EXTENSION_DEPENDENCY_MULTIPLE = 'ERROR_EXTENSION_DEPENDENCY_MULTIPLE';
-
-	/**
-	 * Extension doesn't match MediaWiki or the PHP requirement.
-	 */
-	const ERROR_EXTENSION_INCOMPATIBLE = 'ERROR_EXTENSION_INCOMPATIBLE';
-
-	/**
 	 * Extension doesn't match the DB requirement for Semantic MediaWiki.
 	 */
 	const ERROR_DB_REQUIREMENT_INCOMPATIBLE = 'ERROR_DB_REQUIREMENT_INCOMPATIBLE';
@@ -62,11 +29,6 @@ class SetupCheck {
 	 * The upgrade key has change causing the schema to be invalid
 	 */
 	const ERROR_SCHEMA_INVALID_KEY = 'ERROR_SCHEMA_INVALID_KEY';
-
-	/**
-	 * A selected default profile could not be loaded or is unknown.
-	 */
-	const ERROR_CONFIG_PROFILE_UNKNOWN = 'ERROR_CONFIG_PROFILE_UNKNOWN';
 
 	/**
 	 * The system is currently in a maintenance window
@@ -81,7 +43,6 @@ class SetupCheck {
 		'section' => 'Section',
 		'version' => 'Version',
 		'paragraph' => 'Paragraph',
-		'errorbox' => 'Errorbox',
 		'db-requirement' => 'DbRequirement',
 	];
 
@@ -105,13 +66,6 @@ class SetupCheck {
 	private bool $sentHeader = true;
 
 	private string $errorType = '';
-
-	private string $errorMessage = '';
-
-	/**
-	 * @var string
-	 */
-	private $traceString = '';
 
 	/**
 	 * @since 3.1
@@ -209,39 +163,12 @@ class SetupCheck {
 	}
 
 	/**
-	 * @since 3.1
-	 *
-	 * @param string $traceString
-	 */
-	public function setTraceString( $traceString ): void {
-		$this->traceString = $traceString;
-	}
-
-	/**
-	 * @since 3.2
-	 *
-	 * @param string $errorMessage
-	 */
-	public function setErrorMessage( string $errorMessage ): void {
-		$this->errorMessage = $errorMessage;
-	}
-
-	/**
 	 * @since 3.2
 	 *
 	 * @param string $errorType
 	 */
 	public function setErrorType( string $errorType ): void {
 		$this->errorType = $errorType;
-	}
-
-	/**
-	 * @since 3.2
-	 *
-	 * @return bool
-	 */
-	public function isError( string $error ): bool {
-		return $this->errorType === $error;
 	}
 
 	/**
@@ -366,7 +293,7 @@ class SetupCheck {
 		 * Actual output form
 		 */
 		foreach ( $template['output_form'] as $value ) {
-			$content .= $this->createContent( $value, $type );
+			$content .= $this->renderElement( $value['type'], $this->createCopy( $value['text'] ), $type );
 		}
 
 		/**
@@ -384,15 +311,6 @@ class SetupCheck {
 			}
 		}
 
-		/**
-		 * Special handling for the stack trace output
-		 */
-		if ( isset( $template['stack_trace'] ) && $this->traceString !== '' ) {
-			foreach ( $template['stack_trace'] as $value ) {
-				$content .= $this->createContent( $value, $type );
-			}
-		}
-
 		if ( isset( $template['indicator_title'] ) ) {
 			$indicator_title = $this->createCopy( $template['indicator_title'] );
 		}
@@ -407,24 +325,9 @@ class SetupCheck {
 		return $error;
 	}
 
-	private function createContent( array $value, string $type ): string {
-		if ( $value['text'] === 'ERROR_TEXT' ) {
-			$text = str_replace( "\n", '<br>', $this->errorMessage );
-		} elseif ( $value['text'] === 'ERROR_TEXT_MULTIPLE' ) {
-			$errors = explode( "\n", $this->errorMessage );
-			$text = '<ul><li>' . implode( '</li><li>', array_filter( $errors ) ) . '</li></ul>';
-		} elseif ( $value['text'] === 'TRACE_STRING' ) {
-			$text = $this->traceString;
-		} else {
-			$text = $this->createCopy( $value['text'] );
-		}
-
-		return $this->renderElement( $value['type'], $text, $type );
-	}
-
 	/**
 	 * Renders one of the element templates (`section`, `version`, `paragraph`,
-	 * `errorbox`, `db-requirement`) for the given JSON `type`.
+	 * `db-requirement`) for the given JSON `type`.
 	 */
 	private function renderElement( string $elementType, string $text, string $codeType = '' ): string {
 		// The type is expected to match a defined template and in an event
@@ -437,9 +340,9 @@ class SetupCheck {
 			'data-template' => $elementType,
 		];
 
-		// `paragraph` and `errorbox` carry pre-rendered markup (raw); `section`
-		// shows a plain escaped heading.
-		if ( $elementType === 'paragraph' || $elementType === 'errorbox' ) {
+		// `paragraph` carries pre-rendered markup (raw); `section` shows a
+		// plain escaped heading.
+		if ( $elementType === 'paragraph' ) {
 			$viewModel['html-text'] = $text;
 		} else {
 			$viewModel['text'] = $text;

@@ -5,7 +5,6 @@ namespace SMW;
 use Iterator;
 use SMW\Iterators\AppendIterator;
 use SMW\Iterators\ChunkedIterator;
-use SMW\Iterators\CsvFileIterator;
 use SMW\Iterators\MappingIterator;
 use SMW\Iterators\ResultIterator;
 use Wikimedia\Rdbms\ResultWrapper;
@@ -52,18 +51,6 @@ class IteratorFactory {
 	 */
 	public function newAppendIterator(): AppendIterator {
 		return new AppendIterator();
-	}
-
-	/**
-	 * @since 3.0
-	 */
-	public function newCsvFileIterator(
-		string $file,
-		bool $parseHeader = false,
-		string $delimiter = "\t",
-		int $length = 8000
-	): CsvFileIterator {
-		return new CsvFileIterator( $file, $parseHeader, $delimiter, $length );
 	}
 
 }

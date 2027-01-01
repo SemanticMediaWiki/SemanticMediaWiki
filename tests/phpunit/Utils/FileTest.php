@@ -33,6 +33,19 @@ class FileTest extends TestCase {
 		$instance->write( 'abc/Foo', '' );
 	}
 
+	public function testWrittenAndAppendedContentsCanBeRead(): void {
+		$file = tempnam( sys_get_temp_dir(), 'smw' );
+		$instance = new File();
+
+		$instance->write( $file, 'Foo' );
+		$instance->write( $file, 'Bar', FILE_APPEND );
+		$contents = $instance->read( $file );
+		$instance->delete( $file );
+
+		$this->assertSame( 'FooBar', $contents );
+		$this->assertFalse( $instance->exists( $file ) );
+	}
+
 	public function testDir() {
 		$this->assertIsString(
 

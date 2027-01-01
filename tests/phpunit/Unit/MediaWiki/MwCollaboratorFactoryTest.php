@@ -3,7 +3,6 @@
 namespace SMW\Tests\Unit\MediaWiki;
 
 use MediaWiki\Language\Language;
-use MediaWiki\Parser\Parser;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
@@ -19,8 +18,6 @@ use SMW\MediaWiki\PageInfoProvider;
 use SMW\MediaWiki\RedirectTargetFinder;
 use SMW\MediaWiki\Renderer\HtmlColumnListRenderer;
 use SMW\MediaWiki\Renderer\HtmlFormRenderer;
-use SMW\MediaWiki\Renderer\HtmlTableRenderer;
-use SMW\MediaWiki\Renderer\HtmlTemplateRenderer;
 use SMW\MediaWiki\Renderer\WikitextTemplateRenderer;
 use SMW\MediaWiki\RevisionGuard;
 use SMW\Services\ServicesFactory as ApplicationFactory;
@@ -107,15 +104,6 @@ class MwCollaboratorFactoryTest extends TestCase {
 		$this->assertInstanceOf(
 			HtmlFormRenderer::class,
 			$instance->newHtmlFormRenderer( $title, $language )
-		);
-	}
-
-	public function testCanConstructHtmlTableRenderer() {
-		$instance = new MwCollaboratorFactory( new ApplicationFactory() );
-
-		$this->assertInstanceOf(
-			HtmlTableRenderer::class,
-			$instance->newHtmlTableRenderer()
 		);
 	}
 
@@ -218,21 +206,6 @@ class MwCollaboratorFactoryTest extends TestCase {
 		$this->assertInstanceOf(
 			WikitextTemplateRenderer::class,
 			$instance->newWikitextTemplateRenderer()
-		);
-	}
-
-	public function testCanConstructHtmlTemplateRenderer() {
-		$parser = $this->getMockBuilder( Parser::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$instance = new MwCollaboratorFactory(
-			$this->applicationFactory
-		);
-
-		$this->assertInstanceOf(
-			HtmlTemplateRenderer::class,
-			$instance->newHtmlTemplateRenderer( $parser )
 		);
 	}
 

@@ -4,7 +4,6 @@ namespace SMW\MediaWiki\Hooks;
 
 use MediaWiki\Html\Html;
 use MediaWiki\Output\Hook\BeforePageDisplayHook;
-use MediaWiki\Output\OutputPage;
 use MediaWiki\Skin\SkinComponentUtils;
 use MediaWiki\Title\Title;
 use MediaWiki\User\Options\UserOptionsLookup;
@@ -33,32 +32,6 @@ class BeforePageDisplay implements BeforePageDisplayHook {
 		private readonly Settings $settings,
 		private readonly SetupFile $setupFile,
 	) {
-	}
-
-	/**
-	 * Static handler used during extension boot to inform the user when
-	 * the extension was loaded but not enabled.
-	 *
-	 * @since 7.0.0
-	 */
-	public static function informAboutExtensionAvailability( OutputPage $outputPage ): void {
-		if (
-			defined( 'SMW_EXTENSION_LOADED' ) ||
-			!empty( $GLOBALS['smwgIgnoreExtensionRegistrationCheck'] ) ) {
-			return;
-		}
-
-		$title = $outputPage->getTitle();
-
-		if ( $title === null || !$title->isSpecial( 'Version' ) ) {
-			return;
-		}
-
-		$outputPage->prependHTML( Html::errorBox(
-			'Semantic MediaWiki was installed but not enabled on this wiki. ' .
-			'Please consult the <a href="https://www.semantic-mediawiki.org/wiki/Extension_registration">help page</a> ' .
-			'for instructions and further assistances.'
-		) );
 	}
 
 	/**

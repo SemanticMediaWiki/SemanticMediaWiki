@@ -20,10 +20,6 @@ class Tokenizer {
 	 * @return array
 	 */
 	public static function tokenize( $text ): array {
-		if ( !class_exists( IntlRuleBasedBreakIterator::class ) ) {
-			return explode( ' ', $text );
-		}
-
 		// As for CJK, this returns better results as trying to split tokens
 		// by a single character
 		$intlRuleBasedBreakIterator = IntlRuleBasedBreakIterator::createWordInstance( 'en' );

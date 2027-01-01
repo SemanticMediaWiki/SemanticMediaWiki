@@ -34,11 +34,6 @@ return [
 	 */
 
 	/**
-	 * @see $smwgIgnoreExtensionRegistrationCheck
-	 */
-	'smwgIgnoreExtensionRegistrationCheck' => true,
-
-	/**
 	 * @see $smwgDefaultLoggerRole
 	 *
 	 * You never want this role to be enabled in production because it will create

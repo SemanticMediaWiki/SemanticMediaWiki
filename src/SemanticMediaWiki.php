@@ -38,11 +38,6 @@ class SemanticMediaWiki {
 		if ( !defined( 'SMW_EXTENSION_LOADED' ) ) {
 			define( 'SMW_EXTENSION_LOADED', true );
 		}
-
-		// Registration point for required early registration
-		Globals::replace(
-			Setup::initExtension( $GLOBALS )
-		);
 	}
 
 	/**

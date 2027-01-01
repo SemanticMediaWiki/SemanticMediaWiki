@@ -18,7 +18,6 @@ use SMW\Query\Cache\ResultCache;
 use SMW\Services\DataValueServiceFactory;
 use SMW\Services\ImporterServiceFactory;
 use SMW\Services\ServicesFactory;
-use SMW\Utils\TempFile;
 
 /**
  * Characterization tests for behaviour-sensitive services in the callback-container DI layer.
@@ -211,19 +210,6 @@ class BehaviourSensitiveServiceCharacterizationTest extends MediaWikiIntegration
 
 		$this->assertInstanceOf( TextContentCreator::class, $first );
 		$this->assertNotSame( $first, $second, 'TextContentCreator: create() constructs a new instance each time' );
-	}
-
-	/**
-	 * TempFile is reached via create('TempFile').
-	 * The callback constructs a new TempFile each time, so two create() calls
-	 * return distinct instances.
-	 */
-	public function testTempFileTypeAndIdentity(): void {
-		$first = $this->factory->create( 'TempFile' );
-		$second = $this->factory->create( 'TempFile' );
-
-		$this->assertInstanceOf( TempFile::class, $first );
-		$this->assertNotSame( $first, $second, 'TempFile: create() constructs a new instance each time' );
 	}
 
 	// -------------------------------------------------------------------------

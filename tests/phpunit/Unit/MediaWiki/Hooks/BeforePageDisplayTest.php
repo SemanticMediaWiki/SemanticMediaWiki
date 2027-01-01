@@ -82,33 +82,6 @@ class BeforePageDisplayTest extends TestCase {
 		);
 	}
 
-	public function testInformAboutExtensionAvailability() {
-		if ( defined( 'SMW_EXTENSION_LOADED' ) ) {
-			$this->markTestSkipped( 'SMW_EXTENSION_LOADED is defined globally' );
-		}
-
-		$this->title->expects( $this->once() )
-			->method( 'isSpecial' )
-			->with( 'Version' )
-			->willReturn( true );
-
-		$this->outputPage->expects( $this->once() )
-			->method( 'prependHTML' );
-
-		BeforePageDisplay::informAboutExtensionAvailability( $this->outputPage );
-	}
-
-	public function testIgnoreInformAboutExtensionAvailability() {
-		$GLOBALS['smwgIgnoreExtensionRegistrationCheck'] = true;
-
-		$this->outputPage->expects( $this->never() )
-			->method( 'prependHTML' );
-
-		BeforePageDisplay::informAboutExtensionAvailability( $this->outputPage );
-
-		$GLOBALS['smwgIgnoreExtensionRegistrationCheck'] = false;
-	}
-
 	public function testModules() {
 		$user = $this->getMockBuilder( User::class )
 			->disableOriginalConstructor()

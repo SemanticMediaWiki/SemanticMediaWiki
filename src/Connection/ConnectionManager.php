@@ -107,11 +107,6 @@ class ConnectionManager {
 			return true;
 		}
 
-		// Allow to figure out which program caused the issue
-		$setupCheck->setTraceString(
-			( new RuntimeException() )->getTraceAsString()
-		);
-
 		$setupCheck->showErrorAndAbort( $setupCheck->isCli() );
 	}
 

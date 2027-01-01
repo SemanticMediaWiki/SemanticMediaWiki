@@ -6,7 +6,6 @@ use MediaWiki\Context\RequestContext;
 use MediaWiki\Language\Language;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\MediaWikiServices;
-use MediaWiki\Parser\Parser;
 use MediaWiki\Parser\StripState;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Title\Title;
@@ -15,8 +14,6 @@ use SMW\Connection\ConnectionProvider as IConnectionProvider;
 use SMW\MediaWiki\Connection\ConnectionProvider;
 use SMW\MediaWiki\Renderer\HtmlColumnListRenderer;
 use SMW\MediaWiki\Renderer\HtmlFormRenderer;
-use SMW\MediaWiki\Renderer\HtmlTableRenderer;
-use SMW\MediaWiki\Renderer\HtmlTemplateRenderer;
 use SMW\MediaWiki\Renderer\WikitextTemplateRenderer;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use Wikimedia\Rdbms\IDatabase;
@@ -77,15 +74,6 @@ class MwCollaboratorFactory {
 		}
 
 		return new HtmlFormRenderer( $title, $language );
-	}
-
-	/**
-	 * @since 2.1
-	 *
-	 * @return HtmlTableRenderer
-	 */
-	public function newHtmlTableRenderer(): HtmlTableRenderer {
-		return new HtmlTableRenderer();
 	}
 
 	/**
@@ -213,20 +201,6 @@ class MwCollaboratorFactory {
 	 */
 	public function newWikitextTemplateRenderer(): WikitextTemplateRenderer {
 		return new WikitextTemplateRenderer();
-	}
-
-	/**
-	 * @since 2.2
-	 *
-	 * @param Parser $parser
-	 *
-	 * @return HtmlTemplateRenderer
-	 */
-	public function newHtmlTemplateRenderer( Parser $parser ): HtmlTemplateRenderer {
-		return new HtmlTemplateRenderer(
-			$this->newWikitextTemplateRenderer(),
-			$parser
-		);
 	}
 
 	/**

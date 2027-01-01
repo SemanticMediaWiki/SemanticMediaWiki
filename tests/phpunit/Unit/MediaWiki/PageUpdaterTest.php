@@ -7,12 +7,7 @@ use MediaWiki\Deferred\DeferredUpdatesScopeMediaWikiStack;
 use MediaWiki\Deferred\DeferredUpdatesScopeStack;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
-use SMW\MediaWiki\Connection\Database;
 use SMW\MediaWiki\PageUpdater;
-use SMW\Tests\TestEnvironment;
-use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
-use SMW\Tests\Unit\MediaWiki\Connection\MockWriteQueryBuilderTrait;
-use stdClass;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
@@ -25,22 +20,6 @@ use Wikimedia\Timestamp\ConvertibleTimestamp;
  * @author mwjames
  */
 class PageUpdaterTest extends TestCase {
-
-	use MockSelectQueryBuilderTrait;
-	use MockWriteQueryBuilderTrait;
-
-	private $connection;
-	private $spyLogger;
-
-	protected function setUp(): void {
-		parent::setup();
-
-		$this->spyLogger = TestEnvironment::newSpyLogger();
-
-		$this->connection = $this->getMockBuilder( Database::class )
-			->disableOriginalConstructor()
-			->getMock();
-	}
 
 	protected function tearDown(): void {
 		ConvertibleTimestamp::setFakeTime( false );
@@ -202,48 +181,6 @@ class PageUpdaterTest extends TestCase {
 		DeferredUpdates::doUpdates();
 
 		$this->assertSame( [ 0, 1 ], [ $purgesBeforeDeferredUpdatesRun, $purges ] );
-	}
-
-	public function testPurgeCacheAsPoolPurge() {
-		$row = new stdClass;
-		$row->page_id = 42;
-
-		$selectBuilder = $this->createMockSelectQueryBuilder( [ $row ] );
-
-		$this->connection->expects( $this->once() )
-			->method( 'newSelectQueryBuilder' )
-			->willReturn( $selectBuilder );
-
-		$updateBuilder = $this->createMockUpdateQueryBuilder();
-
-		$this->connection->expects( $this->once() )
-			->method( 'newUpdateQueryBuilder' )
-			->willReturn( $updateBuilder );
-
-		$this->connection->expects( $this->once() )
-			->method( 'onTransactionCommitOrIdle' )
-			->willReturnCallback( static function ( $callback ) {
-				return call_user_func( $callback );
-			}
-			);
-
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->any() )
-			->method( 'getDBKey' )
-			->willReturn( 'Foo' );
-
-		$title->expects( $this->never() )
-			->method( 'invalidateCache' );
-
-		$instance = new PageUpdater( $this->connection );
-		$instance->setLogger( $this->spyLogger );
-		$instance->addPage( $title );
-
-		$instance->markAsPending();
-		$instance->doPurgeParserCacheAsPool();
 	}
 
 	public function purgeMethodProvider() {

@@ -4,10 +4,8 @@ namespace SMW;
 
 use MediaWiki\HookContainer\HookContainer;
 use MediaWiki\MediaWikiServices;
-use MediaWiki\Output\OutputPage;
 use SMW\Localizer\Localizer;
 use SMW\Localizer\Message;
-use SMW\MediaWiki\Hooks\BeforePageDisplay;
 use SMW\Query\ResultFormat;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Utils\Logo;
@@ -48,83 +46,6 @@ final class Setup {
 		'sqlite' => '3.3.7',
 		'mysql' => '5.5.8'
 	];
-
-	/**
-	 * Registers a hook even before the "early" registration to allow checking
-	 * whether the extension is loaded and enabled.
-	 *
-	 * @since 3.1
-	 *
-	 * @param array &$vars
-	 *
-	 * @return void
-	 */
-	public static function registerExtensionCheck( array &$vars ): void {
-		$uncaughtExceptionHandler = new UncaughtExceptionHandler(
-			SetupCheck::newFromDefaults()
-		);
-
-		// Register an exception handler to fetch the "Uncaught Exception" which
-		// can be thrown by the `ExtensionRegistry` in case the deprecated
-		// `enableSemantics` and `wfLoadExtension` were used simultaneously
-		// by emitting something like:
-		//
-		// "... It was attempted to load SemanticMediaWiki twice ..."
-		set_exception_handler( [ $uncaughtExceptionHandler, 'registerHandler' ] );
-
-		if ( $vars['smwgIgnoreExtensionRegistrationCheck'] ) {
-			return;
-		}
-
-		// This hook is registered imperatively (not via extension.json HookHandlers)
-		// because it must fire ONLY when SMW failed to load. A declarative entry
-		// would invoke the handler on every page view; this form skips
-		// registration entirely when SMW loaded successfully (see initExtension()).
-		$vars['wgHooks']['BeforePageDisplay']['smw-extension-check'] = static function ( OutputPage $outputPage ): bool {
-			BeforePageDisplay::informAboutExtensionAvailability( $outputPage );
-
-			return true;
-		};
-	}
-
-	/**
-	 * @since 3.2
-	 *
-	 * @param array &$vars
-	 *
-	 * @return void
-	 */
-	public static function releaseExtensionCheck( &$vars ): void {
-		// Restore the exception handler from before Setup::registerExtensionCheck
-		// and before MediaWiki setup has added its own in `Setup.php` after
-		// declaring `MW_SERVICE_BOOTSTRAP_COMPLETE` using
-		// `MWExceptionHandler::installHandler`.
-		if ( !defined( 'MW_SERVICE_BOOTSTRAP_COMPLETE' ) ) {
-			restore_exception_handler();
-		}
-	}
-
-	/**
-	 * Runs at the earliest possible event to initialize functions or hooks that
-	 * are otherwise too late for the hook system to be recognized.
-	 *
-	 * @since 3.0
-	 *
-	 * @param array $vars
-	 *
-	 * @return array
-	 */
-	public static function initExtension( array $vars ): array {
-		// Remove the early-load BeforePageDisplay hook installed in
-		// registerExtensionCheck() now that we know SMW loaded successfully;
-		// the declarative SemanticMediaWiki.BeforePageDisplay handler takes
-		// over from here.
-		if ( defined( 'SMW_EXTENSION_LOADED' ) ) {
-			unset( $vars['wgHooks']['BeforePageDisplay']['smw-extension-check'] );
-		}
-
-		return $vars;
-	}
 
 	/**
 	 * @since 3.0
@@ -172,11 +93,6 @@ final class Setup {
 		$this->registerParamDefinitions( $vars );
 		$this->registerFooterIcon( $vars );
 
-		// All hook handlers are wired declaratively via extension.json's
-		// HookHandlers / Hooks blocks. The early-load BeforePageDisplay hook
-		// is installed imperatively from registerExtensionCheck() above; it
-		// is removed in initExtension() once SMW is known to have loaded.
-
 		$this->hookContainer->run( 'SMW::Setup::AfterInitializationComplete', [ &$vars ] );
 
 		return $vars;
@@ -200,16 +116,6 @@ final class Setup {
 		);
 
 		if ( $setupCheck->hasError() ) {
-
-			// If classified as `ERROR_EXTENSION_LOAD` then it means `extension.json`
-			// was invoked by `wfLoadExtension( 'SemanticMediaWiki' )` at this
-			// point which we don't allow as it conflicts with the setup of
-			// namespaces and other settings hence we reclassify the error as an
-			// invalid access.
-			if ( $setupCheck->isError( SetupCheck::ERROR_EXTENSION_LOAD ) ) {
-				$setupCheck->setErrorType( SetupCheck::ERROR_EXTENSION_INVALID_ACCESS );
-			}
-
 			$setupCheck->showErrorAndAbort( $setupCheck->isCli() );
 		}
 	}

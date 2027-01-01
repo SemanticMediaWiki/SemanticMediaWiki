@@ -6,9 +6,6 @@ use MediaWiki\Deferred\DeferrableUpdate;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
-use Psr\Log\LoggerAwareTrait;
-use SMW\MediaWiki\Connection\Database;
-use SMW\Utils\Timer;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
@@ -18,8 +15,6 @@ use Wikimedia\Timestamp\ConvertibleTimestamp;
  * @author mwjames
  */
 class PageUpdater implements DeferrableUpdate {
-
-	use LoggerAwareTrait;
 
 	/**
 	 * @var Title[]
@@ -31,21 +26,11 @@ class PageUpdater implements DeferrableUpdate {
 	 */
 	private $isHtmlCacheUpdate = true;
 
-	private bool $asPoolPurge = false;
-
 	private bool $isPending = false;
 
 	private array $pendingUpdates = [];
 
 	private bool $purgesTheCurrentSecond = false;
-
-	/**
-	 * @since 2.5
-	 */
-	public function __construct(
-		private ?Database $connection = null,
-	) {
-	}
 
 	/**
 	 * @since 3.0
@@ -104,22 +89,6 @@ class PageUpdater implements DeferrableUpdate {
 	 */
 	public function waitOnTransactionIdle(): void {
 		$this->markAsPending();
-	}
-
-	/**
-	 * Controls the purge to use a direct DB access to make changes to avoid
-	 * racing conditions for a large number of title entities.
-	 *
-	 * @since 3.0
-	 */
-	public function doPurgeParserCacheAsPool(): void {
-		if ( $this->connection !== null ) {
-			$this->connection->onTransactionCommitOrIdle( function (): void {
-				 $this->doPoolPurge();
-			} );
-		} else {
-			$this->doPoolPurge();
-		}
 	}
 
 	/**
@@ -200,78 +169,6 @@ class PageUpdater implements DeferrableUpdate {
 		foreach ( $this->titles as $title ) {
 			$title->touchLinks();
 		}
-	}
-
-	/**
-	 * Copied from PurgeJobUtils to avoid the AutoCommitUpdate from
-	 * Title::invalidateCache introduced with MW 1.28/1.29 on a large update pool
-	 */
-	private function doPoolPurge(): void {
-		Timer::start( __METHOD__ );
-
-		// #3413
-		$byNamespace = [];
-
-		foreach ( $this->titles as $title ) {
-			$namespace = $title->getNamespace();
-			$pagename = $title->getDBkey();
-			$byNamespace[$namespace][] = $pagename;
-		}
-
-		$conds = [];
-
-		foreach ( $byNamespace as $namespaces => $pagenames ) {
-
-			$cond = [
-				'page_namespace' => $namespaces,
-				'page_title' => $pagenames,
-			];
-
-			$conds[] = $this->connection->makeList( $cond, LIST_AND );
-		}
-
-		$titleConds = $this->connection->makeList( $conds, LIST_OR );
-
-		// Required due to postgres and "Error: 22007 ERROR:  invalid input
-		// syntax for type timestamp with time zone: "20170408113703""
-		$now = $this->connection->timestamp();
-		$res = $this->connection->newSelectQueryBuilder()
-			->select( [ 'page_id' ] )
-			->from( 'page' )
-			->where( [
-				$titleConds,
-				'page_touched < ' . $this->connection->addQuotes( $now )
-			] )
-			->caller( __METHOD__ )
-			->fetchResultSet();
-
-		$ids = [];
-
-		foreach ( $res as $row ) {
-			$ids[] = $row->page_id;
-		}
-
-		if ( $ids === [] ) {
-			return;
-		}
-
-		$this->connection->newUpdateQueryBuilder()
-			->update( 'page' )
-			->set( [ 'page_touched' => $now ] )
-			->where( [
-				'page_id' => $ids,
-				'page_touched < ' . $this->connection->addQuotes( $now )
-			] )
-			->caller( __METHOD__ )
-			->execute();
-
-		$context = [
-			'method' => __METHOD__,
-			'procTime' => Timer::getElapsedTime( __METHOD__, 7 ),
-			'role' => 'developer'
-		];
-
-		$this->logger->info( 'Page update, pool update (procTime in sec: {procTime})', $context );
 	}
 
 }

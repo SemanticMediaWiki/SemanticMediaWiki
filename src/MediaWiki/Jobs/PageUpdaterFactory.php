@@ -13,8 +13,8 @@ use SMW\Services\ServicesFactory;
  * invocation rather than receive a shared singleton via the ObjectFactory
  * spec.
  *
- * Internally delegates to `ServicesFactory::newPageUpdater()` to reuse the
- * existing connection / logger wiring.
+ * Internally delegates to `ServicesFactory::newPageUpdater()` to reuse its
+ * configuration.
  *
  * @license GPL-2.0-or-later
  * @since 7.0.0

@@ -78,20 +78,6 @@ class SetupCheckTest extends TestCase {
 		$instance->readFromFile( SMW_PHPUNIT_DIR . '/Fixtures/invalid.json' );
 	}
 
-	public function testIsError() {
-		$instance = SetupCheck::newFromDefaults(
-			$this->setupFile
-		);
-
-		$instance->setErrorType(
-			SetupCheck::ERROR_SCHEMA_INVALID_KEY
-		);
-
-		$this->assertTrue(
-			$instance->isError( SetupCheck::ERROR_SCHEMA_INVALID_KEY )
-		);
-	}
-
 	public function testUnknownErrorType_ThrowsException() {
 		$instance = SetupCheck::newFromDefaults(
 			$this->setupFile
@@ -118,9 +104,6 @@ class SetupCheckTest extends TestCase {
 			$this->setupFile
 		);
 
-		$instance->setErrorMessage( 'foo_bar' );
-		$instance->setTraceString( 'trace_string' );
-
 		$instance->setErrorType(
 			$errorType
 		);
@@ -146,9 +129,6 @@ class SetupCheckTest extends TestCase {
 			$this->setupFile
 		);
 
-		$instance->setErrorMessage( 'foo_bar' );
-		$instance->setTraceString( 'trace_string' );
-
 		$instance->disableHeader();
 
 		$instance->setErrorType(
@@ -159,6 +139,27 @@ class SetupCheckTest extends TestCase {
 			'<!DOCTYPE html>',
 			$instance->getError( false )
 		);
+	}
+
+	/**
+	 * @dataProvider errorTypeProvider
+	 */
+	public function testErrorPageHasATextForEveryItem( string $errorType ): void {
+		$this->setupFile->method( 'get' )->willReturn(
+			[ 'type' => 'mysql', 'latest_version' => '5.0', 'minimum_version' => '5.5.8' ]
+		);
+
+		$instance = new SetupCheck(
+			[ 'SMW_VERSION' => '7.5.3', 'MW_VERSION' => '1.43.4', 'smwgUpgradeKey' => 'smw:2020' ],
+			$this->setupFile
+		);
+		$instance->disableHeader();
+		$instance->setErrorType( $errorType );
+
+		$html = $instance->getError();
+
+		$this->assertStringContainsString( $errorType, $html );
+		$this->assertStringNotContainsStringIgnoringCase( 'n/a', $html );
 	}
 
 	public function errorTypeProvider() {
