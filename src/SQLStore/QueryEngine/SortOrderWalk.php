@@ -113,8 +113,16 @@ class SortOrderWalk {
 		return $segment->type === QuerySegment::Q_TABLE &&
 			$segment->joinType === '' &&
 			!$segment->not &&
-			(string)$segment->ownWhere !== '' &&
+			$this->selectsOneProperty( $root, $segment ) &&
 			$this->describesResultPages( $root, $segment->alias );
+	}
+
+	/**
+	 * Whether the candidates are rows of the sort property only. Built-in properties such as Modification date have a
+	 * table of their own. The subproperties of a property are in another table, which the candidates are not joined with.
+	 */
+	private function selectsOneProperty( QuerySegment $root, QuerySegment $segment ): bool {
+		return (string)$segment->ownWhere !== '' || !str_contains( $root->from, " ON {$segment->alias}.p_id=" );
 	}
 
 	/**

@@ -50,6 +50,14 @@ class SortOrderWalkTest extends TestCase {
 		$this->assertNotNull( $this->walk( 't3.o_sortkey ASC ' ) );
 	}
 
+	public function testSortByAPropertyWithItsOwnTableIsAnsweredByTheWalk(): void {
+		$this->assertNotNull( $this->walk( 't4.o_sortkey DESC ' ) );
+	}
+
+	public function testSortByAPropertyWithSubpropertiesIsLeftToTheRegularQuery(): void {
+		$this->assertNull( $this->walk( 't5.o_sortkey DESC ' ) );
+	}
+
 	public function testSortByTwoColumnsIsLeftToTheRegularQuery(): void {
 		$this->assertNull( $this->walk( 't1.o_sortkey ASC , t0.smw_sort ASC ' ) );
 	}
@@ -98,7 +106,11 @@ class SortOrderWalkTest extends TestCase {
 		return $this->newSortOrderWalk( $candidateLimit, $found, $databaseType )->fetchResults(
 			$this->newRoot(),
 			[ 'LIMIT' => self::LIMIT, 'OFFSET' => 0, 'ORDER BY' => $orderBy ],
-			array_map( $this->newPropertySegment( ... ), [ 't1', 't2', 't3' ] )
+			[
+				...array_map( $this->newPropertySegment( ... ), [ 't1', 't2', 't3' ] ),
+				$this->newPropertySegment( 't4', ownWhere: '' ),
+				$this->newPropertySegment( 't5', ownWhere: '' ),
+			]
 		);
 	}
 
@@ -129,18 +141,20 @@ class SortOrderWalkTest extends TestCase {
 		$root->joinfield = 't0.smw_id';
 		$root->from = ' INNER JOIN (smw_di_wikipage AS t1 INNER JOIN smw_di_time AS t2 ON t1.o_id=t2.s_id' .
 			' INNER JOIN smw_di_time AS t3 ON t1.s_id=t3.s_id)' .
-			' ON t0.smw_id=t1.s_id';
+			' ON t0.smw_id=t1.s_id' .
+			' INNER JOIN smw_fpt_mdat AS t4 ON t0.smw_id=t4.s_id' .
+			' INNER JOIN (smw_di_time AS t5 INNER JOIN t6 AS t6 ON t5.p_id=t6.id) ON t0.smw_id=t5.s_id';
 		$root->where = 't1.p_id=1 AND t2.p_id=2';
 
 		return $root;
 	}
 
-	private function newPropertySegment( string $alias ): QuerySegment {
+	private function newPropertySegment( string $alias, ?string $ownWhere = null ): QuerySegment {
 		$segment = new QuerySegment();
 		$segment->alias = $alias;
 		$segment->joinTable = 'smw_di_time';
 		$segment->joinfield = "$alias.s_id";
-		$segment->ownWhere = "$alias.p_id=1";
+		$segment->ownWhere = $ownWhere ?? "$alias.p_id=1";
 
 		return $segment;
 	}

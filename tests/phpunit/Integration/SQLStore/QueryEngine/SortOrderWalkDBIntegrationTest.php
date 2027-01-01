@@ -17,6 +17,7 @@ use SMW\SQLStore\QueryEngineFactory;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\SMWIntegrationTestCase;
 use SMW\Tests\TestEnvironment;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * Needs the database to run the walk's SQL on stored pages. The walk is forced, as it otherwise takes thousands of
@@ -56,9 +57,13 @@ class SortOrderWalkDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->save( 'Walk C', '[[Walk date::2018]] [[Category:Not walked]]' );
 		$this->save( 'Walk B', '[[Walk date::2019]] [[Walk date::1 January 2019]] [[Category:Walked]]' );
 		$this->save( 'Walk A', '[[Walk date::2020]] [[Category:Walked]]' );
+
+		ConvertibleTimestamp::setFakeTime( false );
 	}
 
 	private function save( string $page, string $text ): void {
+		// A day later than the page before, so that no two pages have the same modification date
+		ConvertibleTimestamp::setFakeTime( ConvertibleTimestamp::time() + 86400 );
 		$this->editPage( $page, $text );
 		TestEnvironment::executePendingDeferredUpdates();
 	}
@@ -74,6 +79,13 @@ class SortOrderWalkDBIntegrationTest extends SMWIntegrationTestCase {
 		$this->assertSame(
 			[ 'Walk A', 'Walk B', 'Walk D' ],
 			$this->walk( '[[Category:Walked]] [[Walk date::+]]', [ 'Walk_date' => 'DESC' ] )
+		);
+	}
+
+	public function testListsTheMatchingPagesByModificationDate(): void {
+		$this->assertSame(
+			[ 'Walk A', 'Walk B', 'Walk D' ],
+			$this->walk( '[[Category:Walked]]', [ '_MDAT' => 'DESC' ] )
 		);
 	}
 
