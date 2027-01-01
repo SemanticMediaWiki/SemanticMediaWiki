@@ -4,6 +4,7 @@ namespace SMW\Tests\Integration\DataValues;
 
 use SMW\DataValueFactory;
 use SMW\DataValues\TimeValue;
+use SMW\Localizer\Localizer;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
@@ -49,12 +50,65 @@ class TimeValueTimezoneTest extends SMWIntegrationTestCase {
 		yield 'short name PHP gives another offset' => [ '15 July 2026 12:00 IST', '1/2026/7/15/11/0/0/50' ];
 	}
 
+	/**
+	 * @dataProvider offsetProvider
+	 */
+	public function testStoresADateWithAnOffsetInUtc( string $date, string $expectedSerialization ): void {
+		$this->testStoresTheDateInUtc( $date, $expectedSerialization );
+	}
+
+	public static function offsetProvider(): iterable {
+		yield 'quarter of an hour' => [ '15 July 2026 12:00+05:45', '1/2026/7/15/6/15/0/0' ];
+		yield 'after a space' => [ '15 July 2026 12:00 +05:30', '1/2026/7/15/6/30/0/0' ];
+		yield 'without a colon' => [ '15 July 2026 12:00 -0330', '1/2026/7/15/15/30/0/0' ];
+		yield 'without minutes' => [ '15 July 2026 12:00 +5', '1/2026/7/15/7/0/0/0' ];
+		yield 'one digit' => [ '15 July 2026 12:00 +5:30', '1/2026/7/15/6/30/0/0' ];
+		yield 'after PM' => [ '15 July 2026 6:23 PM +02:00', '1/2026/7/15/16/23/0/0' ];
+		yield 'after seconds and PM, as Page Forms writes it' => [ '2026-07-15 06:23:10 PM +0200', '1/2026/7/15/16/23/10/0' ];
+		yield 'after a fraction of a second' => [ '15 July 2026 12:00:00.250 +02:00', '1/2026/7/15/10/0/0/0' ];
+		yield 'after the year, as git writes it' => [ 'Wed Jul 15 10:00:00 2026 -0500', '1/2026/7/15/15/0/0/0' ];
+		yield 'date BC' => [ '15 July 44 BC 12:00:00 +0200', '2/-44/7/15/10/0/0/0' ];
+		yield 'range of times' => [ '15 July 2026 10:00-11:45', '1/2026/7/15' ];
+		yield 'day after a minus at the end' => [ '2026 July 12:00 -5', '1/2026/7/5/12/0/0/0' ];
+		yield 'letter of a time zone that is also in the date' => [ '15 March 2026 12:00 M', '1/2026/3/15/0/0/0/53' ];
+	}
+
+	public function testReadsAnOffsetWithAMonthOfTheContentLanguage(): void {
+		$this->overrideConfigValue( 'LanguageCode', 'fr' );
+		Localizer::clear();
+
+		try {
+			$this->testStoresTheDateInUtc( '15 juillet 2026 12:00:00 +0200', '1/2026/7/15/10/0/0/0' );
+		} finally {
+			Localizer::clear();
+		}
+	}
+
+	public function testReadsAnOffsetWhateverTheTimezoneOfTheWiki(): void {
+		$timezone = date_default_timezone_get();
+		date_default_timezone_set( 'Asia/Kathmandu' );
+
+		try {
+			$this->testStoresTheDateInUtc( '2018-10-11 18:23:59 +0200', '1/2018/10/11/16/23/59/0' );
+		} finally {
+			date_default_timezone_set( $timezone );
+		}
+	}
+
 	public function testRejectsATimezoneWithAJulianDayNumber(): void {
 		$this->assertNotSame( [], $this->newTimeValue( '2457869.500000 Africa/Abidjan' )->getErrors() );
 	}
 
 	public function testRejectsATimezoneWithAnOffset(): void {
 		$this->assertNotSame( [], $this->newTimeValue( '15 July 2026 12:00+02:00 Europe/Berlin' )->getErrors() );
+	}
+
+	public function testRejectsALoneHourAfterAMinus(): void {
+		$this->assertNotSame( [], $this->newTimeValue( '15 July 2026 10:00 -12' )->getErrors() );
+	}
+
+	public function testRejectsATimezoneWithAnOffsetAfterASpace(): void {
+		$this->assertNotSame( [], $this->newTimeValue( '15 July 2026 12:00 +02:00 Europe/Berlin' )->getErrors() );
 	}
 
 	private function newTimeValue( string $date ): TimeValue {
