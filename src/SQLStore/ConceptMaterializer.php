@@ -56,14 +56,16 @@ class ConceptMaterializer {
 	 * @return array of error strings (empty if no errors occurred)
 	 */
 	public function refreshConceptCache( Title $concept ): array {
-		$errors = array_merge(
-			$this->conceptQuerySegmentBuilder->getErrors(),
-			$this->refresh( $concept )
-		);
+		try {
+			$errors = array_merge(
+				$this->conceptQuerySegmentBuilder->getErrors(),
+				$this->refresh( $concept )
+			);
 
-		$this->conceptQuerySegmentBuilder->cleanUp();
-
-		return ProcessingErrorMsgHandler::normalizeAndDecodeMessages( $errors );
+			return ProcessingErrorMsgHandler::normalizeAndDecodeMessages( $errors );
+		} finally {
+			$this->conceptQuerySegmentBuilder->cleanUp();
+		}
 	}
 
 	/**

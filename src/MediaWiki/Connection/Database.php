@@ -81,6 +81,11 @@ class Database {
 	private $type = '';
 
 	/**
+	 * @var array<string, true>
+	 */
+	private array $temporaryTables = [];
+
+	/**
 	 * @since 1.9
 	 */
 	public function __construct(
@@ -106,7 +111,28 @@ class Database {
 	}
 
 	public function newSelectQueryBuilder(): SelectQueryBuilder {
-		return $this->connRef->getConnection( 'read' )->newSelectQueryBuilder();
+		return $this->getReadConnection()->newSelectQueryBuilder();
+	}
+
+	private function getReadConnection(): IDatabase {
+		return $this->connRef->getConnection( $this->temporaryTables === [] ? 'read' : 'write' );
+	}
+
+	/**
+	 * Temporary tables are created on the primary, so a replica does not have them. Reads go to the primary until the
+	 * table is removed, because any of them may use it.
+	 *
+	 * @since 7.5.3
+	 */
+	public function addTemporaryTable( string $tableName ): void {
+		$this->temporaryTables[$tableName] = true;
+	}
+
+	/**
+	 * @since 7.5.3
+	 */
+	public function removeTemporaryTable( string $tableName ): void {
+		unset( $this->temporaryTables[$tableName] );
 	}
 
 	/**
@@ -119,7 +145,7 @@ class Database {
 	/**
 	 * Returns a SelectQueryBuilder bound to the primary (write) connection.
 	 *
-	 * Unlike newSelectQueryBuilder(), which reads from a replica, this reads
+	 * Unlike newSelectQueryBuilder(), which normally reads from a replica, this always reads
 	 * from the primary so it can see session-local temporary tables (which
 	 * exist only on the primary) and writes made earlier in the same request.
 	 * It is still a plain, non-locking SELECT.
@@ -230,7 +256,7 @@ class Database {
 			return false;
 		}
 
-		$connection = $this->connRef->getConnection( 'read' );
+		$connection = $this->connRef->getConnection( 'write' );
 
 		// Detect MariaDB explicitly so the numeric gate below only governs plain
 		// MySQL. MariaDB (10.3 is the MediaWiki minimum) has had WITH RECURSIVE
@@ -354,7 +380,7 @@ class Database {
 	}
 
 	/**
-	 * Execute a given SQL query on a read-only replica DB.
+	 * Execute a given SQL query on a read-only replica DB, or on the primary while a temporary table exists.
 	 *
 	 * @see IDatabase::query()
 	 * @since 4.0.0
@@ -363,7 +389,7 @@ class Database {
 	 */
 	public function readQuery( string $sql, string $fname = __METHOD__, $flags = 0 ): bool|IResultWrapper {
 		return $this->executeQuery(
-			$this->connRef->getConnection( 'read' ),
+			$this->getReadConnection(),
 			$sql,
 			$fname,
 			$flags | ISQLPlatform::QUERY_CHANGE_NONE
@@ -436,7 +462,7 @@ class Database {
 	 * @return int
 	 */
 	public function affectedRows() {
-		return $this->connRef->getConnection( 'read' )->affectedRows();
+		return $this->connRef->getConnection( 'write' )->affectedRows();
 	}
 
 	/**

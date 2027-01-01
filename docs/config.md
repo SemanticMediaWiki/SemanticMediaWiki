@@ -1025,7 +1025,7 @@ Connection characteristics for each named database handle used by SMW. The outer
 Named handles:
 
 - `mw.db` — the general-purpose SMW database connection used for most reads and writes.
-- `mw.db.queryengine` — the connection used exclusively by the query engine; separating it allows routing heavy read queries to a dedicated replica.
+- `mw.db.queryengine` — the connection used exclusively by the query engine; separating it allows routing heavy read queries to a dedicated replica. Queries that need a temporary table, such as those with `OR` or with subcategories or subproperties, use `write`.
 
 **Since:** 2.5.3
 **Default:**

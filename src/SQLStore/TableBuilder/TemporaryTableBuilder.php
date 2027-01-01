@@ -52,6 +52,14 @@ class TemporaryTableBuilder {
 			__METHOD__,
 			ISQLPlatform::QUERY_CHANGE_SCHEMA
 		);
+
+		$this->connection->addTemporaryTable( $resolvedName );
+
+		// A table that was never dropped, such as after an error, still has the ids of another query. The PostgreSQL
+		// code above already empties it.
+		if ( !$this->connection->isType( 'postgres' ) ) {
+			$this->connection->query( "DELETE FROM $resolvedName", __METHOD__, ISQLPlatform::QUERY_CHANGE_ROWS );
+		}
 	}
 
 	/**
@@ -68,16 +76,15 @@ class TemporaryTableBuilder {
 		// prefix-applied physical name. See create() for the rationale.
 		$resolvedName = $this->connection->tableName( $tableName );
 
-		// Platform-specific DDL: MySQL has DROP TEMPORARY TABLE; Postgres
-		// uses plain DROP TABLE IF EXISTS (the temp-table scope handles
-		// teardown); SQLite uses plain DROP TABLE.
-		if ( $this->connection->isType( 'postgres' ) ) {
+		// IF EXISTS, as cleaning up after an error must not hide that error when the table was never created
+		if ( $this->connection->isType( 'postgres' ) || $this->connection->isType( 'sqlite' ) ) {
 			$sql = 'DROP TABLE IF EXISTS ' . $resolvedName;
-		} elseif ( $this->connection->isType( 'sqlite' ) ) {
-			$sql = 'DROP TABLE ' . $resolvedName;
 		} else {
-			$sql = 'DROP TEMPORARY TABLE ' . $resolvedName;
+			$sql = 'DROP TEMPORARY TABLE IF EXISTS ' . $resolvedName;
 		}
+
+		// First, so that reads return to the replica even when the statement fails
+		$this->connection->removeTemporaryTable( $resolvedName );
 
 		$this->connection->query(
 			$sql,

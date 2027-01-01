@@ -71,6 +71,37 @@ class HierarchyTempTableBuilderTest extends TestCase {
 		$instance->getTableDefinitionByType( 'foo' );
 	}
 
+	public function testDropsItsHelperTablesWhenAStatementFails(): void {
+		$failure = new RuntimeException( 'Table is full' );
+		$this->connection->method( 'supportsRecursiveCommonTableExpressions' )->willReturn( false );
+		$this->connection->method( 'newInsertQueryBuilder' )->willThrowException( $failure );
+
+		$openTables = [];
+		$this->temporaryTableBuilder->method( 'create' )->willReturnCallback(
+			static function ( string $table ) use ( &$openTables ): void {
+				$openTables[$table] = true;
+			}
+		);
+		$this->temporaryTableBuilder->method( 'drop' )->willReturnCallback(
+			static function ( string $table ) use ( &$openTables ): void {
+				unset( $openTables[$table] );
+			}
+		);
+
+		$instance = new HierarchyTempTableBuilder( $this->connection, $this->temporaryTableBuilder );
+		$instance->setTableDefinitions( [ 'class' => [ 'table' => 'bar', 'depth' => 3 ] ] );
+
+		$caught = null;
+		try {
+			$instance->fillTempTable( 'class', 'result', '(42)' );
+		} catch ( RuntimeException $e ) {
+			$caught = $e;
+		}
+
+		$this->assertSame( $failure, $caught );
+		$this->assertSame( [ 'result' ], array_keys( $openTables ) );
+	}
+
 	public function testFillTempTable() {
 		// tableName() is now called inside the depth loop to build the
 		// non-locking frontier SELECT; stub it as an identity passthrough.

@@ -243,14 +243,15 @@ class QuerySegmentListProcessor {
 	private function disjunction( QuerySegment &$query ): void {
 		$execute = $this->queryMode !== Query::MODE_NONE;
 
+		// First, so that cleanUp() also covers a table whose creation failed halfway
+		$this->executedQueries[$query->alias] = [];
+
 		if ( $execute ) {
 			// TemporaryTableBuilder applies tableName() internally, so pass
 			// the bare alias here. The raw INSERT...SELECT below keeps its
 			// own tableName() call for the same physical name.
 			$this->temporaryTableBuilder->create( $query->alias );
 		}
-
-		$this->executedQueries[$query->alias] = [];
 
 		foreach ( $query->components as $qid => $joinField ) {
 			$subQuery = $this->querySegmentList[$qid];
