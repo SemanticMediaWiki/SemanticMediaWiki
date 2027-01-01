@@ -144,9 +144,10 @@ class SubqueryQueryBuilder {
 		$isRoot = $sortSegment === $root;
 		$candidateId = $isRoot ? "{$root->alias}.smw_id" : $sortSegment->joinfield;
 
+		// Without a condition on the table, MySQL may sort all of it instead of reading the first rows from the index
 		$candidates = "SELECT $candidateId AS s_id, $sortColumn AS sf0"
 			. ' FROM ' . $this->connection->tableName( $sortSegment->joinTable ) . " AS {$sortSegment->alias}"
-			. ( $isRoot || $sortSegment->ownWhere === '' ? '' : " WHERE {$sortSegment->ownWhere}" )
+			. ( $isRoot ? '' : ' WHERE ' . ( $sortSegment->ownWhere ?: "$sortColumn IS NOT NULL" ) )
 			. " ORDER BY $sortColumn $direction LIMIT $candidateLimit";
 
 		// A scalar subquery, because the database may turn EXISTS into a join that collects all matches first
