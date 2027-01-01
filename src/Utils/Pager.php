@@ -19,11 +19,6 @@ use SMW\Localizer\Message;
 class Pager {
 
 	/**
-	 * @var string
-	 */
-	public static $language = '';
-
-	/**
 	 * @since 2.4
 	 *
 	 * @param Title $title Title object to link
@@ -135,11 +130,7 @@ class Pager {
 
 		$atend = $count < $limit;
 
-		if ( self::$language === '' ) {
-			$language = Localizer::getInstance()->getUserLanguage();
-		} else {
-			$language = Localizer::getInstance()->getLanguage( self::$language );
-		}
+		$language = Localizer::getInstance()->getUserLanguage();
 
 		if ( $prefix !== '' ) {
 			$prefix = Html::rawElement( 'a', [ 'class' => 'page-link link-disabled' ], $prefix );
