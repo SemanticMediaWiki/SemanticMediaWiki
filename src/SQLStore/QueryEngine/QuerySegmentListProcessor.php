@@ -114,6 +114,8 @@ class QuerySegmentListProcessor {
 	 * Resolves normal queries with possible conjunctive subconditions
 	 */
 	private function table( QuerySegment &$query ): void {
+		$query->ownWhere ??= (string)$query->where;
+
 		foreach ( $query->components as $qid => $joinField ) {
 			$subQuery = $this->querySegmentList[$qid];
 			$this->segment( $subQuery );
@@ -161,6 +163,7 @@ class QuerySegmentListProcessor {
 				}
 
 				$query->where .= ( ( $query->where === '' || $subQuery->where === null ) ? '' : ' AND ' ) . $condition;
+				$query->ownWhere .= ( $query->ownWhere === '' ? '' : ' AND ' ) . $condition;
 				$query->from .= $subQuery->from;
 				$query->fromTables = array_merge( $query->fromTables, $subQuery->fromTables );
 				$query->joinConditions = array_merge( $query->joinConditions, $subQuery->joinConditions );

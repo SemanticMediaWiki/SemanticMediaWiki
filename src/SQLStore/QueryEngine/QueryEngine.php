@@ -77,6 +77,7 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 		private readonly QuerySegmentListProcessor $querySegmentListProcessor,
 		private readonly EngineOptions $engineOptions,
 		private readonly SubqueryQueryBuilder $subqueryQueryBuilder,
+		private readonly SortOrderWalk $sortOrderWalk,
 	) {
 		$this->queryFactory = new QueryFactory();
 	}
@@ -230,7 +231,7 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 		$entries['SQL Query'] = '';
 		$entries['SQL Explain'] = '';
 
-		$this->doExecuteDebugQueryResult( $debugFormatter, $qobj, $sqlOptions, $entries );
+		$this->doExecuteDebugQueryResult( $debugFormatter, $query, $qobj, $sqlOptions, $entries );
 		$auxtables = '';
 
 		foreach ( $this->querySegmentListProcessor->getExecutedQueries() as $table => $log ) {
@@ -250,7 +251,13 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 		return $debugFormatter->buildHTML( $entries, $query );
 	}
 
-	private function doExecuteDebugQueryResult( DebugFormatter $debugFormatter, $qobj, array $sqlOptions, array &$entries ) {
+	private function doExecuteDebugQueryResult(
+		DebugFormatter $debugFormatter,
+		Query $query,
+		$qobj,
+		array $sqlOptions,
+		array &$entries
+	) {
 		if ( !is_object( $qobj ) || !$qobj->joinfield ) {
 			$entries['SQL Query'] = 'Empty result, no SQL query created.';
 			return $entries['SQL Query'];
@@ -278,21 +285,20 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 				"LIMIT " . $sqlOptions['LIMIT'] . ' ' .
 				"OFFSET " . $sqlOptions['OFFSET'];
 		} else {
-			$sql = $this->subqueryQueryBuilder->buildInstanceQuerySQL(
-				$qobj,
-				$sqlOptions,
-				''
-			);
+			$sql = $query->getCursorAfter() === null ?
+				$this->sortOrderWalk->findAnsweringSQL( $qobj, $sqlOptions, $this->querySegmentList ) :
+				null;
+			$sql ??= $this->subqueryQueryBuilder->buildInstanceQuerySQL( $qobj, $sqlOptions, '' );
 		}
 
 		if ( $connection->isType( 'sqlite' ) ) {
-			$query = "EXPLAIN QUERY PLAN $sql";
+			$explainSql = "EXPLAIN QUERY PLAN $sql";
 		} else {
 			$format = $debugFormatter->getFormat();
-			$query = "EXPLAIN $format $sql";
+			$explainSql = "EXPLAIN $format $sql";
 		}
 
-		$res = $connection->query( $query, __METHOD__, ISQLPlatform::QUERY_CHANGE_NONE );
+		$res = $connection->query( $explainSql, __METHOD__, ISQLPlatform::QUERY_CHANGE_NONE );
 
 		$entries['SQL Explain'] = $debugFormatter->prettifyExplain( new ResultIterator( $res ) );
 		$entries['SQL Query'] = $debugFormatter->prettifySQL( $sql, $qobj->alias );
@@ -555,14 +561,19 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 					$query, $qobj, $connection, $cursorSortColumns, $cursorSortOrders
 				);
 			}
-			$sql = $this->subqueryQueryBuilder->buildInstanceQuerySQL(
-				$qobj,
-				$sql_options,
-				'',
-				$cursorPredicate,
-				$cursorMode ? $cursorSortColumns : []
+			$res = $cursorMode ? null : $this->sortOrderWalk->fetchResults( $qobj, $sql_options, $this->querySegmentList );
+
+			$res ??= $connection->readQuery(
+				$this->subqueryQueryBuilder->buildInstanceQuerySQL(
+					$qobj,
+					$sql_options,
+					'',
+					$cursorPredicate,
+					$cursorMode ? $cursorSortColumns : []
+				),
+				__METHOD__,
+				ISQLPlatform::QUERY_CHANGE_NONE
 			);
-			$res = $connection->readQuery( $sql, __METHOD__, ISQLPlatform::QUERY_CHANGE_NONE );
 		}
 
 		$results = [];

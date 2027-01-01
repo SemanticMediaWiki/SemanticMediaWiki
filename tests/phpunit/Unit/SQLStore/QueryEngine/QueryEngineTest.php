@@ -10,9 +10,12 @@ use SMW\Query\QueryResult;
 use SMW\SQLStore\QueryEngine\ConditionBuilder;
 use SMW\SQLStore\QueryEngine\EngineOptions;
 use SMW\SQLStore\QueryEngine\QueryEngine;
+use SMW\SQLStore\QueryEngine\QuerySegment;
 use SMW\SQLStore\QueryEngine\QuerySegmentListProcessor;
+use SMW\SQLStore\QueryEngine\SortOrderWalk;
 use SMW\SQLStore\QueryEngine\SubqueryQueryBuilder;
 use SMW\SQLStore\SQLStore;
+use Wikimedia\Rdbms\FakeResultWrapper;
 
 /**
  * @covers \SMW\SQLStore\QueryEngine\QueryEngine
@@ -56,7 +59,7 @@ class QueryEngineTest extends TestCase {
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			QueryEngine::class,
-			new QueryEngine( $this->store, $this->conditionBuilder, $this->querySegmentListProcessor, $this->engineOptions, $this->subqueryQueryBuilder )
+			new QueryEngine( $this->store, $this->conditionBuilder, $this->querySegmentListProcessor, $this->engineOptions, $this->subqueryQueryBuilder, $this->createMock( SortOrderWalk::class ) )
 		);
 	}
 
@@ -84,7 +87,8 @@ class QueryEngineTest extends TestCase {
 			$this->conditionBuilder,
 			$this->querySegmentListProcessor,
 			$this->engineOptions,
-			$this->subqueryQueryBuilder
+			$this->subqueryQueryBuilder,
+			$this->createMock( SortOrderWalk::class )
 		);
 
 		$query = new Query( $description );
@@ -94,6 +98,49 @@ class QueryEngineTest extends TestCase {
 
 			$instance->getQueryResult( $query )
 		);
+	}
+
+	public function testDebugOutputShowsTheSortOrderWalkThatAnswersTheQuery(): void {
+		$debugOutput = $this->getDebugOutput( walkSQL: 'SELECT walk' );
+
+		$this->assertStringContainsString( 'SELECT walk', $debugOutput );
+		$this->assertStringNotContainsString( 'SELECT regular', $debugOutput );
+	}
+
+	public function testDebugOutputShowsTheRegularQueryWithoutASortOrderWalk(): void {
+		$this->assertStringContainsString( 'SELECT regular', $this->getDebugOutput( walkSQL: null ) );
+	}
+
+	private function getDebugOutput( ?string $walkSQL ): string {
+		$connection = $this->createMock( Database::class );
+		$connection->method( 'getType' )->willReturn( 'mysql' );
+		$connection->method( 'query' )->willReturn( new FakeResultWrapper( [] ) );
+		$this->store->method( 'getConnection' )->willReturn( $connection );
+
+		$segment = new QuerySegment();
+		$segment->alias = 't0';
+		$segment->joinfield = 't0.smw_id';
+
+		$this->conditionBuilder->method( 'buildCondition' )->willReturn( 1 );
+		$this->conditionBuilder->method( 'getQuerySegmentList' )->willReturn( [ 1 => $segment ] );
+		$this->conditionBuilder->method( 'getErrors' )->willReturn( [] );
+		$this->querySegmentListProcessor->method( 'getExecutedQueries' )->willReturn( [] );
+		$this->subqueryQueryBuilder->method( 'buildInstanceQuerySQL' )->willReturn( 'SELECT regular' );
+
+		$sortOrderWalk = $this->createMock( SortOrderWalk::class );
+		$sortOrderWalk->method( 'findAnsweringSQL' )->willReturn( $walkSQL );
+
+		$query = new Query( $this->createMock( Description::class ) );
+		$query->querymode = Query::MODE_DEBUG;
+
+		return ( new QueryEngine(
+			$this->store,
+			$this->conditionBuilder,
+			$this->querySegmentListProcessor,
+			$this->engineOptions,
+			$this->subqueryQueryBuilder,
+			$sortOrderWalk
+		) )->getQueryResult( $query );
 	}
 
 	public function testGetImmediateEmptyQueryResultForLimitLessThanOne() {
@@ -116,7 +163,8 @@ class QueryEngineTest extends TestCase {
 			$this->conditionBuilder,
 			$this->querySegmentListProcessor,
 			$this->engineOptions,
-			$this->subqueryQueryBuilder
+			$this->subqueryQueryBuilder,
+			$this->createMock( SortOrderWalk::class )
 		);
 
 		$query = new Query( $description );
