@@ -7,6 +7,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
 use SMW\MediaWiki\Hooks\GetPreferences;
 use SMW\MediaWiki\Outputs;
+use SMW\MediaWiki\QueryConcurrencyLimit;
 use SMW\MediaWiki\Specials\FacetedSearch\ExploreListBuilder;
 use SMW\MediaWiki\Specials\FacetedSearch\ExtraFieldBuilder;
 use SMW\MediaWiki\Specials\FacetedSearch\FacetBuilder;
@@ -169,21 +170,31 @@ class SpecialFacetedSearch extends SpecialPage {
 
 		$parametersProcessor->process( $request, $query );
 
-		$resultFetcher->fetchQueryResult(
-			$parametersProcessor
-		);
+		$showResult = static function () use ( $resultFetcher, $parametersProcessor, $request, $htmlBuilder, $title, $output ): void {
+			$resultFetcher->fetchQueryResult(
+				$parametersProcessor
+			);
 
-		$urlArgs = new UrlArgs(
-			$request->getValues()
-		);
+			$urlArgs = new UrlArgs(
+				$request->getValues()
+			);
 
-		$html = $htmlBuilder->buildHTML( $title, $urlArgs );
+			$html = $htmlBuilder->buildHTML( $title, $urlArgs );
 
-		// Add any resources that were registered by a specific result
-		// printer
-		Outputs::commitToOutputPage( $output );
+			// Add any resources that were registered by a specific result
+			// printer
+			Outputs::commitToOutputPage( $output );
 
-		$output->addHTML( $html );
+			$output->addHTML( $html );
+		};
+
+		// Queries embedded in pages are not limited
+		if ( $this->including() ) {
+			$showResult();
+			return;
+		}
+
+		QueryConcurrencyLimit::runForPage( $output, $showResult );
 	}
 
 	/**

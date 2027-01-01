@@ -151,6 +151,7 @@
 	"smw-label-feed-description": "$1 $2 feed",
 	"smw-paramdesc-mimetype": "The media type (MIME type) for the output file",
 	"smw_iq_disabled": "Semantic queries have been disabled for this wiki.",
+	"smw-query-concurrency-limit": "Too many queries are running right now. Please wait a moment and try again.",
 	"smw_iq_moreresults": "... further results",
 	"smw_parseerror": "The given value was not understood.",
 	"smw_decseparator": ".",
