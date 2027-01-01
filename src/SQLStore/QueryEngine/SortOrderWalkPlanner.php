@@ -50,6 +50,11 @@ class SortOrderWalkPlanner {
 	 * @return int The number of candidates to check at most, 0 when the regular query has to run
 	 */
 	public function getCandidateLimit( QuerySegment $root, array $sqlOptions ): int {
+		// Its index only finds all members of a concept, which would be read for every candidate
+		if ( str_contains( $root->from, SQLStore::CONCEPT_CACHE_TABLE ) ) {
+			return 0;
+		}
+
 		$matches = $this->estimateCollectedMatches( $root, $sqlOptions );
 
 		if ( $matches < self::MIN_MATCHES ) {
