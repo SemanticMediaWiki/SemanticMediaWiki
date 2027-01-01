@@ -27,6 +27,22 @@ beyond the per-setting boxes here:
 - **Importer / vocabularies** —
   [`src/Importer/README.md`](../src/Importer/README.md)
 
+## PoolCounter
+
+Semantic MediaWiki adds the pool type `SMWQuery` to MediaWiki's
+[`$wgPoolCounterConf`](https://www.mediawiki.org/wiki/Manual:$wgPoolCounterConf).
+It limits how many queries each visitor can run at the same time through
+`Special:Ask`, `Special:FacetedSearch` and the `ask` and `askargs` API modules.
+Queries embedded in pages are not limited.
+
+Each user account, or IP address for logged-out visitors, has its own queue, so
+bots that use many addresses are only limited if you also set `slots`. Another
+wiki that queries this one through [`$smwgQuerySources`](#smwgquerysources)
+counts as one visitor.
+
+**Since:** 7.6.0
+**Default:** not configured, so queries are not limited
+
 ---
 
 ## $smwgAdminFeatures

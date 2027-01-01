@@ -8,6 +8,7 @@ use MediaWiki\SpecialPage\SpecialPage;
 use ParamProcessor\ProcessedParam;
 use SMW\Formatters\Infolink;
 use SMW\MediaWiki\Outputs;
+use SMW\MediaWiki\QueryConcurrencyLimit;
 use SMW\MediaWiki\Specials\Ask\ErrorWidget;
 use SMW\MediaWiki\Specials\Ask\FormatListWidget;
 use SMW\MediaWiki\Specials\Ask\HelpWidget;
@@ -151,7 +152,18 @@ class SpecialAsk extends SpecialPage {
 				)
 			);
 
-			$this->makeHTMLResult();
+			if ( $this->queryString === '' ) {
+				$this->makeHTMLResult( runQuery: false );
+			} else {
+				QueryConcurrencyLimit::runForPage(
+					$out,
+					fn () => $this->makeHTMLResult( runQuery: true ),
+					function (): void {
+						$this->isEditMode = true;
+						$this->makeHTMLResult( runQuery: false );
+					}
+				);
+			}
 		}
 
 		$out->addHTML( HelpWidget::html() );
@@ -275,7 +287,7 @@ class SpecialAsk extends SpecialPage {
 		}
 	}
 
-	protected function makeHTMLResult(): void {
+	protected function makeHTMLResult( bool $runQuery ): void {
 		$result = '';
 		$res = null;
 		$settings = $this->settings;
@@ -290,7 +302,7 @@ class SpecialAsk extends SpecialPage {
 		$error = '';
 		$printer = null;
 
-		if ( $this->queryString !== '' ) {
+		if ( $runQuery ) {
 			$fetched = $this->fetchResults(
 				$printer,
 				$queryobj,

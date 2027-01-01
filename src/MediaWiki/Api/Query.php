@@ -4,6 +4,7 @@ namespace SMW\MediaWiki\Api;
 
 use MediaWiki\Api\ApiBase;
 use MediaWiki\Api\ApiMain;
+use SMW\MediaWiki\QueryConcurrencyLimit;
 use SMW\Query\Query as SMWQuery;
 use SMW\Query\QueryProcessor;
 use SMW\Query\QueryResult;
@@ -31,6 +32,19 @@ abstract class Query extends ApiBase {
 		private readonly QuerySourceFactory $querySourceFactory
 	) {
 		parent::__construct( $main, $action );
+	}
+
+	/**
+	 * @since 7.6.0
+	 */
+	protected function runWithConcurrencyLimit( callable $runQuery ): void {
+		QueryConcurrencyLimit::run(
+			$this->getUser(),
+			$runQuery,
+			function (): never {
+				$this->dieWithError( 'apierror-concurrency-limit' );
+			}
+		);
 	}
 
 	/**

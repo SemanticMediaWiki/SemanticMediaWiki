@@ -34,6 +34,10 @@ class AskArgs extends Query {
 	 * @see ApiBase::execute
 	 */
 	public function execute(): void {
+		$this->runWithConcurrencyLimit( $this->runQuery( ... ) );
+	}
+
+	private function runQuery(): void {
 		$params = $this->extractRequestParams();
 
 		$parameterFormatter = new ApiRequestParameterFormatter( $this->extractRequestParams() );
