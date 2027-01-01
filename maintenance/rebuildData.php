@@ -136,6 +136,12 @@ class RebuildData extends Maintenance {
 			exit;
 		}
 
+		if ( $this->hasOption( 'f' ) && ( $this->hasOption( 'query' ) || $this->hasOption( 'dispose-outdated' ) ) ) {
+			$this->fatalError(
+				'-f cannot be combined with --query or --dispose-outdated: it would delete all data without rebuilding the pages.'
+			);
+		}
+
 		$maintenanceFactory = ApplicationFactory::getInstance()->newMaintenanceFactory();
 
 		$maintenanceHelper = $maintenanceFactory->newMaintenanceHelper();

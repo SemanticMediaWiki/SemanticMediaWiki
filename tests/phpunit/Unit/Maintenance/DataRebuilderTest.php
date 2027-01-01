@@ -317,15 +317,25 @@ class DataRebuilderTest extends TestCase {
 			->disableOriginalConstructor()
 			->setMethods( [
 				'refreshData',
-				'drop' ] )
+				'drop',
+				'setup' ] )
 			->getMockForAbstractClass();
 
 		$store->expects( $this->once() )
 			->method( 'refreshData' )
 			->willReturn( $rebuilder );
 
-		$store->expects( $this->once() )
-			->method( 'drop' );
+		$calls = [];
+
+		$store->method( 'drop' )
+			->willReturnCallback( static function () use ( &$calls ) {
+				$calls[] = 'drop';
+			} );
+
+		$store->method( 'setup' )
+			->willReturnCallback( static function () use ( &$calls ) {
+				$calls[] = 'setup';
+			} );
 
 		$store->setConnectionManager( $this->connectionManager );
 
@@ -342,6 +352,7 @@ class DataRebuilderTest extends TestCase {
 		] ) );
 
 		$this->assertTrue( $instance->rebuild() );
+		$this->assertSame( [ 'drop', 'setup' ], $calls );
 	}
 
 	/**
@@ -1089,6 +1100,29 @@ class DataRebuilderTest extends TestCase {
 		$output = $this->getOutputOfRebuildWith( [ 'f' => true, 'quiet' => true, 'p' => true ] );
 
 		$this->assertStringContainsString( 'without -f', strstr( $output, 'Data rebuild' ) );
+	}
+
+	/**
+	 * @dataProvider optionLeavingPagesOutProvider
+	 */
+	public function testFullDeleteWarnsAboutPagesLeftOutBy( array $option ): void {
+		$output = $this->getOutputOfRebuildWith( [ 'f' => true, 'quiet' => true ] + $option );
+
+		$this->assertStringContainsString( 'WARNING', strstr( $output, 'Deleting all data', true ) );
+	}
+
+	public static function optionLeavingPagesOutProvider(): iterable {
+		yield 'start ID' => [ [ 's' => 2 ] ];
+		yield 'end ID' => [ [ 'e' => 2 ] ];
+		yield 'number of IDs' => [ [ 'n' => 1 ] ];
+		yield 'selected namespace' => [ [ 'p' => true ] ];
+		yield 'redirects' => [ [ 'redirects' => true ] ];
+	}
+
+	public function testFullDeleteFromTheFirstIdHasNoWarningAboutPagesLeftOut(): void {
+		$output = $this->getOutputOfRebuildWith( [ 'f' => true, 'quiet' => true, 's' => 1 ] );
+
+		$this->assertStringNotContainsString( 'WARNING', $output );
 	}
 
 	public function testRebuildWithoutFullDeleteHasNoReminderToRunAgain(): void {
