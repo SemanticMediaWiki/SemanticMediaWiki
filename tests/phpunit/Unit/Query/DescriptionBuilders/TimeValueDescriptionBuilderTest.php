@@ -71,6 +71,45 @@ class TimeValueDescriptionBuilderTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider rangeProvider
+	 */
+	public function testRangeIsAsLongAsTheSmallestPartOfTheTimeAsWritten( string $serialization, string $expectedEnd ): void {
+		$timeValue = $this->createMock( TimeValue::class );
+		$timeValue->method( 'isValid' )->willReturn( true );
+		$timeValue->method( 'getDataItem' )->willReturn( Time::doUnserialize( $serialization ) );
+		$timeValue->method( 'getProperty' )->willReturn( new Property( 'Foo' ) );
+
+		$reset = date_default_timezone_get();
+		date_default_timezone_set( 'Europe/Berlin' );
+
+		try {
+			$range = ( new TimeValueDescriptionBuilder() )->newDescription( $timeValue, '~Foo' );
+		} finally {
+			date_default_timezone_set( $reset );
+		}
+
+		$this->assertInstanceOf( Conjunction::class, $range );
+		[ , $end ] = array_values( $range->getDescriptions() );
+		$this->assertInstanceOf( ValueDescription::class, $end );
+		$this->assertSame( $expectedEnd, $end->getDataItem()->getSerialization() );
+	}
+
+	public static function rangeProvider(): iterable {
+		yield 'hour' => [ '1/2026/7/15/12/0/0/0', '1/2026/7/15/13/0/0/0' ];
+		yield 'hour in a zone with half an hour' => [ '1/2026/7/15/6/30/0/Asia/Kolkata', '1/2026/7/15/7/30/0/0' ];
+		yield 'hour in local mean time' => [ '1/1850/1/1/11/6/32/Europe/Berlin', '1/1850/1/1/12/6/32/0' ];
+		yield 'hour that is midnight in UTC' => [ '1/2026/7/15/0/0/0/Europe/Berlin', '1/2026/7/15/1/0/0/0' ];
+		yield 'minute' => [ '1/2026/7/15/10/15/0/Europe/Berlin', '1/2026/7/15/10/16/0/0' ];
+		yield 'second' => [ '1/2026/7/15/10/15/30/Europe/Berlin', '1/2026/7/15/10/15/31/0' ];
+		yield 'fraction of a second' => [ '1/2026/7/15/12/0/0.5/0', '1/2026/7/15/12/0/1/0' ];
+		yield 'day' => [ '1/2026/7/14/22/0/0/Europe/Berlin', '1/2026/7/15/22/0/0/0' ];
+		yield 'hour that a clock change repeats' => [ '1/2026/10/25/0/0/0/Europe/Berlin', '1/2026/10/25/1/0/0/0' ];
+		yield 'last minute before a repeated hour' => [ '1/2026/10/25/0/59/0/Europe/Berlin', '1/2026/10/25/1/0/0/0' ];
+		yield 'day of 25 hours' => [ '1/2026/10/24/22/0/0/Europe/Berlin', '1/2026/10/25/23/0/0/0' ];
+		yield 'time that the zone of the wiki skips' => [ '1/2026/3/29/2/0/0/0', '1/2026/3/29/3/0/0/0' ];
+	}
+
 	public function testInvalidTimeValueReturnsThingDescription() {
 		$timeValue = $this->getMockBuilder( TimeValue::class )
 			->disableOriginalConstructor()

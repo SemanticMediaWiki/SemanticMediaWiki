@@ -2,11 +2,12 @@
 
 namespace SMW\Tests\Integration\DataValues;
 
+use DateTime;
+use DateTimeZone;
 use MediaWiki\User\Options\StaticUserOptionsLookup;
 use SMW\DataItems\Time;
 use SMW\DataValues\Time\IntlTimeFormatter;
 use SMW\Localizer\Localizer;
-use SMW\MediaWiki\LocalTime;
 use SMW\Tests\SMWIntegrationTestCase;
 
 /**
@@ -28,7 +29,6 @@ class TimeValueLocalTimeTest extends SMWIntegrationTestCase {
 
 	protected function tearDown(): void {
 		Localizer::clear();
-		LocalTime::setLocalTimeOffset( 0 );
 
 		parent::tearDown();
 	}
@@ -47,9 +47,29 @@ class TimeValueLocalTimeTest extends SMWIntegrationTestCase {
 		);
 	}
 
-	private function newFormatter(): IntlTimeFormatter {
+	/**
+	 * One of the two dates has another offset than today, whatever the season
+	 *
+	 * @testWith [ 1, "15:00:00" ]
+	 *           [ 7, "16:00:00" ]
+	 */
+	public function testReaderWithoutAPreferenceGetsTheTimezoneOfTheWikiOnTheDateItself( int $month, string $expectedTime ): void {
+		$this->setMwGlobals( [
+			'wgLocaltimezone' => 'Europe/Berlin',
+			'wgLocalTZoffset' => ( new DateTimeZone( 'Europe/Berlin' ) )->getOffset( new DateTime() ) / 60,
+		] );
+		$this->setService( 'UserOptionsLookup', new StaticUserOptionsLookup( [], [ 'timecorrection' => 'System|0' ] ) );
+		Localizer::clear();
+
+		$formatter = $this->newFormatter( $month );
+
+		$this->assertStringContainsString( $expectedTime, $formatter->getLocalizedFormat( IntlTimeFormatter::LOCL_TIMEOFFSET ) );
+		$this->assertStringContainsString( $expectedTime, $formatter->getLocalizedFormat( IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET ) );
+	}
+
+	private function newFormatter( int $month = 6 ): IntlTimeFormatter {
 		return new IntlTimeFormatter(
-			new Time( Time::CM_GREGORIAN, 2024, 6, 1, 14, 0, 0 ),
+			new Time( Time::CM_GREGORIAN, 2024, $month, 1, 14, 0, 0 ),
 			Localizer::getInstance()->getLanguage( 'en' )
 		);
 	}

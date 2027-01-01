@@ -3,6 +3,7 @@
 namespace SMW\DataValues\Time;
 
 use DateTime;
+use DateTimeZone;
 use MediaWiki\Language\Language;
 use SMW\DataItems\Time;
 use SMW\Localizer\Localizer;
@@ -55,7 +56,8 @@ class IntlTimeFormatter {
 		$localizer = Localizer::getInstance();
 		$dateFormat = $localizer->getIcuDateFormat( $this->language->getCode() );
 
-		if ( $formatFlag === self::LOCL_DEFAULT ) {
+		// A date without a time is the same in every time zone
+		if ( $formatFlag === self::LOCL_DEFAULT || $this->dataItem->getPrecision() < Time::PREC_YMDT ) {
 			return $dateFormat->format( $this->dataItem );
 		}
 
@@ -83,27 +85,23 @@ class IntlTimeFormatter {
 	}
 
 	/**
-	 * $dateTime in the calendar model and precision of the formatted date, with
-	 * its stated era
+	 * $dateTime in the calendar model of the formatted date, with its stated era
 	 */
 	private function newDataItemFromGregorian( DateTime $dateTime ): Time {
 		$year = (int)$dateTime->format( 'Y' );
 
 		$day = new Time( Time::CM_GREGORIAN, $year < 1 ? $year - 1 : $year, (int)$dateTime->format( 'n' ), (int)$dateTime->format( 'j' ) );
 		$day = $day->getForCalendarModel( $this->dataItem->getCalendarModel() );
-
 		$year = $day->getYear();
-		$precision = $this->dataItem->getPrecision();
-		$hasTime = $precision >= Time::PREC_YMDT;
 
 		return new Time(
 			$this->dataItem->getCalendarModel(),
 			$year > 0 && $this->dataItem->getEra() > 0 ? "+$year" : $year,
-			$precision >= Time::PREC_YM ? $day->getMonth() : false,
-			$precision >= Time::PREC_YMD ? $day->getDay() : false,
-			$hasTime ? (int)$dateTime->format( 'G' ) : false,
-			$hasTime ? (int)$dateTime->format( 'i' ) : false,
-			$hasTime ? (int)$dateTime->format( 's' ) : false
+			$day->getMonth(),
+			$day->getDay(),
+			(int)$dateTime->format( 'G' ),
+			(int)$dateTime->format( 'i' ),
+			(int)$dateTime->format( 's' )
 		);
 	}
 
@@ -115,7 +113,7 @@ class IntlTimeFormatter {
 	 * @param string $format
 	 */
 	public function format( $format ): string {
-		$dateTime = $this->dataItem->asDateTime();
+		$dateTime = $this->dataItem->asDateTime( new DateTimeZone( 'UTC' ) );
 
 		$output = $this->formatWithLocalizedTextReplacement(
 			$dateTime,

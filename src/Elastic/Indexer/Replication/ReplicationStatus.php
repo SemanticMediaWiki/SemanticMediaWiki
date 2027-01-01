@@ -2,6 +2,7 @@
 
 namespace SMW\Elastic\Indexer\Replication;
 
+use DateTimeZone;
 use RuntimeException;
 use SMW\DataItems\Property;
 use SMW\DataItems\Time;
@@ -292,7 +293,7 @@ class ReplicationStatus {
 		}
 
 		if ( $time !== null ) {
-			$time = $time->asDateTime()->format( 'Y-m-d H:i:s' );
+			$time = $time->asDateTime( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 		} else {
 			$time = '0000-00-00 00:00:00';
 		}

@@ -110,15 +110,7 @@ class Timezone {
 		"Y" => [ 81, -43200, true ],
 	];
 
-	/**
-	 * Generated from the DateTimeZone::listAbbreviations and contains "Area/Location",
-	 * e.g. "America/New_York".
-	 *
-	 * Citing https://en.wikipedia.org/wiki/Tz_database which describes that " ...
-	 * The underscore character is used in place of spaces. Hyphens are used
-	 * where they appear in the name of a location ...  names have a maximum
-	 * length of 14 characters ..."
-	 */
+	/** @var array<string, string> */
 	private static array $dateTimeZoneList = [];
 
 	/**
@@ -286,19 +278,19 @@ class Timezone {
 	}
 
 	/**
-	 * Generated from the DateTimeZone::listAbbreviations
+	 * The "Area/Location" time zones that PHP knows, and their former names, such
+	 * as "Europe/Kiev", which dates were stored with
 	 *
 	 * @since 2.5
 	 */
 	public static function getDateTimeZoneList(): array {
-		if ( self::$dateTimeZoneList !== [] ) {
-			return self::$dateTimeZoneList;
-		}
+		if ( self::$dateTimeZoneList === [] ) {
+			$identifiers = array_filter(
+				DateTimeZone::listIdentifiers( DateTimeZone::ALL_WITH_BC ),
+				static fn ( string $identifier ): bool => str_contains( $identifier, '/' )
+			);
 
-		$list = DateTimeZone::listIdentifiers();
-
-		foreach ( $list as $identifier ) {
-			self::$dateTimeZoneList[$identifier] = $identifier;
+			self::$dateTimeZoneList = array_combine( $identifiers, $identifiers );
 		}
 
 		return self::$dateTimeZoneList;

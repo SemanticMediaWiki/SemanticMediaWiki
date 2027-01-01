@@ -7,7 +7,6 @@ use PHPUnit\Framework\TestCase;
 use SMW\DataItems\Time;
 use SMW\DataValues\Time\IntlTimeFormatter;
 use SMW\Localizer\Localizer;
-use SMW\MediaWiki\LocalTime;
 
 /**
  * @covers \SMW\DataValues\Time\IntlTimeFormatter
@@ -150,18 +149,42 @@ class IntlTimeFormatterTest extends TestCase {
 			return $instance->getLocalizedFormat( $flag );
 		} finally {
 			$GLOBALS['wgLocalTZoffset'] = $reset;
-			// getWikiLocalTime mutated the LocalTime static offset; reset it to
-			// the class default so it does not leak into later test classes.
-			LocalTime::setLocalTimeOffset( 0 );
 		}
 	}
 
 	/**
-	 * @testWith ["1/2024/6/1", "June 1, 2024"]
-	 *           ["1/2024/6", "June 2024"]
+	 * @testWith ["1/2026/1/1", "January 1, 2026"]
+	 *           ["1/2026/1", "January 2026"]
+	 *           ["1/2026", "2026"]
 	 */
-	public function testTimeOffsetAddsNoPartsToTheDate( string $serialization, string $expected ): void {
-		$this->assertSame( $expected, $this->formatWithWikiTimeOffset( $serialization, 60, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET ) );
+	public function testTimeOffsetLeavesADateWithoutATimeAsItIs( string $serialization, string $expected ): void {
+		$this->assertSame( $expected, $this->formatWithWikiTimeOffset( $serialization, -60, IntlTimeFormatter::LOCL_WIKI_TIMEOFFSET ) );
+	}
+
+	public function testTimezoneLeavesADateWithoutATimeAsItIs(): void {
+		$date = new Time( Time::CM_GREGORIAN, 2026, 7, 15, false, false, false, 'America/New_York' );
+
+		$this->assertSame(
+			'July 15, 2026',
+			( new IntlTimeFormatter( $date, Localizer::getInstance()->getLanguage( 'en' ) ) )->getLocalizedFormat( IntlTimeFormatter::LOCL_TIMEZONE )
+		);
+	}
+
+	public function testCustomFormatWritesATimeThatTheTimezoneOfTheWikiSkips(): void {
+		$instance = new IntlTimeFormatter(
+			Time::doUnserialize( '1/2026/3/29/2/30/0/0' ),
+			Localizer::getInstance()->getLanguage( 'en' )
+		);
+		$reset = date_default_timezone_get();
+		date_default_timezone_set( 'Europe/Berlin' );
+
+		try {
+			$text = $instance->format( 'Y-m-d H:i T' );
+		} finally {
+			date_default_timezone_set( $reset );
+		}
+
+		$this->assertSame( '2026-03-29 02:30 UTC', $text );
 	}
 
 	public function testWritesTheEraOfTheLanguage(): void {

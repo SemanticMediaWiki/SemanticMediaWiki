@@ -2,6 +2,7 @@
 
 namespace SMW\Elastic\Indexer\Replication;
 
+use DateTimeZone;
 use Elasticsearch\Common\Exceptions\BadRequest400Exception;
 use Exception;
 use SMW\DataItems\DataItem;
@@ -233,8 +234,8 @@ class DocumentReplicationExaminer {
 
 		$data = [
 			'id' => $id,
-			'time_es' => $status['modification_date']->asDateTime()->format( 'Y-m-d H:i:s' ),
-			'time_store' => $dataItem->asDateTime()->format( 'Y-m-d H:i:s' )
+			'time_es' => $status['modification_date']->asDateTime( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
+			'time_store' => $dataItem->asDateTime( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' )
 		];
 
 		return $this->newReplicationError( ReplicationError::TYPE_MODIFICATION_DATE_DIFF, $data );

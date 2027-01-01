@@ -8,6 +8,11 @@
 		},
 		{
 			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has former date",
+			"contents": "[[Has type::Date]]"
+		},
+		{
+			"namespace": "SMW_NS_PROPERTY",
 			"page": "Has recurring date",
 			"contents": "[[Has type::Date]]"
 		},
@@ -46,6 +51,22 @@
 		{
 			"page": "Example/P0475/Q.6",
 			"contents": "{{#ask: [[Has recurring date::+]] |?Has recurring date#ISO |mainlabel=- |headers=hide |link=none |format=list }}"
+		},
+		{
+			"page": "Example/P0475/Former name",
+			"contents": "[[Has former date::15 July 2026 12:20 Asia/Calcutta]]"
+		},
+		{
+			"page": "Example/P0475/Q.7",
+			"contents": "{{#ask: [[Has former date::~15 July 2026 12:00 Asia/Kolkata]] |?Has former date#LOCL@en#TZ |mainlabel=- |headers=hide |link=none |format=list }}"
+		},
+		{
+			"page": "Example/P0475/Q.8",
+			"contents": "{{#ask: [[Has former date::~15 July 2026 11:00 Asia/Kolkata]] |?Has former date#LOCL@en#TZ |mainlabel=- |headers=hide |link=none |format=list |default=Nothing found }}"
+		},
+		{
+			"page": "Example/P0475/Q.9",
+			"contents": "{{#ask: [[Has former date::in:15 July 2026 12:00 Asia/Kolkata]] |?Has former date#LOCL@en#TZ |mainlabel=- |headers=hide |link=none |format=list }} {{#ask: [[Has former date::in:16 July 2026 12:00 Asia/Kolkata]] |default=Nothing found }}"
 		}
 	],
 	"tests": [
@@ -109,6 +130,37 @@
 				"to-contain": [
 					"2026-03-25T11:00:00",
 					"2026-04-01T10:00:00"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#6 former name of a time zone: shown with the date, and found in the hour as written",
+			"subject": "Example/P0475/Q.7",
+			"assert-output": {
+				"to-contain": [
+					"12:20:00 Asia/Calcutta"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#7 not found in the hour before",
+			"subject": "Example/P0475/Q.8",
+			"assert-output": {
+				"to-contain": [
+					"Nothing found"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#8 in: reads the time zone too",
+			"subject": "Example/P0475/Q.9",
+			"assert-output": {
+				"to-contain": [
+					"12:20:00 Asia/Calcutta",
+					"Nothing found"
 				]
 			}
 		}
