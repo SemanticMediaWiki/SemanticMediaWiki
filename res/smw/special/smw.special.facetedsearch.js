@@ -30,45 +30,6 @@
 	'use strict';
 
 	/**
-	 * Using Vue only works with !! MW 1.35+ !!
-	 *
-	 * @see https://www.mediawiki.org/wiki/Vue.js
-	 */
-	/*
-	var Vue = require( 'vue' );
-
-	new new Vue({
-	  el: '#app',
-	  data: {
-	    todos: [
-	      { text: 'Learn JavaScript' },
-	      { text: 'Learn Vue.js' },
-	      { text: 'Build Something Awesome' }
-	    ]
-	  }
-	})
-	*/
-
-	// https://codippa.com/how-to-get-url-parameters-in-javascript/
-	function getQueryParams() {
-		// initialize an empty object
-		let result = {};
-		// get URL query string
-		let params = decodeURIComponent( window.location.search );
-		// remove the '?' character
-		params = params.substr(1);
-		let queryParamArray = params.split('&');
-		// iterate over parameter array
-		queryParamArray.forEach(function(queryParam) {
-		// split the query parameter over '='
-		let item = queryParam.split("=");
-		result[item[0]] = decodeURIComponent(item[1]);
-		});
-		// return result object
-		return result;
-	}
-
-	/**
 	 * Implementation of an Special:FacetedSearch instance
 	 *
 	 * @since 1.8
@@ -192,7 +153,6 @@
 				step: 1,
 				from: 0,
 				to: 100,
-			//	values: values,
 				force_edges: true,
 				input_values_separator: "|",
 				postfix: '',

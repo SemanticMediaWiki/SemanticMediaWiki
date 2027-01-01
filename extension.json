@@ -931,10 +931,6 @@
 				"smw-ui-tooltip-title-reference"
 			]
 		},
-		"ext.smw.autocomplete": {
-			"scripts": "smw/util/ext.smw.util.autocomplete.js",
-			"dependencies": "jquery.ui.autocomplete"
-		},
 		"ext.smw.purge": {
 			"scripts": "smw/util/ext.smw.util.purge.js",
 			"messages": [
@@ -945,19 +941,6 @@
 			"dependencies": [
 				"mediawiki.api",
 				"mediawiki.storage"
-			]
-		},
-		"ext.smw.vtabs.styles": {
-			"styles": [
-				"smw/util/ext.smw.vertical.tabs.css"
-			]
-		},
-		"ext.smw.vtabs": {
-			"styles": [
-				"smw/util/ext.smw.vertical.tabs.css"
-			],
-			"scripts": [
-				"smw/util/ext.smw.vertical.tabs.js"
 			]
 		},
 		"ext.smw.modal.styles": {
@@ -1242,11 +1225,6 @@
 				"smw.jsonview"
 			]
 		},
-		"smw.jsonview.styles": {
-			"styles": [
-				"smw/smw.jsonview.css"
-			]
-		},
 		"smw.jsonview": {
 			"scripts": [
 				"jquery/jquery.jsonview.js",
@@ -1289,12 +1267,6 @@
 			],
 			"scripts": [
 				"onoi/jquery.rangeSlider/ion.rangeSlider.js"
-			]
-		},
-		"onoi.blobstore": {
-			"scripts": [
-				"onoi/localForage/localforage.min.js",
-				"onoi/onoi.blobstore.js"
 			]
 		},
 		"onoi.clipboard": {
