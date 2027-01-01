@@ -34,6 +34,15 @@ class JSONScriptTestCaseRunnerTest extends JSONScriptServicesTestCaseRunner {
 	}
 
 	/**
+	 * Extensions extend this class to run their own files, so the check is limited to ours.
+	 *
+	 * @see JSONScriptServicesTestCaseRunner::failsOnUnknownAssertions
+	 */
+	protected function failsOnUnknownAssertions(): bool {
+		return static::class === self::class;
+	}
+
+	/**
 	 * @see JSONScriptTestCaseRunner::getTestCaseLocation
 	 */
 	protected function getTestCaseLocation(): string {

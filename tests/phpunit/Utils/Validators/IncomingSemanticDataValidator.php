@@ -16,6 +16,11 @@ use SMW\Store;
  */
 class IncomingSemanticDataValidator extends Assert {
 
+	public const EXPECTATION_KEYS = [
+		'propertyKeys' => [],
+		'propertyValues' => [],
+	];
+
 	/**
 	 * @since 2.5
 	 */

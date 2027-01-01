@@ -29,7 +29,7 @@
 				"to-contain": [
 					"<td class=\"Has-text smwtype&#95;txt\" data-sort-value=\"011\">011<br />00011</td>"
 				],
-				"no-contain": [
+				"not-contain": [
 					"<td class=\"Has-text smwtype&#95;txt\" data-sort-value=\"011\">011</td>"
 				]
 			}

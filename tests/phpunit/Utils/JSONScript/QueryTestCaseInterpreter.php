@@ -297,7 +297,7 @@ class QueryTestCaseInterpreter {
 		// Concatenate to a string to ensure we keep the sequence as entered while
 		// adding .* to signal that anything goes between them except for the string
 		// expected to be asserted
-		if ( isset( $this->contents['assert-output']['in-sequence' ] ) && is_array( $output ) ) {
+		if ( $id === 'to-contain' && isset( $this->contents['assert-output']['in-sequence' ] ) && is_array( $output ) ) {
 			$output = implode( '.*', $output );
 		}
 

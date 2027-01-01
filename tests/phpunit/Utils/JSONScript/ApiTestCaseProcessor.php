@@ -19,6 +19,13 @@ use SMW\Tests\Utils\Validators\StringValidator;
  */
 class ApiTestCaseProcessor extends MediaWikiIntegrationTestCase {
 
+	public const ASSERTION_KEYS = [
+		'assert-output' => [
+			'to-contain' => [ 'contents-file' => [] ],
+			'not-contain' => [ 'contents-file' => [] ],
+		],
+	];
+
 	/**
 	 * @var MwApiFactory
 	 */

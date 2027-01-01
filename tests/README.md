@@ -123,9 +123,10 @@ The `JSON` format was introduced as abstraction layer to lower the barrier of un
 
 [Parser tests][mw-parser-tests] in `tests/parser/` give the wikitext of a case and the HTML each parser renders from it:
 `html/php` for the legacy parser and `html/parsoid` for Parsoid. Parsoid modes such as `wt2wt` also serialize Parsoid's
-output back to the wikitext, as VisualEditor does. Use them to compare how the two parsers render something, and
-JSONScript for what is stored. `composer phpunit:parser` runs them; the Parsoid expectations need MediaWiki 1.47 or
-later.
+output back to the wikitext, as VisualEditor does. `composer phpunit:parser` runs them on MediaWiki 1.47 or later.
+
+Use parser tests for how wikitext renders, for differences between the two parsers, and for wikitext round trips. Use
+JSONScript for stored data, queries, the API, special pages, RDF, and behaviour that depends on a setting.
 
 ## Benchmark tests
 

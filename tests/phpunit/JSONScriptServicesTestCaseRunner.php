@@ -16,6 +16,7 @@ use SMW\Tests\Utils\JSONScript\QueryTestCaseInterpreter;
 use SMW\Tests\Utils\JSONScript\QueryTestCaseProcessor;
 use SMW\Tests\Utils\JSONScript\RdfTestCaseProcessor;
 use SMW\Tests\Utils\JSONScript\SpecialPageTestCaseProcessor;
+use SMW\Tests\Utils\JSONScript\UnknownAssertionFinder;
 use SMW\Tests\Utils\MwApiFactory;
 use SMW\Tests\Utils\Runners\RunnerFactory;
 use SMW\Tests\Utils\Validators\ValidatorFactory;
@@ -108,6 +109,10 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 	 * @see JSONScriptTestCaseRunner::runTestCaseFile
 	 */
 	protected function runTestCaseFile( JsonTestCaseFileHandler $jsonTestCaseFileHandler ): void {
+		if ( $this->failsOnUnknownAssertions() ) {
+			$this->checkForUnknownAssertions( $jsonTestCaseFileHandler );
+		}
+
 		$this->checkEnvironmentToSkipCurrentTest( $jsonTestCaseFileHandler );
 
 		// Setup
@@ -148,6 +153,53 @@ abstract class JSONScriptServicesTestCaseRunner extends JSONScriptTestCaseRunner
 		if ( $this->runTestAssertionForType( 'api' ) ) {
 			$this->doRunApiTests( $jsonTestCaseFileHandler );
 		}
+	}
+
+	/**
+	 * Whether a test case fails when it has an assertion that getAssertionKeys()
+	 * does not list. Otherwise such an assertion is ignored.
+	 *
+	 * @since 7.5.3
+	 */
+	protected function failsOnUnknownAssertions(): bool {
+		return false;
+	}
+
+	private function checkForUnknownAssertions( JsonTestCaseFileHandler $jsonTestCaseFileHandler ): void {
+		$unknownAssertionFinder = new UnknownAssertionFinder();
+		$messages = [];
+
+		foreach ( $this->getAssertionKeys() as $type => $assertionKeys ) {
+			foreach ( $jsonTestCaseFileHandler->findTestCasesByType( $type ) as $index => $case ) {
+				foreach ( $unknownAssertionFinder->findIn( $case, $assertionKeys ) as $unknownAssertion ) {
+					$about = $case['about'] ?? 'no description';
+					$messages[] = "case $index ($about), type `$type`: `$unknownAssertion`";
+				}
+			}
+		}
+
+		if ( $messages !== [] ) {
+			$this->fail( "Unknown assertions in {$this->dataName()}:\n" . implode( "\n", $messages ) );
+		}
+	}
+
+	/**
+	 * @return array<string,array> Known assertion keys by test case type, see
+	 * UnknownAssertionFinder::findIn. Types that are not listed are not checked.
+	 *
+	 * @since 7.5.3
+	 */
+	protected function getAssertionKeys(): array {
+		return [
+			'parser' => ParserTestCaseProcessor::ASSERTION_KEYS,
+			'parser-html' => ParserHtmlTestCaseProcessor::ASSERTION_KEYS,
+			'special' => SpecialPageTestCaseProcessor::ASSERTION_KEYS,
+			'rdf' => RdfTestCaseProcessor::ASSERTION_KEYS,
+			'query' => QueryTestCaseProcessor::QUERY_ASSERTION_KEYS,
+			'concept' => QueryTestCaseProcessor::CONCEPT_ASSERTION_KEYS,
+			'format' => QueryTestCaseProcessor::FORMAT_ASSERTION_KEYS,
+			'api' => ApiTestCaseProcessor::ASSERTION_KEYS,
+		];
 	}
 
 	/**
