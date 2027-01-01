@@ -56,6 +56,7 @@ class PurgeEntityCache extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( "Purge cache entries for known entities and their associated data." );
 		$this->setBatchSize( 1000 );
 	}
@@ -198,12 +199,6 @@ class PurgeEntityCache extends Maintenance {
 	}
 
 	private function canExecute() {
-		if ( !Setup::isEnabled() ) {
-			return $this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			return $this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .

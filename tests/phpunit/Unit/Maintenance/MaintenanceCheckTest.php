@@ -16,6 +16,27 @@ use SMW\Maintenance\MaintenanceCheck;
  */
 class MaintenanceCheckTest extends TestCase {
 
+	private bool $hadIgnoreUpgradeKeyCheck;
+	private mixed $previousIgnoreUpgradeKeyCheck;
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->hadIgnoreUpgradeKeyCheck = array_key_exists( 'smwgIgnoreUpgradeKeyCheck', $GLOBALS );
+		$this->previousIgnoreUpgradeKeyCheck = $GLOBALS['smwgIgnoreUpgradeKeyCheck'] ?? null;
+		$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = false;
+	}
+
+	protected function tearDown(): void {
+		if ( $this->hadIgnoreUpgradeKeyCheck ) {
+			$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = $this->previousIgnoreUpgradeKeyCheck;
+		} else {
+			unset( $GLOBALS['smwgIgnoreUpgradeKeyCheck'] );
+		}
+
+		parent::tearDown();
+	}
+
 	public function testCanConstruct() {
 		$this->assertInstanceOf(
 			MaintenanceCheck::class,
@@ -23,13 +44,26 @@ class MaintenanceCheckTest extends TestCase {
 		);
 	}
 
-	public function testCanExecute() {
-		$instance = new MaintenanceCheck();
+	public function testCanExecuteWhenSchemaIsValid() {
+		$instance = $this->newMaintenanceCheck( true );
 
-		$this->assertIsBool(
+		$this->assertTrue( $instance->canExecute() );
+		$this->assertSame( '', $instance->getMessage() );
+	}
 
-			$instance->canExecute()
-		);
+	/**
+	 * Uses a subclass because `SetupFile::isGoodSchema` always returns `true`
+	 * under `MW_PHPUNIT_TEST`.
+	 */
+	private function newMaintenanceCheck( bool $schemaIsValid ): MaintenanceCheck {
+		return new class( $schemaIsValid ) extends MaintenanceCheck {
+			public function __construct( private readonly bool $schemaIsValid ) {
+			}
+
+			protected function isSchemaValid(): bool {
+				return $this->schemaIsValid;
+			}
+		};
 	}
 
 	/**
@@ -37,66 +71,23 @@ class MaintenanceCheckTest extends TestCase {
 	 * must allow maintenance scripts to run even when the schema is in an
 	 * intermediate state — otherwise scripts like `populateHashField.php`
 	 * cannot be used to recover a stalled upgrade.
-	 *
-	 * Uses an anonymous subclass so the schema-validity check returns
-	 * `false` deterministically — `SetupFile::isGoodSchema` short-circuits
-	 * to `true` under `MW_PHPUNIT_TEST`, so without this override the test
-	 * would pass even with the bypass missing.
 	 */
 	public function testCanExecute_HonorsIgnoreUpgradeKeyCheck() {
-		$hadPrevious = array_key_exists( 'smwgIgnoreUpgradeKeyCheck', $GLOBALS );
-		$previous = $GLOBALS['smwgIgnoreUpgradeKeyCheck'] ?? null;
 		$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = true;
+		$instance = $this->newMaintenanceCheck( false );
 
-		try {
-			$instance = new class extends MaintenanceCheck {
-				protected function isSchemaValid(): bool {
-					return false;
-				}
-			};
-
-			$this->assertTrue( $instance->canExecute() );
-			$this->assertSame( '', $instance->getMessage() );
-		} finally {
-			if ( $hadPrevious ) {
-				$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = $previous;
-			} else {
-				unset( $GLOBALS['smwgIgnoreUpgradeKeyCheck'] );
-			}
-		}
+		$this->assertTrue( $instance->canExecute() );
+		$this->assertSame( '', $instance->getMessage() );
 	}
 
-	/**
-	 * Without the bypass flag and with an invalid schema,
-	 * `canExecute()` must refuse and emit the compatibility notice.
-	 * This is the inverse of `testCanExecute_HonorsIgnoreUpgradeKeyCheck`
-	 * and proves the bypass flag — not just the test override — is what
-	 * lets the previous case succeed.
-	 */
 	public function testCanExecute_BlocksWhenSchemaInvalidAndFlagUnset() {
-		$hadPrevious = array_key_exists( 'smwgIgnoreUpgradeKeyCheck', $GLOBALS );
-		$previous = $GLOBALS['smwgIgnoreUpgradeKeyCheck'] ?? null;
-		$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = false;
+		$instance = $this->newMaintenanceCheck( false );
 
-		try {
-			$instance = new class extends MaintenanceCheck {
-				protected function isSchemaValid(): bool {
-					return false;
-				}
-			};
-
-			$this->assertFalse( $instance->canExecute() );
-			$this->assertStringContainsString(
-				"setup of Semantic MediaWiki wasn't finalized",
-				$instance->getMessage()
-			);
-		} finally {
-			if ( $hadPrevious ) {
-				$GLOBALS['smwgIgnoreUpgradeKeyCheck'] = $previous;
-			} else {
-				unset( $GLOBALS['smwgIgnoreUpgradeKeyCheck'] );
-			}
-		}
+		$this->assertFalse( $instance->canExecute() );
+		$this->assertStringContainsString(
+			"setup of Semantic MediaWiki wasn't finalized",
+			$instance->getMessage()
+		);
 	}
 
 	public function testGetMessage() {

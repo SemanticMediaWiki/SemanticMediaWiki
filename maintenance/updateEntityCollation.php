@@ -54,6 +54,7 @@ class UpdateEntityCollation extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->mDescription = 'Update the smw_sort field (relying on the $smwgEntityCollation setting)';
 		$this->addOption( 's', 'ID starting point', false, true );
 		$this->setBatchSize( 1000 );

@@ -45,6 +45,7 @@ class KeepPortugueseUriTypes extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 
 		$this->addDescription(
 			'In Portuguese, the datatype name "URI" now means URL instead of Annotation URI, and "Anotação de URI" ' .

@@ -42,6 +42,7 @@ class OptimizeStore extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( 'Optimizes the SMW storage backend tables (for example ANALYZE/OPTIMIZE) independently of the setup process.' );
 
 		$this->addOption( 'backend', 'Execute the operation for the storage backend of the given name.', false, true, 'b' );
@@ -164,14 +165,6 @@ class OptimizeStore extends Maintenance {
 	}
 
 	private function canExecute(): bool {
-		if ( !Setup::isEnabled() ) {
-			$this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-
-			return false;
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			$this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .

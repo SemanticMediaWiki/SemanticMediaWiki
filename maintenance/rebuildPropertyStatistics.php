@@ -31,6 +31,7 @@ class RebuildPropertyStatistics extends Maintenance {
 
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->mDescription = 'Rebuild the property usage statistics (only works with SQLStore3 for now)';
 		$this->addOption( 'with-maintenance-log', 'Add log entry to `Special:Log` about the maintenance run.', false );
 	}
@@ -86,12 +87,6 @@ class RebuildPropertyStatistics extends Maintenance {
 	}
 
 	private function canExecute() {
-		if ( !Setup::isEnabled() ) {
-			return $this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			return $this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .

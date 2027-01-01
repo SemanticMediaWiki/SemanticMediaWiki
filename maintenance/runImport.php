@@ -37,6 +37,7 @@ class RunImport extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( "Populate and import selected auto-discovered content." );
 	}
 

@@ -59,6 +59,7 @@ class UpdateEntityCountMap extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->mDescription = 'Updates the `smw_countmap` field';
 		$this->addOption( 's', 'Update only the entities after this ID, such as the last ID a stopped run reported', false, true );
 		$this->setBatchSize( 1000 );

@@ -65,6 +65,7 @@ class RebuildElasticIndex extends Maintenance {
 	 */
 	public function __construct() {
 		parent::__construct();
+		$this->requireExtension( 'SemanticMediaWiki' );
 		$this->addDescription( 'Rebuild the Elasticsearch index from property tables (content is not explicitly parsed!)' );
 		$this->addOption( 's', 'Start with a selected document no.', false, true );
 		$this->addOption( 'e', 'End with a selected document no. (requires a start ID)', false, true );
@@ -239,12 +240,6 @@ class RebuildElasticIndex extends Maintenance {
 	}
 
 	private function canExecute() {
-		if ( !Setup::isEnabled() ) {
-			return $this->reportMessage(
-				"\nYou need to have SMW enabled in order to run the maintenance script!\n"
-			);
-		}
-
 		if ( !Setup::isValid( true ) ) {
 			return $this->reportMessage(
 				"\nYou need to run `update.php` or `setupStore.php` first before continuing\n" .
