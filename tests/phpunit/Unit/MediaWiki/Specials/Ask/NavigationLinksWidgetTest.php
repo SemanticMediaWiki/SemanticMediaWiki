@@ -61,6 +61,35 @@ class NavigationLinksWidgetTest extends TestCase {
 		);
 	}
 
+	public function testResultRangeEndsAtTheLastResultOfAShortPage() {
+		$this->assertMatchesRegularExpression(
+			'/\b41\b.*\b45\b/',
+			strip_tags( $this->getNavigationLinksFromOffset40( 5 ) )
+		);
+	}
+
+	public function testNextLinkKeepsTheQueryAndLeadsToTheSearchAnchor() {
+		$this->assertMatchesRegularExpression(
+			'/href="(?=[^"]*Foo)(?=[^"]*offset=60)[^"]*#search"/',
+			$this->getNavigationLinksFromOffset40( 20 )
+		);
+	}
+
+	public function testShortPageHasNoNextLink() {
+		$this->assertStringNotContainsString(
+			'offset=60',
+			$this->getNavigationLinksFromOffset40( 5 )
+		);
+	}
+
+	private function getNavigationLinksFromOffset40( int $count ): string {
+		return NavigationLinksWidget::navigationLinks(
+			Title::makeTitle( NS_SPECIAL, 'Ask' ),
+			new UrlArgs( [ 'q' => '[[Foo::+]]', 'p' => '', 'limit' => 20, 'offset' => 40 ] ),
+			$count
+		);
+	}
+
 	public function testNavigationLinksOnZeroCountResult() {
 		$title = $this->getMockBuilder( Title::class )
 			->disableOriginalConstructor()
