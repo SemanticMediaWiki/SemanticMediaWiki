@@ -343,15 +343,10 @@ class LocalizerTest extends TestCase {
 		);
 	}
 
-	public function testConvertDoubleWidth() {
+	public function testFullWidthSymbolsStayWhenLettersAndDigitsAreConverted(): void {
 		$this->assertSame(
-			'2000',
-			Localizer::convertDoubleWidth( '２０００' )
-		);
-
-		$this->assertEquals(
-			'aBc',
-			Localizer::getInstance()->convertDoubleWidth( 'ａＢｃ' )
+			'12：30（JST）',
+			Localizer::convertDoubleWidth( '１２：３０（ＪＳＴ）' )
 		);
 	}
 

@@ -511,31 +511,11 @@ class Localizer {
 	}
 
 	/**
-	 * @see Language::convertDoubleWidth
-	 *
-	 * Convert double-width roman characters to single-width.
-	 * range: ff00-ff5f ~= 0020-007f
+	 * Trims the text and converts its full-width letters and digits to ASCII.
+	 * Full-width symbols and spaces stay.
 	 */
 	public static function convertDoubleWidth( string $string ): string {
-		static $full = null;
-		static $half = null;
-
-		if ( $full === null ) {
-			$fullWidth = "０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ";
-			$halfWidth = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-
-			// http://php.net/manual/en/function.str-split.php, mb_str_split
-			$length = mb_strlen( $fullWidth, "UTF-8" );
-			$full = [];
-
-			for ( $i = 0; $i < $length; $i += 1 ) {
-				$full[] = mb_substr( $fullWidth, $i, 1, "UTF-8" );
-			}
-
-			$half = str_split( $halfWidth );
-		}
-
-		return str_replace( $full, $half, trim( $string ) );
+		return mb_convert_kana( trim( $string ), 'rn' );
 	}
 
 }
