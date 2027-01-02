@@ -42,6 +42,8 @@ class PropertyTableIdReferenceDisposer {
 	 */
 	const OPT_SHARD_INDEX = 'shard.index';
 
+	private const SUBJECT_BATCH_SIZE = 200;
+
 	/**
 	 * @var Database
 	 */
@@ -242,6 +244,72 @@ class PropertyTableIdReferenceDisposer {
 	}
 
 	/**
+	 * Removes the rows that an earlier removal of their subject's entity left in the property tables. Rows that
+	 * only have such an ID as value stay, as they belong to another subject.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @return int The number of subjects
+	 */
+	public function removeSubjectRowsWithoutEntity(): int {
+		$subjectIds = [];
+		$hasFulltextTable = $this->hasFulltextTable();
+
+		foreach ( $this->store->getPropertyTables() as $proptable ) {
+			if ( !$proptable->usesIdSubject() ) {
+				continue;
+			}
+
+			$ids = $this->findSubjectIdsWithoutEntity( $proptable->getName() );
+
+			foreach ( array_chunk( $ids, self::SUBJECT_BATCH_SIZE ) as $batch ) {
+				// Full-text entries first: once the property rows are gone, a later run cannot find them
+				if ( $hasFulltextTable ) {
+					$this->deleteSubjectRowsWithoutEntity( SQLStore::FT_SEARCH_TABLE, $batch );
+				}
+
+				$this->deleteSubjectRowsWithoutEntity( $proptable->getName(), $batch );
+			}
+
+			$subjectIds += array_fill_keys( $ids, true );
+		}
+
+		return count( $subjectIds );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function findSubjectIdsWithoutEntity( string $table ): array {
+		return $this->connection->newSelectQueryBuilder()
+			->select( 's_id' )
+			->distinct()
+			->from( $table )
+			->leftJoin( SQLStore::ID_TABLE, null, 'smw_id = s_id' )
+			->where( [
+				'smw_id' => null,
+				// Predefined properties use their fixed ID even while it has no entity
+				's_id > ' . SQLStore::FIXED_PROPERTY_ID_UPPERBOUND
+			] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
+	}
+
+	private function deleteSubjectRowsWithoutEntity( string $table, array $ids ): void {
+		$idTable = $this->connection->tableName( SQLStore::ID_TABLE );
+
+		$this->connection->newDeleteQueryBuilder()
+			->deleteFrom( $table )
+			->where( [
+				's_id' => $ids,
+				// PostgreSQL can give an unused ID to a page saved since the IDs were read
+				"NOT EXISTS ( SELECT 1 FROM $idTable WHERE smw_id = s_id )"
+			] )
+			->caller( __METHOD__ )
+			->execute();
+	}
+
+	/**
 	 * Restrict the selection to a single modulo shard (`smw_id % N = k`) when
 	 * shard options are present on the request, letting an operator run N
 	 * disjoint disposal processes. The unsharded path is left untouched.
@@ -407,20 +475,20 @@ class PropertyTableIdReferenceDisposer {
 	}
 
 	private function deleteFulltextEntriesByIdList( array $ids ): void {
-		$tableExists = false;
+		if ( $this->hasFulltextTable() ) {
+			$this->deleteByIdList( SQLStore::FT_SEARCH_TABLE, 's_id', $ids );
+		}
+	}
 
+	private function hasFulltextTable(): bool {
 		// Avoid Query: DELETE FROM `smw_ft_search` WHERE s_id = '92575'
 		// Error: 126 Incorrect key file for table '.\mw@002d25@002d01\smw_ft_search.MYI'; ...
 		try {
-			if ( $this->fulltextTableUsage ) {
-				$tableExists = $this->connection->tableExists( SQLStore::FT_SEARCH_TABLE, __METHOD__ );
-			}
+			return $this->fulltextTableUsage &&
+				$this->connection->tableExists( SQLStore::FT_SEARCH_TABLE, __METHOD__ );
 		} catch ( DBError $e ) {
 			LoggerFactory::getInstance( 'smw' )->info( __METHOD__ . ' reported: ' . $e->getMessage() );
-		}
-
-		if ( $tableExists ) {
-			$this->deleteByIdList( SQLStore::FT_SEARCH_TABLE, 's_id', $ids );
+			return false;
 		}
 	}
 

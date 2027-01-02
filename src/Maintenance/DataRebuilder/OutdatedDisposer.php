@@ -98,6 +98,10 @@ class OutdatedDisposer {
 			);
 		}
 
+		if ( $this->shard === 0 ) {
+			$this->disposeSubjectRowsWithoutEntity();
+		}
+
 		$this->messageReporter->reportMessage( "   ... done.\n" );
 
 		if ( $this->shard === 0 ) {
@@ -141,6 +145,18 @@ class OutdatedDisposer {
 				"\nRemoving query links ... (skipped on shard {$this->shard}; runs on shard 0)\n"
 			);
 		}
+	}
+
+	private function disposeSubjectRowsWithoutEntity(): void {
+		$this->messageReporter->reportMessage(
+			$this->cliMsgFormatter->firstCol( '   ... checking subjects without an entity ...' )
+		);
+
+		$count = $this->entityIdDisposerJob->disposeSubjectRowsWithoutEntity();
+
+		$this->messageReporter->reportMessage(
+			$this->cliMsgFormatter->secondCol( $count > 0 ? "$count (removed)" : CliMsgFormatter::OK )
+		);
 	}
 
 	private function disposeOutdatedEntities( $resultIterator, int $count ): void {

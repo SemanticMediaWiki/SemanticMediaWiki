@@ -296,10 +296,29 @@ class Rebuilder {
 			// [[Foo::SomeNS:Bar]] (where SomeNS is not enabled for SMW) are not
 			// removed and is kept as long as a reference to `SomeNS:Bar` exists
 			if ( !$this->entityValidator->isSemanticEnabled( $row ) ) {
-				$this->propertyTableIdReferenceDisposer->removeOutdatedEntityReferencesById( $row->smw_id );
+				$this->removeUnlessReferenced( $row );
 			} else {
 				$this->checkRow( $row );
 			}
+		}
+	}
+
+	private function removeUnlessReferenced( stdClass $row ): void {
+		if ( !$this->propertyTableIdReferenceDisposer->isDisposable( $row->smw_id ) ) {
+			return;
+		}
+
+		$this->propertyTableIdReferenceDisposer->cleanUpTableEntriesById( $row->smw_id );
+
+		// A page updated later in the run may link to it, and has to get a new ID. For an entity with data
+		// the cached ID stays, as the update of its page needs it to clear the data from other stores.
+		if ( $row->smw_proptable_hash === null ) {
+			$this->store->getObjectIds()->deleteCache(
+				$row->smw_title,
+				$row->smw_namespace,
+				$row->smw_iw,
+				$row->smw_subobject
+			);
 		}
 	}
 

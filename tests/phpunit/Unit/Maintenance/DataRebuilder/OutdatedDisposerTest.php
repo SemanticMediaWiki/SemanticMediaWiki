@@ -122,7 +122,7 @@ class OutdatedDisposerTest extends TestCase {
 		);
 	}
 
-	public function testShardSkipsQueryLinksOnNonZeroShard() {
+	public function testQueryLinksAndSubjectsWithoutEntityAreLeftToShardZero() {
 		$resultIterator = $this->getMockBuilder( ResultIterator::class )
 			->disableOriginalConstructor()
 			->getMock();
@@ -152,6 +152,9 @@ class OutdatedDisposerTest extends TestCase {
 
 		$this->entityIdDisposerJob->expects( $this->never() )
 			->method( 'newUnassignedQueryLinksResultIterator' );
+
+		$this->entityIdDisposerJob->expects( $this->never() )
+			->method( 'disposeSubjectRowsWithoutEntity' );
 
 		$instance = new OutdatedDisposer(
 			$this->entityIdDisposerJob,

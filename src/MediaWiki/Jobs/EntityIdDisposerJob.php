@@ -148,6 +148,15 @@ class EntityIdDisposerJob extends Job {
 	}
 
 	/**
+	 * @since 7.5.3
+	 *
+	 * @return int The number of subjects
+	 */
+	public function disposeSubjectRowsWithoutEntity(): int {
+		return $this->newPropertyTableIdReferenceDisposer()->removeSubjectRowsWithoutEntity();
+	}
+
+	/**
 	 * @see Job::run
 	 *
 	 * @since 2.5

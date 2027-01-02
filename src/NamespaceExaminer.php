@@ -77,6 +77,15 @@ class NamespaceExaminer {
 		return $this->isEnabled( $namespace );
 	}
 
+	/**
+	 * @since 7.5.3
+	 *
+	 * @return int[]
+	 */
+	public function getSemanticNamespaces(): array {
+		return array_values( array_filter( $this->validNamespaces, $this->isEnabled( ... ) ) );
+	}
+
 	private function isEnabled( int $namespace ): bool {
 		return !empty( $this->registeredNamespaces[$namespace] );
 	}
