@@ -87,6 +87,16 @@ class NamespaceExaminerTest extends TestCase {
 		);
 	}
 
+	public function testSemanticNamespacesAreTheValidNamespacesThatAreEnabled() {
+		$instance = new NamespaceExaminer( [ NS_MAIN => true, NS_TALK => false, NS_HELP => true, 99991001 => true ] );
+		$instance->setValidNamespaces( [ NS_MAIN, NS_TALK, NS_FILE, NS_HELP ] );
+
+		$this->assertSame(
+			[ NS_MAIN, NS_HELP ],
+			$instance->getSemanticNamespaces()
+		);
+	}
+
 	public function testNoNumberNamespaceThrowsException() {
 		$instance = new NamespaceExaminer( [ NS_MAIN => true ] );
 

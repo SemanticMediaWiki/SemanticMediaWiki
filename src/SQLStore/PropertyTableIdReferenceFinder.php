@@ -7,6 +7,7 @@ use SMW\DataItems\Property;
 use SMW\MediaWiki\Connection\Database;
 use SMW\NamespaceExaminer;
 use SMW\Services\ServicesFactory as ApplicationFactory;
+use stdClass;
 
 /**
  * @license GPL-2.0-or-later
@@ -123,7 +124,7 @@ class PropertyTableIdReferenceFinder {
 		foreach ( $this->store->getPropertyTables() as $proptable ) {
 			$reference = false;
 
-			$reference = $this->findReferenceByPropertyTable( $proptable, $id );
+			$reference = $this->findReferenceByPropertyTable( $proptable, $id, false );
 			if ( $reference !== false ) {
 				$references[$proptable->getName()] = $reference;
 			}
@@ -148,20 +149,10 @@ class PropertyTableIdReferenceFinder {
 	public function findAtLeastOneActiveReferenceById( $id, $secondary_ref = true ): DataItem|false {
 		foreach ( $this->store->getPropertyTables() as $proptable ) {
 
-			$reference = $this->findReferenceByPropertyTable( $proptable, $id );
+			$reference = $this->findReferenceByPropertyTable( $proptable, $id, true );
+
 			if ( $reference !== false ) {
-
-				// If null is returned it means that a reference was found but no DI could
-				// be matched therefore is categorized as false positive
-				if ( isset( $reference->s_id ) ) {
-					$reference = $this->store->getObjectIds()->getDataItemById( $reference->s_id );
-
-					// If the reference is for some reason not part of a  supported namespace,
-					// it is assumed to be invalid
-					if ( $reference !== null && !$this->namespaceExaminer->isSemanticEnabled( $reference->getNamespace() ) ) {
-						$reference = false;
-					}
-				}
+				$reference = $this->store->getObjectIds()->getDataItemById( $reference->s_id );
 			}
 
 			if ( $reference instanceof DataItem ) {
@@ -182,16 +173,17 @@ class PropertyTableIdReferenceFinder {
 		return $this->store->getObjectIds()->getDataItemById( $row->s_id ) ?? false;
 	}
 
-	private function findReferenceByPropertyTable( $proptable, $id ) {
+	/**
+	 * @param PropertyTableDefinition $proptable
+	 * @param int $id
+	 * @param bool $activeOnly Whether to ignore subjects without an entity or in a namespace without semantics.
+	 * Redirects always count, so that none is left pointing at a removed entity.
+	 */
+	private function findReferenceByPropertyTable( $proptable, $id, bool $activeOnly ): stdClass|false {
 		$row = false;
 
 		if ( $proptable->usesIdSubject() ) {
-			$row = $this->connection->newSelectQueryBuilder()
-				->select( [ 's_id' ] )
-				->from( $proptable->getName() )
-				->where( [ 's_id' => $id ] )
-				->caller( __METHOD__ )
-				->fetchRow();
+			$row = $this->findSubject( $proptable, 's_id', $id, $activeOnly );
 		}
 
 		if ( $row !== false ) {
@@ -202,32 +194,53 @@ class PropertyTableIdReferenceFinder {
 
 		// Check whether an object reference exists or not
 		if ( isset( $fields['o_id'] ) ) {
-
-			// This next time someone ... I'm going to Alaska
-			$field = preg_match( '/redi$/', $proptable->getName() ?? '' ) ? [ 's_title', 's_namespace' ] : [ 's_id' ];
-
-			$row = $this->connection->newSelectQueryBuilder()
-				->select( $field )
-				->from( $proptable->getName() )
-				->where( [ 'o_id' => $id ] )
-				->caller( __METHOD__ )
-				->fetchRow();
-
-			if ( $row !== false && strpos( $proptable->getName(), 'redi' ) ) {
-				$row->s_id = $this->store->getObjectIds()->findRedirect( $row->s_title, $row->s_namespace );
-			}
+			$row = $proptable->usesIdSubject() ?
+				$this->findSubject( $proptable, 'o_id', $id, $activeOnly ) :
+				$this->findRedirectTo( $proptable, $id );
 		}
 
 		// If the property table is not a fixed table (== assigns a whole
 		// table to a specific property with the p_id column being suppressed)
 		// then check for the p_id field
 		if ( $row === false && !$proptable->isFixedPropertyTable() ) {
-			$row = $this->connection->newSelectQueryBuilder()
-				->select( [ 's_id' ] )
-				->from( $proptable->getName() )
-				->where( [ 'p_id' => $id ] )
-				->caller( __METHOD__ )
-				->fetchRow();
+			$row = $this->findSubject( $proptable, 'p_id', $id, $activeOnly );
+		}
+
+		return $row;
+	}
+
+	private function findSubject( $proptable, string $field, $id, bool $activeOnly ): stdClass|false {
+		$queryBuilder = $this->connection->newSelectQueryBuilder()
+			->select( [ 's_id' ] )
+			->from( $proptable->getName() )
+			->where( [ $field => $id ] )
+			->caller( __METHOD__ );
+
+		if ( $activeOnly ) {
+			$namespaces = $this->namespaceExaminer->getSemanticNamespaces();
+
+			if ( $namespaces === [] ) {
+				return false;
+			}
+
+			$queryBuilder
+				->join( SQLStore::ID_TABLE, null, 'smw_id = s_id' )
+				->andWhere( [ 'smw_namespace' => $namespaces ] );
+		}
+
+		return $queryBuilder->fetchRow();
+	}
+
+	private function findRedirectTo( $proptable, $id ): stdClass|false {
+		$row = $this->connection->newSelectQueryBuilder()
+			->select( [ 's_title', 's_namespace' ] )
+			->from( $proptable->getName() )
+			->where( [ 'o_id' => $id ] )
+			->caller( __METHOD__ )
+			->fetchRow();
+
+		if ( $row !== false ) {
+			$row->s_id = $this->store->getObjectIds()->findRedirect( $row->s_title, $row->s_namespace );
 		}
 
 		return $row;

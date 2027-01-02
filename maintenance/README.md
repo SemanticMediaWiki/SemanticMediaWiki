@@ -85,7 +85,8 @@ php maintenance/run.php SemanticMediaWiki:disposeOutdatedEntities --of 4 --shard
 wait
 ```
 
-Tune N to what the database absorbs (disposal is write-bound). Query-link cleanup runs only on shard 0.
+Tune N to what the database absorbs (disposal is write-bound). Query-link cleanup and the removal of property values
+without an entity run only on shard 0.
 
 ### dumpRDF.php
 
