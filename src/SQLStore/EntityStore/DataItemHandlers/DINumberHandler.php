@@ -51,10 +51,16 @@ class DINumberHandler extends DataItemHandler {
 
 			// API module pvalue lookup
 			'p_id,o_serialized',
-			'p_id,o_sortkey',
 
 			// QueryEngine::getInstanceQueryResult
+			// Must precede `p_id,o_sortkey,s_id`: the delete in a page save may use the first index that has all three
+			// columns, and parallel saves deadlock when that is not the one that starts with the page
 			's_id,p_id,o_sortkey',
+
+			'p_id,o_sortkey,s_id',
+
+			// Lets MariaDB count the pages that have a property in the order of their IDs
+			'p_id,s_id',
 		];
 	}
 

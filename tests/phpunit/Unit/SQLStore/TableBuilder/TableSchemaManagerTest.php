@@ -5,6 +5,7 @@ namespace SMW\Tests\Unit\SQLStore\TableBuilder;
 use PHPUnit\Framework\TestCase;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\EntityStore\DataItemHandler;
+use SMW\SQLStore\EntityStore\DataItemHandlers\DIBlobHandler;
 use SMW\SQLStore\PropertyTableDefinition;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\FieldType;
@@ -344,7 +345,7 @@ class TableSchemaManagerTest extends TestCase {
 		// (s_id,o_id and s_id,p_id,o_id) must survive.
 		$dataItemHandler->expects( $this->once() )
 			->method( 'getTableIndexes' )
-			->willReturn( [ 'o_id', 'p_id,s_id', 's_id,o_id', 's_id,p_id,o_id', 'o_id,s_id', 'o_id,p_id' ] );
+			->willReturn( [ 'o_id', 'p_id,s_id', 's_id,o_id', 's_id,p_id,o_id', 'o_id,s_id', 'o_id,p_id,s_id' ] );
 
 		$this->store->expects( $this->once() )
 			->method( 'getPropertyTables' )
@@ -367,7 +368,7 @@ class TableSchemaManagerTest extends TestCase {
 				's_id,o_id',
 				's_id,p_id,o_id',
 				'o_id,s_id',
-				'o_id,p_id',
+				'o_id,p_id,s_id',
 			],
 			$table->get( 'indices' )
 		);
@@ -404,7 +405,7 @@ class TableSchemaManagerTest extends TestCase {
 
 		$dataItemHandler->expects( $this->once() )
 			->method( 'getTableIndexes' )
-			->willReturn( [ 's_id,o_hash', 'p_id,o_hash' ] );
+			->willReturn( [ 's_id,o_hash', 'p_id,o_hash,s_id' ] );
 
 		$this->store->expects( $this->once() )
 			->method( 'getPropertyTables' )
@@ -425,9 +426,24 @@ class TableSchemaManagerTest extends TestCase {
 				'sp' => 's_id,p_id',
 				'po' => 'o_hash',
 				's_id,o_hash',
-				'p_id,o_hash',
+				'p_id,o_hash,s_id',
 			],
 			$table->get( 'indices' )
+		);
+	}
+
+	public function testTextTableOfASinglePropertyIsIndexedByPageAndText(): void {
+		$propertyTable = $this->createMock( PropertyTableDefinition::class );
+		$propertyTable->method( 'getName' )->willReturn( 'foo_text_table' );
+		$propertyTable->method( 'usesIdSubject' )->willReturn( true );
+		$propertyTable->method( 'isFixedPropertyTable' )->willReturn( true );
+
+		$this->store->method( 'getPropertyTables' )->willReturn( [ $propertyTable ] );
+		$this->store->method( 'getDataItemHandlerForDIType' )->willReturn( new DIBlobHandler( $this->store ) );
+
+		$this->assertSame(
+			[ 'sp' => 's_id', 'po' => 'o_hash', 's_id,o_hash' ],
+			( new TableSchemaManager( $this->store ) )->findTable( 'foo_text_table' )->get( 'indices' )
 		);
 	}
 

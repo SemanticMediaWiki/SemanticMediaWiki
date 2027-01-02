@@ -85,7 +85,7 @@ class DIWikiPageHandler extends DataItemHandler {
 			//'o_id,s_sort,s_id',
 
 			// In-property lookup
-			'o_id,p_id',
+			'o_id,p_id,s_id',
 			// 'o_id,p_id,s_sort',
 
 			// SMWSQLStore3Readers::getPropertySubjects

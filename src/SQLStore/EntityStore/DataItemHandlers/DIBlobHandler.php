@@ -51,11 +51,16 @@ class DIBlobHandler extends DataItemHandler {
 	public function getTableIndexes(): array {
 		return [
 
-			's_id,o_hash',
+			// Must precede `p_id,o_hash,s_id`: the delete in a page save may use the first index that has all three columns,
+			// and parallel saves deadlock when that is not the one that starts with the page
+			's_id,p_id,o_hash',
 
 			// pvalue select
 			// SELECT p_id,o_hash FROM `smw_di_blob` WHERE p_id = '310174' AND ( o_hash LIKE '%test%' ) LIMIT 11
-			'p_id,o_hash',
+			'p_id,o_hash,s_id',
+
+			// Lets MariaDB count the pages that have a property in the order of their IDs
+			'p_id,s_id',
 		];
 	}
 

@@ -373,6 +373,11 @@ class TableSchemaManager {
 			// (e.g. `[ 'p_id,s_id,o_hash', 'PRIMARY KEY' ]`)
 			$val = is_array( $value ) ? $value[0] : $value;
 
+			// The table of a single property has no `p_id`, but its lookups by page and text need an index too
+			if ( $val === 's_id,p_id,o_hash' && $propertyTable->isFixedPropertyTable() ) {
+				$val = $value = 's_id,o_hash';
+			}
+
 			// Unique?
 			if ( array_search( $val, $indexes ) !== false ) {
 				continue;
@@ -401,7 +406,7 @@ class TableSchemaManager {
 		// optimizer satisfies every lookup from the composite, which also
 		// covers the trailing column, so keeping it only adds write and storage
 		// overhead. This affects the wikipage data-item tables, whose handler
-		// declares (o_id,s_id) and (o_id,p_id). See issue #6559.
+		// declares (o_id,s_id) and (o_id,p_id,s_id). See issue #6559.
 		if ( isset( $indexes['po'] ) ) {
 			$objectFieldPrefix = $indexes['po'] . ',';
 
