@@ -123,6 +123,12 @@ class CheckQueryTaskTest extends TestCase {
 		$this->assertSame( $GLOBALS['smwgQMaxLimit'], $queries[0]->getLimit() );
 	}
 
+	public function testQueryDoesNotCountAsARenderingOfThePage() {
+		$queries = $this->runQueries( $this->queryList( 1, 5, 0, Query::MODE_INSTANCES ) );
+
+		$this->assertTrue( $queries[0]->getOption( Query::NO_DEPENDENCY_TRACE ) );
+	}
+
 	public function testQueryKeepsTheOffsetOfThePageQuery() {
 		$queries = $this->runQueries( $this->queryList( 1, 5, 20, Query::MODE_INSTANCES ) );
 

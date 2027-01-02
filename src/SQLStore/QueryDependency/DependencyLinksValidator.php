@@ -146,14 +146,21 @@ class DependencyLinksValidator {
 		// INNER JOIN smw_query_links AS p ON ((p.o_id=smw_id))
 		// WHERE p.s_id = '18341' AND (smw_touched > '2019-01-08 17:45:03')
 		// LIMIT 1
+		$conditions = [
+			'p.s_id' => $list,
+			'smw_touched > ' . $connection->addQuotes( $touched ),
+		];
+
+		if ( $this->clearsItsOwnRenderings( $subject ) ) {
+			$conditions[] = $connection->expr( 'smw_title', '!=', $subject->getDBkey() )
+				->or( 'smw_namespace', '!=', $subject->getNamespace() );
+		}
+
 		$row = $connection->newSelectQueryBuilder()
 			->select( [ 'smw_id' ] )
 			->from( SQLStore::ID_TABLE )
 			->join( SQLStore::QUERY_LINKS_TABLE, 'p', [ 'p.o_id=smw_id' ] )
-			->where( [
-				'p.s_id' => $list,
-				'smw_touched > ' . $connection->addQuotes( $touched ),
-			] )
+			->where( $conditions )
 			->caller( __METHOD__ )
 			->fetchRow();
 
@@ -168,6 +175,16 @@ class DependencyLinksValidator {
 		// We don't have any interest in any specific entities that may have been
 		// the trigger only that there is a significant probability.
 		return $row !== false;
+	}
+
+	/**
+	 * Storing the data of a page follows its rendering, and clears the parser cache when its queries can show the
+	 * change, unless smwgAutoRefreshSubject is off. Other pages that use a property or a category change it as well,
+	 * and clear only their own renderings.
+	 */
+	private function clearsItsOwnRenderings( WikiPage $subject ): bool {
+		return $this->store->getOption( 'smwgAutoRefreshSubject' ) &&
+			!in_array( $subject->getNamespace(), [ SMW_NS_PROPERTY, NS_CATEGORY ] );
 	}
 
 }

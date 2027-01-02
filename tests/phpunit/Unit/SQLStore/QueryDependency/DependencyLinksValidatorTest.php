@@ -10,6 +10,7 @@ use SMW\SQLStore\PropertyTableInfoFetcher;
 use SMW\SQLStore\QueryDependency\DependencyLinksValidator;
 use SMW\SQLStore\SQLStore;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
+use Wikimedia\Rdbms\Expression;
 
 /**
  * @covers \SMW\SQLStore\QueryDependency\DependencyLinksValidator
@@ -91,6 +92,10 @@ class DependencyLinksValidatorTest extends TestCase {
 
 		$connection->method( 'addQuotes' )->willReturnCallback(
 			static fn ( $v ) => "'" . $v . "'"
+		);
+
+		$connection->method( 'expr' )->willReturnCallback(
+			static fn ( string $field, string $op, $value ) => new Expression( $field, $op, $value )
 		);
 
 		$this->store->expects( $this->any() )

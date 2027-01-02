@@ -23,7 +23,7 @@ trait SteppedClockTrait {
 	}
 
 	private function timeAt( int $second ): string {
-		return '203701010000' . sprintf( '%02d', $second );
+		return gmdate( 'YmdHis', gmmktime( 0, 0, $second, 1, 1, 2037 ) );
 	}
 
 	private function editAt( int $second, WikiPage $page, string $text ): void {

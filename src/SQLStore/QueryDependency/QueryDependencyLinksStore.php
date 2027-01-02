@@ -59,14 +59,6 @@ class QueryDependencyLinksStore {
 	private static bool $flushScheduled = false;
 
 	/**
-	 * Time factor to be used to determine whether an update should actually occur
-	 * or not. The comparison is made against the page_touched timestamp to a
-	 * previous update to avoid unnecessary DB transactions if it takes place
-	 * within the computed time frame.
-	 */
-	private int $skewFactorForDependencyUpdateInSeconds = 10;
-
-	/**
 	 * @since 2.3
 	 */
 	public function __construct(
@@ -328,24 +320,6 @@ class QueryDependencyLinksStore {
 			return null;
 		}
 
-		$sid = $this->dependencyLinksTableUpdater->getId(
-			$subject,
-			$hash
-		);
-
-		$context = [
-			'method' => __METHOD__,
-			'role' => 'developer',
-			'id' => $sid
-		];
-
-		if ( $this->isRegistered( $sid, $subject ) ) {
-			return $this->logger->info(
-				'[QueryDependency] Skipping update: {id} (already registered, no dependency update)',
-				$context
-			);
-		}
-
 		$origin = $subject->getHash();
 
 		// Buffer this work and schedule a batch drain. Same-`$sid` registrations
@@ -359,7 +333,7 @@ class QueryDependencyLinksStore {
 		// `$flushScheduled` keeps a single drain queued per request; the
 		// drain's `finally` resets it so a thrown drain does not deadlock
 		// subsequent registrations (self-healing on leaked schedules).
-		self::$pendingDependencyUpdates[] = [ $queryResult, $subject, $sid, $hash ];
+		self::$pendingDependencyUpdates[] = [ $queryResult, $subject, $hash ];
 
 		if ( !self::$flushScheduled ) {
 			self::$flushScheduled = true;
@@ -419,9 +393,9 @@ class QueryDependencyLinksStore {
 		$batch = self::$pendingDependencyUpdates;
 		self::$pendingDependencyUpdates = [];
 
-		foreach ( $batch as [ $queryResult, $subject, $sid, $hash ] ) {
+		foreach ( $batch as [ $queryResult, $subject, $hash ] ) {
 			try {
-				$this->doUpdate( $queryResult, $subject, $sid, $hash );
+				$this->doUpdate( $queryResult, $subject, $hash );
 			} catch ( Throwable $e ) {
 				$this->logger->error(
 					'[QueryDependency] doUpdate failed for {origin}: {message}',
@@ -435,10 +409,21 @@ class QueryDependencyLinksStore {
 			}
 		}
 
-		$this->dependencyLinksTableUpdater->doUpdate();
+		$this->dependencyLinksTableUpdater->doUpdate( $this->findTimeUpToDateUntil( $batch ) );
 	}
 
-	private function doUpdate( $queryResult, $subject, $sid, $hash ) {
+	/**
+	 * A change can follow a query within the second the query was created in, and touched times count whole seconds.
+	 * The validator compares changes with the latest time among the queries of a page, so they share the earliest one.
+	 */
+	private function findTimeUpToDateUntil( array $batch ): int {
+		return min( array_map(
+			static fn ( array $update ): int => $update[0]->getQuery()->getCreationTime(),
+			$batch
+		) ) - 1;
+	}
+
+	private function doUpdate( $queryResult, $subject, $hash ) {
 		$dependencyList = $this->queryResultDependencyListResolver->getDependencyListFrom(
 			$queryResult
 		);
@@ -468,12 +453,10 @@ class QueryDependencyLinksStore {
 			return;
 		}
 
+		$sid = $this->dependencyLinksTableUpdater->getId( $subject, $hash );
+
 		// SID < 0 means the storage update/process has not been finalized
 		// (new object hasn't been registered)
-		if ( $sid >= 1 ) {
-			$sid = $this->dependencyLinksTableUpdater->getId( $subject, $hash );
-		}
-
 		if ( $sid < 1 ) {
 			$sid = $this->dependencyLinksTableUpdater->createId( $subject, $hash );
 		}
@@ -527,35 +510,6 @@ class QueryDependencyLinksStore {
 		}
 
 		return $query->getLimit() > 0 && $query->getOption( Query::NO_DEPENDENCY_TRACE ) !== true;
-	}
-
-	private function isRegistered( $sid, $subject ): bool {
-		static $suppressUpdateCache = [];
-		$hash = $subject->getHash();
-
-		if ( $sid < 1 ) {
-			return false;
-		}
-
-		$connection = $this->store->getConnection( 'mw.db' );
-
-		$row = $connection->newSelectQueryBuilder()
-			->select( [ 's_id' ] )
-			->from( SQLStore::QUERY_LINKS_TABLE )
-			->where( [ 's_id' => $sid ] )
-			->caller( __METHOD__ )
-			->fetchRow();
-
-		$title = $subject->getTitle();
-
-		// https://phabricator.wikimedia.org/T167943
-		if ( !isset( $suppressUpdateCache[$hash] ) && $title !== null ) {
-			$suppressUpdateCache[$hash] = (string)( (int)wfTimestamp( TS_MW, $title->getTouched() ) + $this->skewFactorForDependencyUpdateInSeconds );
-		}
-
-		// Check whether the query has already been registered and only then
-		// check for a possible divergent time
-		return $row !== false && $suppressUpdateCache[$hash] > wfTimestamp( TS_MW );
 	}
 
 }

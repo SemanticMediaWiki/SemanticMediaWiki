@@ -65,7 +65,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [], $this->deleteTables );
 		$this->assertSame( [ SQLStore::QUERY_LINKS_TABLE ], $this->insertTables );
@@ -86,7 +86,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 0, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [], $this->updateTables );
 		$this->assertSame( [], $this->insertRows );
@@ -106,7 +106,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [], [], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ [ [ 's_id' => 42, 'o_id' => 1001 ] ] ], $this->insertRows );
 	}
@@ -118,7 +118,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 			42,
 			[ WikiPage::newFromText( 'Foo' ), WikiPage::newFromText( 'Bar' ), WikiPage::newFromText( 'Baz' ) ]
 		);
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [], $this->deleteTables );
 		$this->assertSame( [], $this->insertRows );
@@ -131,7 +131,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( $storedDependencyIds, [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ SQLStore::ID_TABLE ], $this->updateTables );
 		$this->assertSame( [ [ 'smw_touched' => '20260503000000' ] ], $this->updateSets );
@@ -151,7 +151,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( $storedDependencyIds, [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ SQLStore::QUERY_LINKS_TABLE ], $this->deleteTables );
 		$this->assertSame( [ [ 's_id' => 42 ] ], $this->deleteWheres );
@@ -168,7 +168,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [ 1000 ], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ 'DELETE', 'INSERT' ], $this->linkWrites );
 	}
@@ -177,7 +177,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [], [ 'Bar' => 1001 ] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ), WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ [ [ 's_id' => 42, 'o_id' => 1001 ] ] ], $this->insertRows );
 	}
@@ -186,7 +186,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$instance = $this->newUpdater( [ 1001 ], [] );
 
 		$instance->addToUpdateList( 42, [ WikiPage::newFromText( 'Bar' ) ] );
-		$instance->doUpdate();
+		$instance->doUpdate( 1777766400 );
 
 		$this->assertSame( [ [ 's_id' => 42 ] ], $this->deleteWheres );
 		$this->assertSame( [], $this->insertRows );
@@ -224,7 +224,7 @@ class DependencyLinksTableUpdaterTest extends TestCase {
 		$insertQueryBuilder = $this->createMockInsertQueryBuilder( $this->insertTables, $this->insertRows );
 
 		$connection = $this->createMock( Database::class );
-		$connection->method( 'timestamp' )->willReturn( '20260503000000' );
+		$connection->method( 'timestamp' )->willReturnCallback( static fn ( int $time ) => gmdate( 'YmdHis', $time ) );
 		$connection->method( 'newPrimarySelectQueryBuilder' )->willReturn(
 			$this->newStoredLinksQueryBuilder( $storedDependencyIds )
 		);

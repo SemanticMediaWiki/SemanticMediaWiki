@@ -120,6 +120,9 @@ class CheckQueryTask extends Task {
 
 			$query->setOption( Query::PROC_CONTEXT, 'task.api' );
 
+			// It renders nothing, so the page is no more up to date afterwards
+			$query->setOption( Query::NO_DEPENDENCY_TRACE, true );
+
 			$res = $this->store->getQueryResult(
 				$query
 			);

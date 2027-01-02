@@ -5,6 +5,7 @@ namespace SMW\Query;
 use SMW\DataItems\WikiPage;
 use SMW\Localizer\Message;
 use SMW\Query\Language\Description;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * This file contains the class for representing queries in SMW, each
@@ -130,6 +131,8 @@ class Query implements QueryContext {
 	 */
 	private $options = [];
 
+	private readonly int $creationTime;
+
 	// Used in other files
 	public string $native_result = '';
 
@@ -158,7 +161,17 @@ class Query implements QueryContext {
 		$this->limit = $inline ? $GLOBALS['smwgQMaxInlineLimit'] : $GLOBALS['smwgQMaxLimit'];
 		$this->isInline = $inline;
 		$this->isUsedInConcept = $concept;
+		$this->creationTime = ConvertibleTimestamp::time();
 		$this->applyRestrictions();
+	}
+
+	/**
+	 * Unix time. Changes made after it can be missing from the result.
+	 *
+	 * @since 7.5.3
+	 */
+	public function getCreationTime(): int {
+		return $this->creationTime;
 	}
 
 	/**
