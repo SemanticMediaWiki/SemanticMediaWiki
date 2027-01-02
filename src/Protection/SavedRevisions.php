@@ -26,6 +26,13 @@ class SavedRevisions {
 	}
 
 	/**
+	 * @since 7.5.3
+	 */
+	public function contains( int $revisionId ): bool {
+		return isset( $this->savedBy[$revisionId] );
+	}
+
+	/**
 	 * @since 7.5.0
 	 */
 	public function takeSavedBy( int $revisionId ): ?UserIdentity {

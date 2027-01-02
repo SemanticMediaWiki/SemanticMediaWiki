@@ -299,6 +299,7 @@
 				"SMW.ParsoidAnnotationLinks",
 				"SMW.PurgedPages",
 				"SMW.CachedRenderings",
+				"SMW.SavedRevisions",
 				"SMW.Settings",
 				"SMW.Logger"
 			]

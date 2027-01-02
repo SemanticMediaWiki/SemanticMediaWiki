@@ -301,16 +301,4 @@ class RenderingAfterEditTest extends SMWIntegrationTestCase {
 		DeferredUpdates::doUpdates();
 	}
 
-	/**
-	 * Deferred updates wait for the end of a web request
-	 */
-	private function editInWebRequest( WikiPage $page, string $text ): void {
-		$updatesWait = DeferredUpdates::preventOpportunisticUpdates();
-		$this->editPage( $page, $text );
-		unset( $updatesWait );
-
-		DeferredUpdates::doUpdates( DeferredUpdates::PRESEND );
-		DeferredUpdates::doUpdates( DeferredUpdates::POSTSEND );
-	}
-
 }
