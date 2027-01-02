@@ -648,10 +648,6 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			->method( 'exists' )
 			->willReturn( true );
 
-		$title->expects( $this->once() )
-			->method( 'getTouched' )
-			->willReturn( 10 );
-
 		$subject = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
@@ -660,16 +656,9 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			->method( 'getTitle' )
 			->willReturn( $title );
 
-		$subject->expects( $this->any() )
-			->method( 'getHash' )
-			->willReturn( 'Foo' );
-
 		$connection = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()
 			->getMock();
-
-		$connection->method( 'newSelectQueryBuilder' )
-			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder() );
 
 		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
 			->disableOriginalConstructor()
@@ -708,7 +697,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 
 		$dependencyLinksTableUpdater->expects( $this->any() )
 			->method( 'getId' )
-			->willReturnOnConsecutiveCalls( 42, 1001 );
+			->willReturn( 1001 );
 
 		$dependencyLinksTableUpdater->expects( $this->atLeastOnce() )
 			->method( 'addToUpdateList' )
@@ -755,6 +744,25 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$this->testEnvironment->executePendingDeferredUpdates();
 	}
 
+	public function testQueriesOfAPageAreUpToDateUntilTheSecondBeforeTheFirstOneWasCreated() {
+		$upToDateUntil = [];
+		$instance = $this->newStoreUpdatingLinksThrough(
+			$this->createMock( Database::class ),
+			static function ( int $time ) use ( &$upToDateUntil ): void {
+				$upToDateUntil[] = $time;
+			}
+		);
+
+		$waitingUpdates = DeferredUpdates::preventOpportunisticUpdates();
+		$instance->updateDependencies( $this->newResultOfQueryCreatedAt( 1777766402 ) );
+		$instance->updateDependencies( $this->newResultOfQueryCreatedAt( 1777766400 ) );
+		$instance->updateDependencies( $this->newResultOfQueryCreatedAt( 1777766405 ) );
+		ScopedCallback::consume( $waitingUpdates );
+		$this->testEnvironment->executePendingDeferredUpdates();
+
+		$this->assertSame( [ 1777766399 ], $upToDateUntil );
+	}
+
 	public function testUpdateDependenciesCoalescesFlushAcrossCallbacksForSameSid() {
 		// Two `#ask` queries on the same page that share a query-id hash
 		// (same conditions, different printouts: `Query::getHash()` deliberately
@@ -769,19 +777,15 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 		$title->method( 'exists' )->willReturn( true );
-		$title->method( 'getTouched' )->willReturn( 10 );
 
 		$subject = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$subject->method( 'getTitle' )->willReturn( $title );
-		$subject->method( 'getHash' )->willReturn( 'SharedHashSubject' );
 
 		$connection = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$connection->method( 'newSelectQueryBuilder' )
-			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder() );
 
 		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
 			->disableOriginalConstructor()
@@ -889,19 +893,15 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			->disableOriginalConstructor()
 			->getMock();
 		$title->method( 'exists' )->willReturn( true );
-		$title->method( 'getTouched' )->willReturn( 10 );
 
 		$subject = $this->getMockBuilder( WikiPage::class )
 			->disableOriginalConstructor()
 			->getMock();
 		$subject->method( 'getTitle' )->willReturn( $title );
-		$subject->method( 'getHash' )->willReturn( 'SubjectWithTwoDistinctQueries' );
 
 		$connection = $this->getMockBuilder( Database::class )
 			->disableOriginalConstructor()
 			->getMock();
-		$connection->method( 'newSelectQueryBuilder' )
-			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder() );
 
 		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
 			->disableOriginalConstructor()
@@ -985,7 +985,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 			}
 		);
 
-		$instance->updateDependencies( $this->newQueryResultOnPage( __METHOD__ ) );
+		$instance->updateDependencies( $this->newResultOfQueryCreatedAt( 1777766400 ) );
 		$this->testEnvironment->executePendingDeferredUpdates();
 
 		$this->assertFalse( $transactionRoundDuringUpdate );
@@ -1000,7 +1000,7 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$instance = $this->newStoreUpdatingLinksThrough( $connection, static function (): void {
 		} );
 
-		$instance->updateDependencies( $this->newQueryResultOnPage( __METHOD__ . $this->dataName() ) );
+		$instance->updateDependencies( $this->newResultOfQueryCreatedAt( 1777766400 ) );
 		$this->testEnvironment->executePendingDeferredUpdates();
 
 		$this->assertSame( $transactionRound, (bool)$connection->getFlag( DBO_TRX ) );
@@ -1015,8 +1015,6 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$flags = $transactionRound ? DBO_TRX : 0;
 
 		$connection = $this->createMock( Database::class );
-		$connection->method( 'newSelectQueryBuilder' )
-			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder() );
 		$connection->method( 'getFlag' )
 			->willReturnCallback( static function ( $flag ) use ( &$flags ) {
 				return $flags & $flag;
@@ -1064,18 +1062,17 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		return $instance;
 	}
 
-	private function newQueryResultOnPage( string $pageHash ): QueryResult {
+	private function newResultOfQueryCreatedAt( int $time ): QueryResult {
 		$title = $this->createMock( Title::class );
 		$title->method( 'exists' )->willReturn( true );
-		$title->method( 'getTouched' )->willReturn( 10 );
 
 		$page = $this->createMock( WikiPage::class );
 		$page->method( 'getTitle' )->willReturn( $title );
-		$page->method( 'getHash' )->willReturn( $pageHash );
 
 		$query = $this->createMock( Query::class );
 		$query->method( 'getContextPage' )->willReturn( $page );
 		$query->method( 'getLimit' )->willReturn( 1 );
+		$query->method( 'getCreationTime' )->willReturn( $time );
 
 		$queryResult = $this->createMock( QueryResult::class );
 		$queryResult->method( 'getQuery' )->willReturn( $query );
@@ -1162,137 +1159,6 @@ class QueryDependencyLinksStoreTest extends TestCase {
 		$instance->updateDependencies( $queryResult );
 
 		$this->testEnvironment->executePendingDeferredUpdates();
-	}
-
-	/**
-	 * @dataProvider titleProvider
-	 */
-	public function testTryDoUpdateDependenciesByWithinSkewedTime( $title ) {
-		$subject = $this->getMockBuilder( WikiPage::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$subject->expects( $this->atLeastOnce() )
-			->method( 'getHash' )
-			->willReturn( 'Foo###' );
-
-		$subject->expects( $this->any() )
-			->method( 'getTitle' )
-			->willReturn( $title );
-
-		$connection = $this->getMockBuilder( Database::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		// isRegistered() only checks `$row !== false`, so returning any
-		// non-empty row preserves the "already registered, skip update"
-		// branch this test was originally exercising.
-		$connection->method( 'newSelectQueryBuilder' )
-			->willReturnCallback( fn () => $this->createMockSelectQueryBuilder( [ (object)[ 's_id' => 1 ] ] ) );
-
-		$connectionManager = $this->getMockBuilder( ConnectionManager::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$connectionManager->expects( $this->any() )
-			->method( 'getConnection' )
-			->willReturn( $connection );
-
-		$store = $this->getMockBuilder( SQLStore::class )
-			->disableOriginalConstructor()
-			->getMockForAbstractClass();
-
-		$store->setConnectionManager( $connectionManager );
-
-		$queryResultDependencyListResolver = $this->getMockBuilder( QueryResultDependencyListResolver::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$queryResultDependencyListResolver->expects( $this->any() )
-			->method( 'getDependencyListByLateRetrievalFrom' )
-			->willReturn( [] );
-
-		$dependencyLinksTableUpdater = $this->getMockBuilder( DependencyLinksTableUpdater::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$dependencyLinksTableUpdater->expects( $this->any() )
-			->method( 'getId' )
-			->willReturn( 4 );
-
-		$dependencyLinksTableUpdater->expects( $this->any() )
-			->method( 'getStore' )
-			->willReturn( $store );
-
-		$instance = new QueryDependencyLinksStore(
-			$queryResultDependencyListResolver,
-			$dependencyLinksTableUpdater,
-			$this->namespaceExaminer
-		);
-
-		$instance->setLogger(
-			$this->spyLogger
-		);
-
-		$query = $this->getMockBuilder( Query::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$query->expects( $this->any() )
-			->method( 'getContextPage' )
-			->willReturn( $subject );
-
-		$query->expects( $this->any() )
-			->method( 'getLimit' )
-			->willReturn( 1 );
-
-		$queryResult = $this->getMockBuilder( QueryResult::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$queryResult->expects( $this->any() )
-			->method( 'getQuery' )
-			->willReturn( $query );
-
-		$instance->updateDependencies( $queryResult );
-	}
-
-	public function titleProvider() {
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->any() )
-			->method( 'exists' )
-			->willReturn( true );
-
-		$title->expects( $this->once() )
-			->method( 'getTouched' )
-			->willReturn( wfTimestamp( TS_MW ) + 60 );
-
-		$provider[] = [
-			$title
-		];
-
-		$title = $this->getMockBuilder( Title::class )
-			->disableOriginalConstructor()
-			->getMock();
-
-		$title->expects( $this->any() )
-			->method( 'exists' )
-			->willReturn( true );
-
-		// This should be a `once` but it failed on PHP: hhvm-3.18 DB=sqlite; MW=master; PHPUNIT=5.7.*
-		// with "Method was expected to be called 1 times, actually called 0 times."
-		$title->expects( $this->any() )
-			->method( 'getTouched' )
-			->willReturn( '2017-06-15 08:36:55+00' );
-
-		$provider[] = [
-			$title
-		];
-
-		return $provider;
 	}
 
 }

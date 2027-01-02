@@ -63,15 +63,17 @@ class DependencyLinksTableUpdater {
 
 	/**
 	 * @since 2.4
+	 *
+	 * @param int $upToDateUntil Unix time up to which the queries have seen all changes
 	 */
-	public function doUpdate(): void {
+	public function doUpdate( int $upToDateUntil ): void {
 		foreach ( self::$updateList as $sid => $dependencyList ) {
 
 			if ( $dependencyList === [] ) {
 				continue;
 			}
 
-			$this->updateDependencyList( $sid, $dependencyList );
+			$this->updateDependencyList( $sid, $dependencyList, $upToDateUntil );
 			self::$updateList[$sid] = [];
 		}
 	}
@@ -103,21 +105,13 @@ class DependencyLinksTableUpdater {
 		$connection->endAtomicTransaction( __METHOD__ );
 	}
 
-	/**
-	 * @since 2.4
-	 *
-	 * @param int $sid
-	 * @param array $dependencyList
-	 *
-	 * @return void
-	 */
-	private function updateDependencyList( int $sid, array $dependencyList ): void {
+	private function updateDependencyList( int $sid, array $dependencyList, int $upToDateUntil ): void {
 		$connection = $this->store->getConnection( 'mw.db' );
 		$connection->beginAtomicTransaction( __METHOD__ );
 
 		$connection->newUpdateQueryBuilder()
 			->update( SQLStore::ID_TABLE )
-			->set( [ 'smw_touched' => $connection->timestamp() ] )
+			->set( [ 'smw_touched' => $connection->timestamp( $upToDateUntil ) ] )
 			->where( [ 'smw_id' => $sid ] )
 			->caller( __METHOD__ )
 			->execute();

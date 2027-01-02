@@ -6,13 +6,16 @@ use Article;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\MainConfigNames;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
+use SMW\DataItems\Property;
+use SMW\DataItems\WikiPage as SmwWikiPage;
+use SMW\DataModel\SemanticData;
 use SMW\Listener\EventListener\EventHandler;
 use SMW\Services\ServicesFactory as ApplicationFactory;
 use SMW\Tests\SMWIntegrationTestCase;
-use SMW\Tests\Utils\SMWDeclarativeHookReseater;
 use SMW\Tests\Utils\SteppedClockTrait;
+use SMW\Tests\Utils\WebRequestsTrait;
+use Wikimedia\ScopedCallback;
 use WikiPage;
 
 /**
@@ -22,6 +25,7 @@ use WikiPage;
  * @covers \SMW\DependencyValidator
  * @covers \SMW\SQLStore\PropertyTableUpdater
  * @covers \SMW\SQLStore\QueryDependency\DependencyLinksValidator
+ * @covers \SMW\SQLStore\QueryDependency\QueryDependencyLinksStore
  * @covers \SMW\SQLStore\QueryDependency\QueryResultDependencyListResolver
  * @covers \SMW\SQLStore\RedirectUpdater
  * @covers \SMW\SQLStore\SQLStoreUpdater
@@ -36,6 +40,7 @@ use WikiPage;
 class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 
 	use SteppedClockTrait;
+	use WebRequestsTrait;
 
 	private const STATUS_PROPERTY = 'Has dependent status';
 
@@ -51,9 +56,6 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 			MainConfigNames::ParserCacheType => CACHE_HASH,
 		] );
 		$this->testEnvironment->addConfiguration( 'smwgEnabledQueryDependencyLinksStore', true );
-
-		// Otherwise the first view after a page is created renders it again, whatever happened to the pages it lists
-		$this->testEnvironment->addConfiguration( 'smwgAutoRefreshSubject', false );
 
 		// Its listeners hold the services of the test that first dispatched an event
 		EventHandler::clear();
@@ -82,6 +84,137 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$this->editAt( 2, $item, $this->itemWithStatus( 'Closed' ) );
 
 		$this->assertStringContainsString( 'Closed', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAnEditInTheSecondOfAnEarlierViewShowsTheNewValue(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( 'Same second', $this->itemWithStatus( 'Open' ), self::DASHBOARD );
+		$this->editAt( 2, $item, $this->itemWithStatus( 'Waiting' ) );
+		$this->viewAt( 3, $dashboard );
+
+		$this->editAt( 3, $item, $this->itemWithStatus( 'Closed' ) );
+
+		$this->assertStringContainsString( 'Closed', $this->viewAt( 4, $dashboard ) );
+	}
+
+	/**
+	 * @dataProvider queryProvider
+	 */
+	public function testViewAfterAnEditDuringAnEarlierViewShowsTheNewValue( string $name, string $query ): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( $name, $this->itemWithStatus( 'Open' ), $query );
+		$this->editAt( 2, $item, $this->itemWithStatus( 'Waiting' ) );
+
+		$this->viewAt( 3, $dashboard, function () use ( $item ): void {
+			$this->setClock( 5 );
+			$this->storeStatus( $item, 'Closed' );
+			$this->setClock( 7 );
+		} );
+
+		$this->assertStringContainsString( 'Closed', $this->viewAt( 8, $dashboard ) );
+	}
+
+	public static function queryProvider(): iterable {
+		yield '#ask' => [ 'During view', self::DASHBOARD ];
+		yield '#show' => [ 'During show', '{{#show: Dependent item During show |?' . self::STATUS_PROPERTY . ' }}' ];
+	}
+
+	public function testPageWithAQueryForTheCurrentTimeIsRenderedOnceAfterItsOwnEdit(): void {
+		$this->editAt( -3, $this->getNonexistingTestPage( 'Dependent item Current time' ), $this->itemWithStatus( 'Open' ) );
+		$dashboard = $this->getNonexistingTestPage( 'Dependent dashboard Current time' );
+		$this->setClock( 0 );
+		$this->editInWebRequest(
+			$dashboard,
+			'{{#ask: [[' . self::STATUS_PROPERTY . '::+]] [[Modification date::<{{CURRENTTIMESTAMP}}]] }}'
+		);
+		$this->viewAt( 2, $dashboard );
+
+		$this->assertSame( 0, $this->parsesToViewAt( 4, $dashboard ) );
+	}
+
+	/**
+	 * @dataProvider sharedPageProvider
+	 */
+	public function testViewOfAPageThatQueriesItsOwnUsesFindsANewOne( Title $title, string $text, string $use ): void {
+		$this->editAt( -3, $this->getNonexistingTestPage( 'Dependent first use in ' . $title->getNsText() ), $use );
+		$page = $this->getNonexistingTestPage( $title );
+		$this->createDashboard( $page, $text );
+
+		$this->editAt( 2, $this->getNonexistingTestPage( 'Dependent second use in ' . $title->getNsText() ), $use );
+
+		// The first view of an outdated property page still shows the old rendering
+		$this->viewAt( 3, $page );
+
+		// SMW and MediaWiki list the uses below the text of the page as well
+		$this->assertMatchesRegularExpression(
+			'/Uses: Dependent first use in \w+, Dependent second use in/',
+			strip_tags( $this->viewAt( 5, $page ) )
+		);
+	}
+
+	public static function sharedPageProvider(): iterable {
+		yield 'property' => [
+			Title::makeTitle( SMW_NS_PROPERTY, 'Has dependent use' ),
+			'Uses: {{#ask: [[Has dependent use::+]] |format=list |link=none }}',
+			'[[Has dependent use::Yes]]'
+		];
+		yield 'category' => [
+			Title::makeTitle( NS_CATEGORY, 'Dependent use' ),
+			'Uses: {{#ask: [[Category:Dependent use]] |format=list |link=none }}',
+			'[[Category:Dependent use]]'
+		];
+	}
+
+	/**
+	 * @dataProvider refreshProvider
+	 */
+	public function testViewAfterAnEditShowsTheNewValueOfThePageItself( string $name, bool $autoRefresh ): void {
+		$this->testEnvironment->addConfiguration( 'smwgAutoRefreshSubject', $autoRefresh );
+		ApplicationFactory::getInstance()->clear();
+		$this->reseatHookHandlers();
+		$page = $this->getNonexistingTestPage( "Dependent self $name" );
+		$text = "{{#show: Dependent self $name |?" . self::STATUS_PROPERTY . " }} {{#set:" . self::STATUS_PROPERTY . "=%s}}";
+		$this->createDashboard( $page, sprintf( $text, 'Open' ) );
+
+		$this->setClock( 2 );
+		$this->editInWebRequest( $page, sprintf( $text, 'Closed' ) );
+
+		$this->assertStringContainsString( 'Closed', $this->viewAt( 4, $page ) );
+	}
+
+	public static function refreshProvider(): iterable {
+		yield 'pages are refreshed after an edit' => [ 'Refresh', true ];
+		yield 'pages are not refreshed after an edit' => [ 'No refresh', false ];
+	}
+
+	/**
+	 * @dataProvider refreshProvider
+	 */
+	public function testViewAfterANewSortKeyOfThePageItselfShowsTheNewOrder( string $name, bool $autoRefresh ): void {
+		$this->testEnvironment->addConfiguration( 'smwgAutoRefreshSubject', $autoRefresh );
+		ApplicationFactory::getInstance()->clear();
+		$this->useReplacedServices();
+		$page = $this->getNonexistingTestPage( "Dependent sort key $name" );
+		$this->createDashboard( $page, $this->listingSubobjectsSortedBy( $name, 'A', 'B' ) );
+
+		$this->setClock( 2 );
+		$this->editInWebRequest( $page, $this->listingSubobjectsSortedBy( $name, 'B', 'A' ) );
+
+		$this->assertMatchesRegularExpression( '/#second.*#first/s', $this->viewAt( 4, $page ) );
+	}
+
+	private function listingSubobjectsSortedBy( string $name, string $first, string $second ): string {
+		$subobject = '{{#subobject: %s |' . self::STATUS_PROPERTY . '=Open |@sortkey=%s }}';
+
+		return sprintf( $subobject, 'first', $first ) . sprintf( $subobject, 'second', $second ) .
+			"{{#ask: [[-Has subobject::Dependent sort key $name]] |format=list }}";
+	}
+
+	public function testOutdatedPageIsRenderedOnceSoonAfterItsOwnEdit(): void {
+		[ $item, $dashboard ] = $this->createDashboardListing( 'Own edit', $this->itemWithStatus( 'Open' ), self::DASHBOARD );
+		$this->editAt( 2, $dashboard, self::DASHBOARD . ' More text.' );
+		$this->editAt( 4, $item, $this->itemWithStatus( 'Closed' ) );
+
+		$this->assertStringContainsString( 'Closed', $this->viewAt( 6, $dashboard ) );
+		$this->assertSame( 0, $this->parsesToViewAt( 7, $dashboard ) );
 	}
 
 	public function testViewAfterACategoryEditOfAListedPageShowsTheNewCategory(): void {
@@ -127,7 +260,7 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 			self::TASK_DASHBOARD
 		);
 		$unlisted = $this->getNonexistingTestPage( 'Dependent unlisted item' );
-		$this->editAt( 0, $unlisted, $this->itemWithStatus( 'Open' ) );
+		$this->editAt( -3, $unlisted, $this->itemWithStatus( 'Open' ) );
 
 		$this->editAt( 2, $unlisted, $this->itemWithStatus( 'Closed' ) );
 
@@ -162,7 +295,7 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 
 	public function testViewAfterASubpropertySortValueBringsAnotherPageFirstListsThatPage(): void {
 		$subproperty = $this->getNonexistingTestPage( Title::makeTitle( SMW_NS_PROPERTY, 'Has dependent subrank' ) );
-		$this->editAt( 0, $subproperty, '[[Subproperty of::Has dependent rank]]' );
+		$this->editAt( -3, $subproperty, '[[Subproperty of::Has dependent rank]]' );
 		[ , $other, $dashboard ] = $this->createSortedListing(
 			'Subproperty', 'Has dependent rank', '[[Has dependent subrank::M]]', '[[Has dependent subrank::Z]]'
 		);
@@ -216,9 +349,9 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$other = $this->getNonexistingTestPage( "Dependent other $name" );
 		$dashboard = $this->getNonexistingTestPage( "Dependent dashboard $name" );
 
-		$this->editAt( 0, $item, "[[Category:Dependent $name]] $itemValues" );
-		$this->editAt( 0, $other, "[[Category:Dependent $name]] $otherValues" );
-		$this->editAt( 0, $dashboard, "{{#ask: [[Category:Dependent $name]] |sort=$sort |limit=1 |searchlabel= }}" );
+		$this->editAt( -3, $item, "[[Category:Dependent $name]] $itemValues" );
+		$this->editAt( -3, $other, "[[Category:Dependent $name]] $otherValues" );
+		$this->createDashboard( $dashboard, "{{#ask: [[Category:Dependent $name]] |sort=$sort |limit=1 |searchlabel= }}" );
 
 		return [ $item, $other, $dashboard ];
 	}
@@ -229,7 +362,7 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 	private function createListingSortedByParent( string $name ): array {
 		foreach ( [ 'first' => 'A', 'middle' => 'M', 'last' => 'Z' ] as $position => $rank ) {
 			$this->editAt(
-				0,
+				-3,
 				$this->getNonexistingTestPage( "Dependent $position parent $name" ),
 				"[[Has dependent rank::$rank]]"
 			);
@@ -276,7 +409,7 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 	}
 
 	public function testViewAfterAListedPageBecomesARedirectListsItsTarget(): void {
-		$this->editAt( 0, $this->getNonexistingTestPage( 'Dependent item Redirect target' ), 'Text.' );
+		$this->editAt( -3, $this->getNonexistingTestPage( 'Dependent item Redirect target' ), 'Text.' );
 		[ $item, $dashboard ] = $this->createDashboardListing(
 			'Redirect source',
 			'Text.',
@@ -293,10 +426,10 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$alias = $this->getNonexistingTestPage( 'Dependent author alias' );
 		$book = $this->getNonexistingTestPage( 'Dependent book' );
 		$dashboard = $this->getNonexistingTestPage( 'Dependent dashboard Redirect target' );
-		$this->editAt( 0, $author, 'Text.' );
-		$this->editAt( 0, $alias, 'Text.' );
-		$this->editAt( 0, $book, '[[Has dependent author::Dependent author alias]]' );
-		$this->editAt( 0, $dashboard, '{{#ask: [[Has dependent author::Dependent author]] |format=list }}' );
+		$this->editAt( -3, $author, 'Text.' );
+		$this->editAt( -3, $alias, 'Text.' );
+		$this->editAt( -3, $book, '[[Has dependent author::Dependent author alias]]' );
+		$this->createDashboard( $dashboard, '{{#ask: [[Has dependent author::Dependent author]] |format=list }}' );
 
 		$this->editAt( 2, $alias, '#REDIRECT [[Dependent author]]' );
 
@@ -304,7 +437,7 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 	}
 
 	public function testViewAfterARedirectBecomesAPageAgainListsThePage(): void {
-		$this->editAt( 0, $this->getNonexistingTestPage( 'Dependent item Unredirect target' ), 'Text.' );
+		$this->editAt( -3, $this->getNonexistingTestPage( 'Dependent item Unredirect target' ), 'Text.' );
 		[ $item, $dashboard ] = $this->createDashboardListing(
 			'Unredirect',
 			'#REDIRECT [[Dependent item Unredirect target]]',
@@ -320,8 +453,8 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 	 * @dataProvider newRedirectTargetProvider
 	 */
 	public function testViewAfterARedirectGetsANewTargetListsTheNewTarget( string $name, string $newTarget ): void {
-		$this->editAt( 0, $this->getNonexistingTestPage( "Dependent item $name old" ), 'Text.' );
-		$this->editAt( 0, $this->getNonexistingTestPage( "Dependent item $name known" ), 'Text.' );
+		$this->editAt( -3, $this->getNonexistingTestPage( "Dependent item $name old" ), 'Text.' );
+		$this->editAt( -3, $this->getNonexistingTestPage( "Dependent item $name known" ), 'Text.' );
 		[ $item, $dashboard ] = $this->createDashboardListing(
 			$name,
 			"#REDIRECT [[Dependent item $name old]]",
@@ -361,10 +494,30 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$item = $this->getNonexistingTestPage( "Dependent item $name" );
 		$dashboard = $this->getNonexistingTestPage( "Dependent dashboard $name" );
 
-		$this->editAt( 0, $item, $itemText );
-		$this->editAt( 0, $dashboard, $dashboardText );
+		$this->editAt( -3, $item, $itemText );
+		$this->createDashboard( $dashboard, $dashboardText );
 
 		return [ $item, $dashboard ];
+	}
+
+	/**
+	 * Unlike an edit, leaves the updates alone that wait for the response to be sent
+	 */
+	private function storeStatus( WikiPage $page, string $status ): void {
+		$semanticData = new SemanticData( SmwWikiPage::newFromTitle( $page->getTitle() ) );
+		$semanticData->addPropertyObjectValue(
+			Property::newFromUserLabel( self::STATUS_PROPERTY ),
+			new SmwWikiPage( $status, NS_MAIN )
+		);
+
+		$this->getStore()->updateData( $semanticData );
+	}
+
+	private function createDashboard( WikiPage $dashboard, string $text ): void {
+		$this->editAt( -2, $dashboard, $text );
+
+		// The edit clears the rendering it made
+		$this->viewAt( -1, $dashboard );
 	}
 
 	private function itemWithStatus( string $status ): string {
@@ -379,12 +532,12 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 	 */
 	private function createListingWithOrderedValues( string $name, string ...$authors ): array {
 		$this->editAt(
-			0,
+			-3,
 			$this->getNonexistingTestPage( Title::makeTitle( SMW_NS_SCHEMA, "Profile:Dependent sequence $name" ) ),
 			'{"type":"PROPERTY_PROFILE_SCHEMA","profile":{"sequence_map":true}}'
 		);
 		$this->editAt(
-			0,
+			-3,
 			$this->getNonexistingTestPage( Title::makeTitle( SMW_NS_PROPERTY, "Has dependent authors $name" ) ),
 			"[[Has type::Text]] [[Profile schema::Profile:Dependent sequence $name]]"
 		);
@@ -406,33 +559,35 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 
 	private function parsesToViewAt( int $second, WikiPage $page ): int {
 		$parses = 0;
-		$this->setTemporaryHook( 'ContentAlterParserOutput', static function () use ( &$parses ): void {
-			$parses++;
-		}, false );
+		$this->countParses( $parses );
 
 		$this->viewAt( $second, $page );
 
 		return $parses;
 	}
 
-	private function viewAt( int $second, WikiPage $page ): string {
+	private function viewAt( int $second, WikiPage $page, ?callable $afterResponse = null ): string {
 		$this->setClock( $second );
 
 		// A view is a request of its own, which starts without the caches this one filled
 		$this->getStore()->clear();
+		$this->getServiceContainer()->resetServiceForTesting( 'ParserOutputAccess' );
 
 		$context = new RequestContext();
 		$context->setTitle( $page->getTitle() );
+
+		// As in a web request, where updates wait until the response is sent
+		$waitingUpdates = DeferredUpdates::preventOpportunisticUpdates();
 		Article::newFromTitle( $page->getTitle(), $context )->view();
+
+		if ( $afterResponse !== null ) {
+			$afterResponse();
+		}
+
+		ScopedCallback::consume( $waitingUpdates );
 		DeferredUpdates::doUpdates();
 
 		return $context->getOutput()->getHTML();
-	}
-
-	private function reseatHookHandlers(): void {
-		( new SMWDeclarativeHookReseater(
-			MediaWikiServices::getInstance()->getHookContainer()
-		) )->reseatDeclarativeHandlers();
 	}
 
 }
