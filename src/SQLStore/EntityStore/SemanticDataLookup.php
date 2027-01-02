@@ -17,6 +17,7 @@ use SMW\SQLStore\Lookup\RedirectTargetLookup;
 use SMW\SQLStore\PropertyTableDefinition;
 use SMW\SQLStore\SQLStore;
 use SMW\SQLStore\TableBuilder\FieldType;
+use Wikimedia\Rdbms\IResultWrapper;
 use Wikimedia\Rdbms\SelectQueryBuilder;
 
 /**
@@ -198,7 +199,7 @@ class SemanticDataLookup {
 	 *
 	 * The prefetch mode is provided as means to reduce the amount of SELECT queries
 	 * required for a known subject list. Internally, it makes use of the
-	 * `WHERE IN` construct to fetch an entire set of data for a specific property
+	 * `WHERE IN` construct to fetch an entire set of data for specific properties
 	 * and a list of subjects.
 	 *
 	 * The method is not expected to be used by any public accessors except for
@@ -208,15 +209,15 @@ class SemanticDataLookup {
 	 * @since 3.1
 	 *
 	 * @param array $subjects
-	 * @param Property $property
+	 * @param Property[] $properties Properties that share the table
 	 * @param PropertyTableDefinition $propTable
-	 * @param RequestOptions|null $requestOptions
+	 * @param RequestOptions $requestOptions
 	 *
-	 * @return array
+	 * @return array<string,array> Data by property key, with an entry for each property
 	 */
-	public function prefetchDataFromTable( array $subjects, Property $property, PropertyTableDefinition $propTable, ?RequestOptions $requestOptions = null ): array {
+	public function prefetchDataFromTable( array $subjects, array $properties, PropertyTableDefinition $propTable, RequestOptions $requestOptions ): array {
 		$ids = [];
-		$isSubject = true;
+		$result = array_fill_keys( array_map( static fn ( Property $property ) => $property->getKey(), $properties ), [] );
 		$entityIdManager = $this->store->getObjectIds();
 
 		foreach ( $subjects as $k => $subject ) {
@@ -232,23 +233,30 @@ class SemanticDataLookup {
 		}
 
 		if ( $ids === [] ) {
-			return [];
+			return $result;
 		}
 
 		$list = array_keys( $ids );
 
-		$pid = $entityIdManager->getSMWPropertyID( $property );
+		// By ID, because a redirected property has the ID, and so the name, of its target
+		$keysByPropertyId = [];
+		$canMap = false;
+
+		foreach ( $properties as $property ) {
+			$keysByPropertyId[$entityIdManager->getSMWPropertyID( $property )][] = $property->getKey();
+			$canMap = $canMap || SequenceMap::canMap( $property );
+		}
+
 		$this->caller = __METHOD__;
-		$result = [];
 
 		$requestOptions->setOption(
 			'RedirectTargetLookup::PREPARE_CACHE',
-			SequenceMap::canMap( $property ) ? RedirectTargetLookup::PREPARE_CACHE : ''
+			$canMap ? RedirectTargetLookup::PREPARE_CACHE : ''
 		);
 
 		$res = $this->fetchSemanticDataFromTableByList(
 			$list,
-			(string)$pid,
+			array_keys( $keysByPropertyId ),
 			$propTable,
 			$requestOptions
 		);
@@ -259,16 +267,17 @@ class SemanticDataLookup {
 		foreach ( $res as $key => $data ) {
 			[ $sid, $i, $hash ] = explode( '#', $key );
 
-			if ( !isset( $result[$sid] ) ) {
-				$result[$sid] = [];
-			}
+			// A table without property IDs belongs to a single property
+			$keys = $propTable->isFixedPropertyTable() ? array_keys( $result ) : $keysByPropertyId[$data[0]];
 
-			$result[$sid]["$i#$hash"] = $data[1];
+			foreach ( $keys as $propertyKey ) {
+				$result[$propertyKey][$sid]["$i#$hash"] = $data[1];
+			}
 		}
 
 		// Only try to load a sequence map when it is kown that results
 		// are available for the list of selected IDs
-		if ( SequenceMap::canMap( $property ) && $result !== [] ) {
+		if ( $canMap && $res !== [] ) {
 			$entityIdManager->loadSequenceMap( $list );
 		}
 
@@ -518,7 +527,7 @@ class SemanticDataLookup {
 	/**
 	 * @return mixed[]
 	 */
-	private function fetchSemanticDataFromTableByList( array $list, string $pid, PropertyTableDefinition $propTable, ?RequestOptions $requestOptions ): array {
+	private function fetchSemanticDataFromTableByList( array $list, array $pids, PropertyTableDefinition $propTable, ?RequestOptions $requestOptions ): array {
 		if ( $list === [] ) {
 			return [];
 		}
@@ -528,28 +537,27 @@ class SemanticDataLookup {
 		$connection = $this->store->getConnection( 'mw.db' );
 		$qb = $connection->newSelectQueryBuilder()->from( $propTable->getName() );
 
-		// Restrict property only
-		if ( !$propTable->isFixedPropertyTable() ) {
-			$qb->where( [ 'p_id' => $pid ] );
-		}
-
 		$seedFields = [];
+
+		if ( !$propTable->isFixedPropertyTable() ) {
+			$seedFields[] = 'p_id';
+		}
 
 		// Restrict subject, select property
 		if ( $propTable->usesIdSubject() ) {
 			$qb->where( [ 's_id' => $list ] );
 			$seedFields[] = 's_id';
 		} else {
-			throw new RuntimeException( "Need a table that has an ID subject column (ID: " . $pid . ')!' );
+			throw new RuntimeException( "Need a table that has an ID subject column (ID: " . implode( ', ', $pids ) . ')!' );
 		}
 
-		return $this->fetchFromTable( $qb, $propTable, $isSubject, $requestOptions, '', $seedFields );
+		return $this->fetchFromTable( $qb, $propTable, $isSubject, $requestOptions, '', $seedFields, $pids );
 	}
 
 	/**
 	 * @return mixed[]
 	 */
-	private function fetchFromTable( SelectQueryBuilder $qb, PropertyTableDefinition $propTable, bool $isSubject, ?RequestOptions $requestOptions, $field = '', array $selectFields = [] ): array {
+	private function fetchFromTable( SelectQueryBuilder $qb, PropertyTableDefinition $propTable, bool $isSubject, ?RequestOptions $requestOptions, $field = '', array $selectFields = [], array $pids = [] ): array {
 		$result = [];
 		$connection = $this->store->getConnection( 'mw.db' );
 
@@ -705,7 +713,11 @@ class SemanticDataLookup {
 
 		$qb->select( $selectFields );
 
-		$res = $qb->caller( $caller )->fetchResultSet();
+		if ( $pids === [] || $propTable->isFixedPropertyTable() ) {
+			$res = $qb->caller( $caller )->fetchResultSet();
+		} else {
+			$res = $this->fetchForEachProperty( $qb, $pids, $caller );
+		}
 
 		$warmupCache = [];
 
@@ -728,11 +740,11 @@ class SemanticDataLookup {
 				continue;
 			}
 
-			// use joined or predefined property name
+			// Use the predefined property name, or the ID if selected, which redirected properties share with their target
 			if ( $isSubject && $propTable->isFixedPropertyTable() ) {
 				$params['propertyKey'] = $propTable->getFixedProperty();
 			} elseif ( $isSubject ) {
-				$params['propertyKey'] = $row->prop;
+				$params['propertyKey'] = $row->p_id ?? $row->prop;
 			}
 
 			[ $hash, $r ] = $this->buildResultFromRow( $row, $params );
@@ -742,7 +754,7 @@ class SemanticDataLookup {
 			}
 
 			if ( isset( $result[$hash] ) ) {
-				$this->reportDuplicate( $params );
+				$this->reportDuplicate( [ 'propertyKey' => $row->prop ?? $params['propertyKey'] ] + $params );
 			}
 
 			$result[$hash] = $r;
@@ -823,6 +835,28 @@ class SemanticDataLookup {
 		}
 	}
 
+	/**
+	 * One query with a part for each property, rather than `p_id IN (...)`: given several properties the database may pick
+	 * an index that returns the values of a page in another order, or read the entire table.
+	 *
+	 * @param SelectQueryBuilder $qb
+	 * @param int[] $pids
+	 * @param string $caller
+	 */
+	private function fetchForEachProperty( SelectQueryBuilder $qb, array $pids, string $caller ): IResultWrapper {
+		if ( count( $pids ) === 1 ) {
+			return $qb->andWhere( [ 'p_id' => $pids[0] ] )->caller( $caller )->fetchResultSet();
+		}
+
+		$union = $this->store->getConnection( 'mw.db' )->newUnionQueryBuilder()->all();
+
+		foreach ( $pids as $pid ) {
+			$union->add( ( clone $qb )->andWhere( [ 'p_id' => $pid ] ) );
+		}
+
+		return $union->caller( $caller )->fetchResultSet();
+	}
+
 	private function buildResultFromRow( $row, array $params ): array {
 		$hash = '';
 		$sortField = '';
@@ -831,9 +865,9 @@ class SemanticDataLookup {
 			$sortField = $params['fieldMap'][$params['fieldName']];
 		}
 
-		// use joined or predefined property name
+		// The separator keeps property 1 with value `23` apart from property 12 with value `3`
 		if ( $params['isSubject'] ) {
-			$hash = $params['propertyKey'];
+			$hash = $params['propertyKey'] . '#';
 		}
 
 		// Matches the serialization format in the DIHandler for the specific

@@ -112,7 +112,7 @@ class QueryResult {
 		$this->mStore = $store;
 		$this->itemJournal = new ItemJournal();
 
-		$itemFetcher = new ItemFetcher( $store, $this->mResults );
+		$itemFetcher = new ItemFetcher( $store, $this->mResults, $printRequests );
 
 		// Used temporarily to allow switching back while testing
 		// Read via Settings (not $GLOBALS directly) so the value goes through

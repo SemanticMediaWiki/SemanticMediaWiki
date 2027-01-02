@@ -121,7 +121,7 @@ class PrefetchItemLookupTest extends TestCase {
 
 		$this->semanticDataLookup->expects( $this->atLeastOnce() )
 			->method( 'prefetchDataFromTable' )
-			->willReturn( [ 42 => [ 'Bar_1#0##', 'Bar_2#0##', 'Bar_3#0##' ] ] );
+			->willReturn( [ 'Foo' => [ 42 => [ 'Bar_1#0##', 'Bar_2#0##', 'Bar_3#0##' ] ] ] );
 
 		$instance = new PrefetchItemLookup(
 			$this->store,
@@ -164,6 +164,37 @@ class PrefetchItemLookupTest extends TestCase {
 		);
 	}
 
+	public function testKeepsARedirectAndItsTargetWhenTheValuesHaveNoStoredOrder(): void {
+		$redirect = WikiPage::newFromText( 'City A' );
+		$target = WikiPage::newFromText( 'City AA' );
+
+		$entityIdManager = $this->createStub( EntityIdManager::class );
+		$entityIdManager->method( 'findRedirectSource' )->willReturnCallback(
+			static fn ( WikiPage $page ) => $page->equals( $target ) ? $redirect : false
+		);
+
+		$dataItemHandler = $this->createStub( DataItemHandler::class );
+		$dataItemHandler->method( 'newFromDBKeys' )->willReturnOnConsecutiveCalls( $redirect, $target );
+
+		$this->store->method( 'getObjectIds' )->willReturn( $entityIdManager );
+		$this->store->method( 'getPropertyTables' )->willReturn( [ 'pages' => $this->createStub( PropertyTableDefinition::class ) ] );
+		$this->store->method( 'findPropertyTableID' )->willReturn( 'pages' );
+		$this->store->method( 'getDataItemHandlerForDIType' )->willReturn( $dataItemHandler );
+		$this->semanticDataLookup->method( 'prefetchDataFromTable' )->willReturn( [ 'Foo' => [ 42 => [ 'first', 'second' ] ] ] );
+
+		$instance = new PrefetchItemLookup(
+			$this->store,
+			$this->semanticDataLookup,
+			$this->propertySubjectsLookup,
+			$this->linkBatch,
+			$this->createStub( SequenceMap::class )
+		);
+
+		$values = $instance->getPropertyValues( [ WikiPage::newFromText( 'Trip' ) ], new Property( 'Foo' ), new RequestOptions() );
+
+		$this->assertSame( [ $redirect, $target ], array_values( $values[42] ) );
+	}
+
 	private function newInstanceWithPrefetchedGeoDbKeys( array $dbKeysBySubjectId ): PrefetchItemLookup {
 		$this->store->method( 'getPropertyTables' )
 			->willReturn( [ 'smw_di_coords' => $this->createStub( PropertyTableDefinition::class ) ] );
@@ -178,7 +209,7 @@ class PrefetchItemLookupTest extends TestCase {
 			->willReturn( $this->createStub( EntityIdManager::class ) );
 
 		$this->semanticDataLookup->method( 'prefetchDataFromTable' )
-			->willReturn( $dbKeysBySubjectId );
+			->willReturn( [ 'Foo' => $dbKeysBySubjectId ] );
 
 		return new PrefetchItemLookup(
 			$this->store,
