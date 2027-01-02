@@ -151,7 +151,7 @@ class ElasticStore extends SQLStore {
 
 		// Use case [[Foo]] redirects to #REDIRECT [[Bar]] with Bar not yet being
 		// materialized and with the update not having created any reference,
-		// fulfill T:Q0604 by allowing to create a minimized document body
+		// fulfill T:query-wpg-redirects by allowing to create a minimized document body
 		if ( !$newTitle->exists() ) {
 			$id = $this->getObjectIds()->getSMWPageID(
 				$newTitle->getDBkey(),

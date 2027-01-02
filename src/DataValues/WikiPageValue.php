@@ -150,7 +150,7 @@ class WikiPageValue extends DataValue {
 
 			$title = $titleFactory->newFromText( $value, $this->m_fixNamespace );
 
-			// T:P0427 If the user value says `ab c*` then make sure to use this one
+			// T:parser-in-text-annotation-displaytitle-foaf-case-sensitivity If the user value says `ab c*` then make sure to use this one
 			// instead of the transformed DBKey which would be `Ab c*`
 			if ( $title !== null && $title->getNamespace() === NS_MAIN && $this->getOption( 'isCapitalLinks' ) === false ) {
 				$this->m_dataitem = new WikiPage( $value, NS_MAIN );
@@ -158,7 +158,7 @@ class WikiPageValue extends DataValue {
 			// If we know that it is a wikipage in a query context and the wiki
 			// requires `isCapitalLinks` then use the standard transformation so
 			// they appear as standard links even though the user input was `abc`.
-			// T:P0902 (`[[Help:]]`)
+			// T:parser-ask-error-record (`[[Help:]]`)
 			} elseif ( $title !== null ) {
 				$this->m_dataitem = WikiPage::newFromTitle( $title );
 				return;

@@ -73,8 +73,8 @@ class DisjunctionInterpreter {
 		$existsConditions = [];
 		$fieldMapper = $this->conditionBuilder->getFieldMapper();
 
-		// Extra condition that satisfies !/OR condition (see T:Q0905#5 and
-		// T:Q1106#4)
+		// Extra condition that satisfies !/OR condition (see T:query-conjunction#5 and
+		// T:query-txt-like-allowed-values#4)
 		//
 		// Use case: `[[Category:E-Q1106]]<q>[[Has restricted status record::!~cl*]]
 		// OR [[Has restricted status record::!~*in*]]</q>` and `[[Category:Q0905]]

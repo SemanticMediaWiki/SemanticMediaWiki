@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 class JsonFileProviderTest extends TestCase {
 
 	public function testListsTheTestCaseFilesWithoutATestCaseInstance(): void {
-		$this->assertArrayHasKey( 'p-0101.json', JSONScriptTestCaseRunnerTest::jsonFileProvider() );
+		$this->assertArrayHasKey( 'parser-in-text-annotation-restricted-properties.json', JSONScriptTestCaseRunnerTest::jsonFileProvider() );
 	}
 
 }

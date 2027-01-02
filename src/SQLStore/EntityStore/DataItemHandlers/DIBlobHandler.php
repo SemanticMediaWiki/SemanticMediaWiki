@@ -244,7 +244,7 @@ class DIBlobHandler extends DataItemHandler {
 
 	private function getCharFieldType(): string {
 		// http://sqlite.1065341.n5.nabble.com/Leading-zeros-disappear-td60515.html
-		// @Test:[p-0430]
+		// @Test:[parser-in-text-annotation-eid-nowiki]
 		if ( $this->isDbType( 'sqlite' ) ) {
 			$fieldType = FieldType::TYPE_TEXT;
 		} else {

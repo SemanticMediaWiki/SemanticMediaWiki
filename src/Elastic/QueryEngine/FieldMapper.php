@@ -351,7 +351,7 @@ class FieldMapper {
 
 		// Reserved characters are: + - = && || > < ! ( ) { } [ ] ^ " ~ * ? : \ /
 		// Failed the search with: {"error":{"root_cause":[{"type":"query_shard_exception","reason":"Failed to parse query [*{*]
-		// Use case: TQ0102
+		// Use case: T:query-txt-like-escaping
 		if ( $this->containsReservedChar( $value ) ) {
 			$value = str_replace(
 				[ '\\', '{', '}', '(', ')', '[', ']', '^', '=', '|', '/', ':' ],
@@ -361,7 +361,7 @@ class FieldMapper {
 		}
 
 		// Intended phrase or a single " char?
-		// Use case: TQ0102#13
+		// Use case: T:query-txt-like-escaping#13
 		if ( strpos( $value, '"' ) !== false && substr_count( $value, '"' ) < 2 ) {
 			$value = str_replace( '"', '\"', $value );
 		} elseif ( substr_count( $value, '"' ) == 2 && strpos( $value, '~' ) !== false ) {
@@ -391,7 +391,7 @@ class FieldMapper {
 			// due to `/` being reserved hence split the string and create a
 			// conjunction using ES boolean expression `+` (AND) as in `Example`
 			// AND `0608*`
-			// T:Q0908 `http://example.org/some_title_with_a_value` becomes
+			// T:query-field-type-long-nocase-like `http://example.org/some_title_with_a_value` becomes
 			// `example.org +some +title +with +a +value`
 			$value = str_replace( [ '\/', '/', ' +*', '_' ], [ '/', ' +', '*', ' +' ], $value );
 		} else {

@@ -32,7 +32,7 @@ This [video](https://youtu.be/7fDKjPFaTaY) contains a very brief introduction of
 ],
 </pre>
 
-It is also possible to [import](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/tests/phpunit/Integration/JSONScript/TestCases/p-0211.json) larger text passages or [upload files](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/tests/phpunit/Integration/JSONScript/TestCases/p-0705.json) for a test scenario.
+It is also possible to [import](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/tests/phpunit/Integration/JSONScript/TestCases/parser-set-subobject-annotation.json) larger text passages or [upload files](https://github.com/SemanticMediaWiki/SemanticMediaWiki/blob/master/tests/phpunit/Integration/JSONScript/TestCases/parser-ask-file-namespace-noimage-options.json) for a test scenario.
 
 When creating test scenarios, it is suggested to use distinct names and subjects to ensure that tests will not interfere with each other and their results. It may also be of advantage to split the setup of data (e.g. `Example/Test/1`) from the actual test subject (e.g. `Example/Test/Q.1`) to avoid conflicting or flaky validations during the assertion process.
 
@@ -265,14 +265,23 @@ If a test is incomplete for some reason, use the `is-incomplete` field to indica
 
 ### Test case file naming
 
-The naming of a test file is arbitrary but it has been a best practice to indicate the type of test expected to be executed. For example, `s-0001.json` would indicate that the test is mostly concerned with special pages while `p-0001.json` is to handle parser output related assertions.
+Start the name of a test file with the area it tests, followed by what it covers, in lower case and separated by hyphens: `parser-ask-pipe-trick.json`. Describe the behaviour rather than number the file, so that the name tells what broke when the test fails.
+
+| Prefix | Tests |
+| --- | --- |
+| `api-` | API modules |
+| `format-` | Result formats |
+| `parser-` | Parser output, such as in-text annotations and parser functions |
+| `query-` | Query conditions and their results; `query-elastic-` needs Elasticsearch |
+| `rdf-` | RDF export |
+| `special-` | Special pages |
 
 ### Debugging and running a test
 
-Tests are easily run using the `composer phpunit` or `composer test` command and to restrict the execution of the test run (for example during the design or while debugging a test) use the command line `--filter` option to filter a specific test case. For example, it can take the name of the file as argument (e.g. `composer test -- --filter s-0014.json`).
+Tests are easily run using the `composer phpunit` command and to restrict the execution of the test run (for example during the design or while debugging a test) use the command line `--filter` option to filter a specific test case. For example, it can take the name of the file as argument (e.g. `composer phpunit -- --filter parser-ask-pipe-trick.json`).
 
 <pre>
-$  composer test -- --filter s-0014.json
+$  composer phpunit -- --filter parser-ask-pipe-trick.json
 Using PHP 5.6.8
 
 Semantic MediaWiki: 2.5.0-alpha (SMWSQLStore3, mysql)
