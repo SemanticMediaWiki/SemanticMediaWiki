@@ -10,6 +10,7 @@ The query dependencies tracking provides a method to link subjects to embedded q
 ## Features and limitations
 
 - Dependencies are resolved for properties, categories, concepts (non cached) and hierarchies
+- Properties a query sorts by are dependencies as well, unless they are exempt
 - Invalidation of the parser cache happens on a view request (not in advance of any viewing)
 - Setting [`$smwgQueryDependencyPropertyExemptionList`](https://www.semantic-mediawiki.org/wiki/Help:$smwgQueryDependencyPropertyExemptionList) contains property keys that are excluded from detection because their update frequency may cause a disruption or have been categorized as unnecessary for a tracking
 
