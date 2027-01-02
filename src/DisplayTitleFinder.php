@@ -209,7 +209,15 @@ class DisplayTitleFinder {
 	}
 
 	private function makeKey( WikiPage $subject ): string {
-		return $this->entityCache->makeKey( 'displaytitle', $subject->getHash() );
+		return self::makeCacheKey( $this->entityCache, $subject );
+	}
+
+	/**
+	 * @internal
+	 * @since 7.5.3
+	 */
+	public static function makeCacheKey( EntityCache $entityCache, WikiPage $subject ): string {
+		return $entityCache->makeKey( 'displaytitle', $subject->getHash() );
 	}
 
 	private function findDisplayTitleFor( $subject ) {

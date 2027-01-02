@@ -146,6 +146,32 @@ class EntityCache {
 	}
 
 	/**
+	 * Loads the cached ones of several values into memory with one request to
+	 * the cache, so that looking them up needs no further request. Values it
+	 * already asked for in the last BagOStuff::TTL_PROC_SHORT seconds are left
+	 * out, whether they were cached or not.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param array<string,WikiPage|Title> $subjects Subjects keyed by the cache key of their value
+	 */
+	public function prefetch( array $subjects ): void {
+		$versionKeys = [];
+
+		foreach ( $subjects as $key => $subject ) {
+			$versionKey = $this->makeVersionKey( $subject );
+			$marker = 'prefetched:' . $key;
+
+			if ( !$this->processCache->hasField( $versionKey, $marker, BagOStuff::TTL_PROC_SHORT ) ) {
+				$this->processCache->setField( $versionKey, $marker, true );
+				$versionKeys[$key] = $versionKey;
+			}
+		}
+
+		$this->lookUp( $versionKeys );
+	}
+
+	/**
 	 * @since 3.1
 	 *
 	 * @return mixed The value cached under $key, or false if there is none

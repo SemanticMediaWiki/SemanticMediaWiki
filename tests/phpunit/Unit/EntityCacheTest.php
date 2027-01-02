@@ -161,15 +161,7 @@ class EntityCacheTest extends TestCase {
 	}
 
 	public function testRepeatedLookUpInAProcessDoesNotReadTheBackend() {
-		$this->backend = new class extends HashBagOStuff {
-			public int $reads = 0;
-
-			protected function doGetMulti( array $keys, $flags = 0 ) {
-				$this->reads++;
-
-				return parent::doGetMulti( $keys, $flags );
-			}
-		};
+		$this->backend = $this->newReadCountingBackend();
 		$subject = WikiPage::newFromText( 'Foo' );
 		$entityCache = $this->newEntityCache();
 		$this->lookUp( $entityCache, $subject, 'cached' );
@@ -178,6 +170,64 @@ class EntityCacheTest extends TestCase {
 		$this->lookUp( $entityCache, $subject, 'regenerated' );
 
 		$this->assertSame( $reads, $this->backend->reads );
+	}
+
+	private function newReadCountingBackend(): HashBagOStuff {
+		return new class extends HashBagOStuff {
+			public int $reads = 0;
+
+			protected function doGetMulti( array $keys, $flags = 0 ) {
+				$this->reads++;
+
+				return parent::doGetMulti( $keys, $flags );
+			}
+		};
+	}
+
+	public function testPrefetchedValuesAreLookedUpWithOneBackendRead() {
+		$this->backend = $this->newReadCountingBackend();
+		$foo = WikiPage::newFromText( 'Foo' );
+		$bar = WikiPage::newFromText( 'Bar' );
+		$this->lookUpMulti( $this->newEntityCache(), [ $foo, $bar ] );
+		$this->backend->reads = 0;
+		$entityCache = $this->newEntityCache();
+
+		$entityCache->prefetch( [ $this->makeKey( $foo ) => $foo, $this->makeKey( $bar ) => $bar ] );
+		$this->lookUp( $entityCache, $foo, 'regenerated' );
+		$this->lookUp( $entityCache, $bar, 'regenerated' );
+
+		$this->assertSame( 1, $this->backend->reads );
+	}
+
+	public function testPrefetchingAValueThatIsNotCachedAgainDoesNotReadTheBackend() {
+		$this->backend = $this->newReadCountingBackend();
+		$subject = WikiPage::newFromText( 'Foo' );
+		$entityCache = $this->newEntityCache();
+
+		$entityCache->prefetch( [ $this->makeKey( $subject ) => $subject ] );
+		$entityCache->prefetch( [ $this->makeKey( $subject ) => $subject ] );
+
+		$this->assertSame( 1, $this->backend->reads );
+	}
+
+	public function testPrefetchDoesNotServeAValueThatAnotherProcessInvalidated() {
+		$subject = WikiPage::newFromText( 'Foo' );
+		$this->lookUp( $this->newEntityCache(), $subject, 'outdated' );
+		$this->newEntityCache()->invalidate( $subject );
+		$entityCache = $this->newEntityCache();
+
+		$entityCache->prefetch( [ $this->makeKey( $subject ) => $subject ] );
+
+		$this->assertSame( 'regenerated', $this->lookUp( $entityCache, $subject, 'regenerated' ) );
+	}
+
+	public function testPrefetchingAValueThatIsNotCachedLeavesItToTheLookUp() {
+		$subject = WikiPage::newFromText( 'Foo' );
+		$entityCache = $this->newEntityCache();
+
+		$entityCache->prefetch( [ $this->makeKey( $subject ) => $subject ] );
+
+		$this->assertSame( 'generated', $this->lookUp( $entityCache, $subject, 'generated' ) );
 	}
 
 	public function testValueReadFromTheBackendIsServedFromMemory() {

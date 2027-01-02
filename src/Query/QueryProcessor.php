@@ -7,6 +7,9 @@ use ParamProcessor\ParamDefinition;
 use ParamProcessor\ProcessedParam;
 use ParamProcessor\Processor;
 use RuntimeException;
+use SMW\DataItems\Property;
+use SMW\Exception\PropertyLabelNotResolvedException;
+use SMW\Localizer\Localizer;
 use SMW\Localizer\Message;
 use SMW\Parser\RecursiveTextProcessor;
 use SMW\Query\Exception\ResultFormatNotFoundException;
@@ -248,9 +251,32 @@ class QueryProcessor implements QueryContext {
 		 */
 		$paramListProcessor = ApplicationFactory::getInstance()->singleton( 'ParamListProcessor' );
 
-		return $paramListProcessor->format(
-			$paramListProcessor->preprocess( $rawParams, $showMode ),
-			ParamListProcessor::FORMAT_LEGACY
+		$paramList = $paramListProcessor->preprocess( $rawParams, $showMode );
+		self::prefetchProperties( array_column( $paramList['printouts'], 'label' ) );
+
+		return $paramListProcessor->format( $paramList, ParamListProcessor::FORMAT_LEGACY );
+	}
+
+	/**
+	 * @param string[] $printouts Such as `Has height#cm=Height`
+	 */
+	private static function prefetchProperties( array $printouts ): void {
+		$localizer = Localizer::getInstance();
+		$properties = [];
+
+		foreach ( $printouts as $printout ) {
+			foreach ( explode( '.', preg_split( '/[#=]/', $printout, 2 )[0] ) as $label ) {
+				try {
+					$properties[] = Property::newFromUserLabel( $localizer->normalizeTitleText( $label ) );
+				} catch ( PropertyLabelNotResolvedException ) {
+					continue;
+				}
+			}
+		}
+
+		ApplicationFactory::getInstance()->getPropertySpecificationLookup()->prefetchForDisplay(
+			$properties,
+			$localizer->getUserLanguage()->getCode()
 		);
 	}
 
