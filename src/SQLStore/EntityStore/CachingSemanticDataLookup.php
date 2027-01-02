@@ -181,51 +181,62 @@ class CachingSemanticDataLookup {
 	 * @since 3.1
 	 *
 	 * @param array $subjects
-	 * @param Property $dataItem
+	 * @param Property[] $properties
 	 * @param PropertyTableDefinition $propertyTableDef
-	 * @param RequestOptions|null $requestOptions
+	 * @param RequestOptions $requestOptions
 	 *
-	 * @return array
+	 * @return array<string,array> Data by property key
 	 */
 	public function prefetchDataFromTable(
 		array $subjects,
-		Property $dataItem,
+		array $properties,
 		PropertyTableDefinition $propertyTableDef,
-		?RequestOptions $requestOptions = null
-	) {
-		$hash = '';
+		RequestOptions $requestOptions
+	): array {
+		$data = [];
+		$hashes = [];
+		$missingProperties = [];
 
-		$hash .= $dataItem->getSerialization();
+		foreach ( $properties as $property ) {
+			$key = $property->getKey();
+			$hashes[$key] = $this->makePrefetchHash( $subjects, $property, $requestOptions );
+			$data[$key] = self::$prefetch[$hashes[$key]] ?? [];
 
-		if ( $requestOptions !== null ) {
-			$hash .= $requestOptions->getHash();
+			if ( $data[$key] === [] ) {
+				$missingProperties[] = $property;
+			}
 		}
+
+		if ( $missingProperties === [] ) {
+			return $data;
+		}
+
+		$missingData = $this->semanticDataLookup->prefetchDataFromTable(
+			$subjects,
+			$missingProperties,
+			$propertyTableDef,
+			$requestOptions
+		);
+
+		foreach ( $missingData as $key => $propertyData ) {
+			self::$prefetch[$hashes[$key]] = $propertyData;
+		}
+
+		return $missingData + $data;
+	}
+
+	private function makePrefetchHash( array $subjects, Property $property, RequestOptions $requestOptions ): string {
+		$hash = $property->getSerialization() . $requestOptions->getHash();
 
 		// Use `PREFETCH_FINGERPRINT` if available otherwise make a fingerprint
 		// to allow for caching possible repeated requests
-		if ( $requestOptions === null ||
-			$requestOptions->getOption( RequestOptions::PREFETCH_FINGERPRINT ) === null
-		) {
+		if ( $requestOptions->getOption( RequestOptions::PREFETCH_FINGERPRINT ) === null ) {
 			foreach ( $subjects as $subject ) {
 				$hash .= $subject->getHash();
 			}
 		}
 
-		$hash = md5( $hash );
-
-		if ( isset( self::$prefetch[$hash] ) && self::$prefetch[$hash] !== [] ) {
-			return self::$prefetch[$hash];
-		}
-
-		$data = $this->semanticDataLookup->prefetchDataFromTable(
-			$subjects,
-			$dataItem,
-			$propertyTableDef,
-			$requestOptions
-		);
-
-		self::$prefetch[$hash] = $data;
-		return self::$prefetch[$hash];
+		return md5( $hash );
 	}
 
 	/**

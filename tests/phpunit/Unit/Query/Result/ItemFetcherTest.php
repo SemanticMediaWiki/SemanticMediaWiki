@@ -6,6 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SMW\DataItemFactory;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\DataValues\PropertyValue;
 use SMW\Query\PrintRequest;
 use SMW\Query\QueryToken;
 use SMW\Query\Result\ItemFetcher;
@@ -208,6 +209,73 @@ class ItemFetcherTest extends TestCase {
 		$property = $this->dataItemFactory->newDIProperty( 'Bar' );
 		$instance->fetch( [ $firstRow ], $property, $requestOptions );
 		$instance->fetch( [ $secondRow ], $property, $requestOptions );
+	}
+
+	public function testPlainPrintoutsAreFetchedTogether(): void {
+		$this->assertSame(
+			[ [ 'Height', 'Width' ] ],
+			$this->findPropertiesFetchedWith( 'Height', [ 'Height' => [], 'Limited' => [ 'limit' => 1 ], 'Sorted' => [ 'order' => 'desc' ], 'Width' => [] ] )
+		);
+	}
+
+	public function testPrintoutWithALimitIsFetchedAlone(): void {
+		$this->assertSame(
+			[ [ 'Limited' ] ],
+			$this->findPropertiesFetchedWith( 'Limited', [ 'Height' => [], 'Limited' => [ 'limit' => 1 ], 'Width' => [] ] )
+		);
+	}
+
+	/**
+	 * @param string $propertyKey
+	 * @param array<string,array> $printouts Parameters by property key
+	 *
+	 * @return string[][]
+	 */
+	private function findPropertiesFetchedWith( string $propertyKey, array $printouts ): array {
+		$fetched = [];
+		$prefetchCache = $this->createMock( PrefetchCache::class );
+		$prefetchCache->method( 'isCached' )->willReturn( false );
+		$prefetchCache->method( 'getPropertyValues' )->willReturn( [] );
+		$prefetchCache->method( 'prefetch' )->willReturnCallback(
+			static function ( array $subjects, Property $property ) use ( &$fetched ): void {
+				$fetched[] = [ $property->getKey() ];
+			}
+		);
+		$prefetchCache->method( 'prefetchProperties' )->willReturnCallback(
+			static function ( array $subjects, array $properties ) use ( &$fetched ): void {
+				$keys = [];
+
+				foreach ( $properties as $property ) {
+					$keys[] = $property->getKey();
+				}
+
+				sort( $keys );
+				$fetched[] = $keys;
+			}
+		);
+		$this->store->method( 'service' )->willReturn( $prefetchCache );
+
+		$row = $this->dataItemFactory->newDIWikiPage( 'Box' );
+		$printRequests = [];
+
+		foreach ( $printouts as $key => $parameters ) {
+			$printRequests[$key] = $this->newPrintRequest( $key, $parameters );
+		}
+
+		$instance = new ItemFetcher( $this->store, [ $row ], $printRequests );
+		$instance->setPrefetchFlag( SMW_QUERYRESULT_PREFETCH );
+		$instance->setPrintRequest( $printRequests[$propertyKey] );
+		$instance->fetch( [ $row ], new Property( $propertyKey ), new RequestOptions() );
+
+		return $fetched;
+	}
+
+	private function newPrintRequest( string $propertyKey, array $parameters ): PrintRequest {
+		$propertyValue = $this->createStub( PropertyValue::class );
+		$propertyValue->method( 'isValid' )->willReturn( true );
+		$propertyValue->method( 'getDataItem' )->willReturn( new Property( $propertyKey ) );
+
+		return new PrintRequest( PrintRequest::PRINT_PROP, $propertyKey, $propertyValue, '', $parameters );
 	}
 
 	private function newRecordingPrefetchCache(): PrefetchCache {

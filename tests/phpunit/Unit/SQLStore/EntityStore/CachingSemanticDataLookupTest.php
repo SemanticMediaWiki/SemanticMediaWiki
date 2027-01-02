@@ -146,6 +146,35 @@ class CachingSemanticDataLookupTest extends TestCase {
 		$instance->fetchSemanticDataFromTable( 42, null, $propertyTableDefinition );
 	}
 
+	public function testFetchesOnlyThePropertiesThatWereNotPrefetchedBefore(): void {
+		$fetched = [];
+		$this->semanticDataLookup->method( 'prefetchDataFromTable' )->willReturnCallback(
+			static function ( array $subjects, array $properties ) use ( &$fetched ): array {
+				$data = [];
+
+				foreach ( $properties as $property ) {
+					$data[$property->getKey()] = [ 42 => [ 'value of ' . $property->getKey() ] ];
+				}
+
+				$fetched[] = array_keys( $data );
+
+				return $data;
+			}
+		);
+
+		$instance = new CachingSemanticDataLookup( $this->semanticDataLookup );
+		$subjects = [ WikiPage::newFromText( 'Box' ) ];
+		$table = $this->createStub( PropertyTableDefinition::class );
+
+		$instance->prefetchDataFromTable( $subjects, [ new Property( 'Height' ) ], $table, new RequestOptions() );
+		$data = $instance->prefetchDataFromTable(
+			$subjects, [ new Property( 'Height' ), new Property( 'Width' ) ], $table, new RequestOptions()
+		);
+
+		$this->assertSame( [ [ 'Height' ], [ 'Width' ] ], $fetched );
+		$this->assertEquals( [ 'Height' => [ 42 => [ 'value of Height' ] ], 'Width' => [ 42 => [ 'value of Width' ] ] ], $data );
+	}
+
 	public function testNewStubSemanticData() {
 		$subject = WikiPage::newFromText( 'Foo' );
 

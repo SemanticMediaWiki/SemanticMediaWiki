@@ -35,12 +35,29 @@ class ItemFetcher {
 	private bool $prefetch = true;
 
 	/**
+	 * @var array<string,Property>
+	 */
+	private array $plainProperties = [];
+
+	/**
 	 * @since 3.1
+	 *
+	 * @param Store $store
+	 * @param WikiPage[] $dataItems Pages of the result
+	 * @param PrintRequest[] $printRequests All printouts of the result; the values of the plain ones are fetched together
 	 */
 	public function __construct(
 		private readonly Store $store,
 		private readonly array $dataItems = [],
+		array $printRequests = [],
 	) {
+		foreach ( $printRequests as $printRequest ) {
+			$property = $this->findPlainProperty( $printRequest );
+
+			if ( $property !== null ) {
+				$this->plainProperties[$property->getKey()] = $property;
+			}
+		}
 	}
 
 	/**
@@ -144,7 +161,11 @@ class ItemFetcher {
 		if ( $isLaterChainElement ) {
 			$this->prefetchCache->prefetch( $dataItems, $property, $requestOptions );
 		} elseif ( !$this->prefetchCache->isCached( $property, $requestOptions ) ) {
-			$this->prefetchCache->prefetch( $this->dataItems, $property, $requestOptions );
+			if ( count( $this->plainProperties ) > 1 && $this->findPlainProperty( $this->printRequest ) !== null ) {
+				$this->prefetchCache->prefetchProperties( $this->dataItems, $this->plainProperties, $requestOptions );
+			} else {
+				$this->prefetchCache->prefetch( $this->dataItems, $property, $requestOptions );
+			}
 		}
 
 		foreach ( $dataItems as $subject ) {
@@ -172,6 +193,19 @@ class ItemFetcher {
 		} );
 
 		return $propertyValues;
+	}
+
+	private function findPlainProperty( PrintRequest $printRequest ): ?Property {
+		if (
+			!$printRequest->isMode( PrintRequest::PRINT_PROP ) ||
+			$printRequest->getParameter( 'limit' ) !== false ||
+			$printRequest->getParameter( 'order' ) !== false ) {
+			return null;
+		}
+
+		$property = $printRequest->getProperty();
+
+		return $property === null || $property->isInverse() ? null : $property;
 	}
 
 	/**

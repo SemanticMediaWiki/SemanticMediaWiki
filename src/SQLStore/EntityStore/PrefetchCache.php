@@ -119,14 +119,8 @@ class PrefetchCache {
 	public function prefetch( array $subjects, Property $property, RequestOptions $requestOptions ): void {
 		$this->store->getObjectIds()->warmUpCache( $subjects );
 
-		$fingerprint = '';
-
-		foreach ( $subjects as $subject ) {
-			$fingerprint .= $subject->getHash();
-		}
-
 		$valueCacheKey = $this->makeCacheKey( $property, $requestOptions );
-		$subjectSetFingerprint = md5( $fingerprint );
+		$subjectSetFingerprint = $this->makeFingerprint( $subjects );
 
 		if ( isset( $this->executedPrefetchLookups[$valueCacheKey][$subjectSetFingerprint] ) ) {
 			return;
@@ -150,6 +144,41 @@ class PrefetchCache {
 		$this->valuesByCacheKey[$valueCacheKey] =
 			( $this->valuesByCacheKey[$valueCacheKey] ?? [] ) + $result;
 		$this->executedPrefetchLookups[$valueCacheKey][$subjectSetFingerprint] = true;
+	}
+
+	/**
+	 * Like prefetch(), for several properties at once.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param WikiPage[] $subjects
+	 * @param Property[] $properties Not inverse
+	 * @param RequestOptions $requestOptions Without a limit or sort order
+	 */
+	public function prefetchProperties( array $subjects, array $properties, RequestOptions $requestOptions ): void {
+		$this->store->getObjectIds()->warmUpCache( $subjects );
+
+		$lookupRequestOptions = clone $requestOptions;
+		$lookupRequestOptions->setOption( RequestOptions::PREFETCH_FINGERPRINT, $this->makeFingerprint( $subjects ) );
+
+		$values = $this->prefetchItemLookup->getValuesByProperty( $subjects, $properties, $lookupRequestOptions );
+
+		foreach ( $properties as $property ) {
+			$this->valuesByCacheKey[$this->makeCacheKey( $property, $requestOptions )] = $values[$property->getKey()] ?? [];
+		}
+	}
+
+	/**
+	 * @param WikiPage[] $subjects
+	 */
+	private function makeFingerprint( array $subjects ): string {
+		$fingerprint = '';
+
+		foreach ( $subjects as $subject ) {
+			$fingerprint .= $subject->getHash();
+		}
+
+		return md5( $fingerprint );
 	}
 
 	/**

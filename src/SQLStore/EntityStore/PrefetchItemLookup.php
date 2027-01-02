@@ -12,6 +12,7 @@ use SMW\MediaWiki\LinkBatch;
 use SMW\RequestOptions;
 use SMW\SQLStore\EntityStore\Exception\DataItemHandlerException;
 use SMW\SQLStore\Lookup\RedirectTargetLookup;
+use SMW\SQLStore\PropertyTableDefinition;
 use SMW\SQLStore\SQLStore;
 use SMW\Store;
 
@@ -84,6 +85,38 @@ class PrefetchItemLookup {
 	}
 
 	/**
+	 * Fetches properties that share a table with one query.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param WikiPage[] $subjects
+	 * @param Property[] $properties Not inverse
+	 * @param RequestOptions $requestOptions Without a limit or sort order
+	 *
+	 * @return array<string,array<int,DataItem[]>> Values by property key, then subject ID
+	 */
+	public function getValuesByProperty( array $subjects, array $properties, RequestOptions $requestOptions ): array {
+		$this->store->getObjectIds()->warmUpCache( $properties );
+
+		$propertyTables = $this->store->getPropertyTables();
+		$propertiesByTable = [];
+
+		foreach ( $properties as $property ) {
+			$propertiesByTable[$this->store->findPropertyTableID( $property )][] = $property;
+		}
+
+		$values = [];
+
+		foreach ( $propertiesByTable as $tableId => $tableProperties ) {
+			if ( isset( $propertyTables[$tableId] ) ) {
+				$values += $this->prefetchTable( $subjects, $tableProperties, $propertyTables[$tableId], clone $requestOptions );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
 	 * Takes the hash from the requested subject, since the store may know it by another one: it keeps a predefined
 	 * property under its internal key.
 	 *
@@ -112,7 +145,6 @@ class PrefetchItemLookup {
 	 */
 	private function prefetchSemanticData( array $subjects, Property $property, RequestOptions $requestOptions ): array {
 		$tableid = $this->store->findPropertyTableID( $property );
-		$entityIdManager = $this->store->getObjectIds();
 
 		$proptables = $this->store->getPropertyTables();
 
@@ -120,9 +152,20 @@ class PrefetchItemLookup {
 			return [];
 		}
 
-		$propTable = $proptables[$tableid];
-		$result = [];
+		return $this->prefetchTable( $subjects, [ $property ], $proptables[$tableid], $requestOptions )[$property->getKey()];
+	}
 
+	/**
+	 * @param WikiPage[] $subjects
+	 * @param Property[] $properties
+	 * @param PropertyTableDefinition $propTable
+	 * @param RequestOptions $requestOptions
+	 *
+	 * @return array<string,array<int,DataItem[]>>
+	 */
+	private function prefetchTable(
+		array $subjects, array $properties, PropertyTableDefinition $propTable, RequestOptions $requestOptions
+	): array {
 		// In prefetch mode avoid restricting the result due to use of WHERE IN
 		$requestOptions->exclude_limit = true;
 		$requestOptions->setCaller( __METHOD__ );
@@ -131,12 +174,22 @@ class PrefetchItemLookup {
 			$requestOptions->setLookahead( 1 );
 		}
 
-		$data = $this->semanticDataLookup->prefetchDataFromTable(
-			$subjects,
-			$property,
-			$propTable,
-			$requestOptions
-		);
+		$data = $this->semanticDataLookup->prefetchDataFromTable( $subjects, $properties, $propTable, $requestOptions );
+		$values = [];
+
+		foreach ( $properties as $property ) {
+			$values[$property->getKey()] = $this->buildLists( $data[$property->getKey()], $property, $propTable, $requestOptions );
+		}
+
+		return $values;
+	}
+
+	/**
+	 * @return array<int,DataItem[]>
+	 */
+	private function buildLists( array $data, Property $property, PropertyTableDefinition $propTable, RequestOptions $requestOptions ): array {
+		$entityIdManager = $this->store->getObjectIds();
+		$result = [];
 
 		$diHandler = $this->store->getDataItemHandlerForDIType(
 			$propTable->getDiType()
@@ -248,7 +301,7 @@ class PrefetchItemLookup {
 
 			$index_hash = md5( $dataItem->getHash() );
 
-			if ( $dataItem instanceof WikiPage ) {
+			if ( $sequenceMap !== [] && $dataItem instanceof WikiPage ) {
 
 				// Avoid unnecessary DB lookups by relying on `CACHE_ONLY` which
 				// should match any item in the list given that

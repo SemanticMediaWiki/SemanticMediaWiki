@@ -22,6 +22,8 @@ use SMW\SQLStore\SQLStore;
 use SMW\Tests\TestEnvironment;
 use SMW\Tests\Unit\MediaWiki\Connection\MockSelectQueryBuilderTrait;
 use stdClass;
+use Wikimedia\Rdbms\FakeResultWrapper;
+use Wikimedia\Rdbms\UnionQueryBuilder;
 
 /**
  * @covers \SMW\SQLStore\EntityStore\SemanticDataLookup
@@ -658,6 +660,50 @@ class SemanticDataLookupTest extends TestCase {
 		$this->assertSame( 7, $subject->getId() );
 	}
 
+	public function testPrefetchKeepsValuesThatOnlyDifferInHowPropertyIdAndValueSplit(): void {
+		$this->store->method( 'getObjectIds' )->willReturn( $this->newEntityIdManagerWithPropertyIds( [ 'Foo' => 1, 'Bar' => 12 ] ) );
+		$this->dataItemHandler->method( 'getFetchFields' )->willReturn( [ 'title' => 't', 'sort' => 't' ] );
+		$this->registerPropertiesWithoutSequenceMap();
+
+		$union = $this->createStub( UnionQueryBuilder::class );
+		$union->method( 'all' )->willReturnSelf();
+		$union->method( 'add' )->willReturnSelf();
+		$union->method( 'caller' )->willReturnSelf();
+		$union->method( 'fetchResultSet' )->willReturn( new FakeResultWrapper( [
+			(object)[ 'p_id' => '1', 's_id' => '42', 'prop' => 'Foo', 'v0' => '23', 'v1' => 'same' ],
+			(object)[ 'p_id' => '12', 's_id' => '42', 'prop' => 'Bar', 'v0' => '3', 'v1' => 'same' ],
+		] ) );
+
+		$this->connection->method( 'newSelectQueryBuilder' )->willReturn( $this->createMockSelectQueryBuilder() );
+		$this->connection->method( 'newUnionQueryBuilder' )->willReturn( $union );
+
+		$propertyTable = $this->createStub( PropertyTableDefinition::class );
+		$propertyTable->method( 'usesIdSubject' )->willReturn( true );
+
+		$subject = WikiPage::newFromText( 'Box' );
+		$subject->setId( 42 );
+
+		$data = ( new SemanticDataLookup( $this->store ) )->prefetchDataFromTable(
+			[ $subject ], [ new Property( 'Foo' ), new Property( 'Bar' ) ], $propertyTable, new RequestOptions()
+		);
+
+		$this->assertSame( [ [ '23', 'same' ] ], array_values( $data['Foo'][42] ) );
+		$this->assertSame( [ [ '3', 'same' ] ], array_values( $data['Bar'][42] ) );
+	}
+
+	/**
+	 * @param array<string,int> $ids
+	 */
+	private function newEntityIdManagerWithPropertyIds( array $ids ): EntityIdManager {
+		$entityIdManager = $this->createStub( EntityIdManager::class );
+		$entityIdManager->method( 'findCanonicalId' )->willReturn( 42 );
+		$entityIdManager->method( 'getSMWPropertyID' )->willReturnCallback(
+			static fn ( Property $property ) => $ids[$property->getKey()]
+		);
+
+		return $entityIdManager;
+	}
+
 	/**
 	 * The mock database returns the same rows whatever the query, so the
 	 * queried subjects are read from the query's WHERE condition.
@@ -689,7 +735,7 @@ class SemanticDataLookupTest extends TestCase {
 			$this->store
 		);
 
-		$instance->prefetchDataFromTable( $subjects, new Property( 'Prefetched' ), $propertyTable, new RequestOptions() );
+		$instance->prefetchDataFromTable( $subjects, [ new Property( 'Prefetched' ) ], $propertyTable, new RequestOptions() );
 
 		return array_column( array_filter( $whereConditions, 'is_array' ), 's_id' )[0] ?? [];
 	}
