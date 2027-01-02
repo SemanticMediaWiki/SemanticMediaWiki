@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\QueryEngine;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\Query\Language\Description;
 use SMW\Query\Query;
@@ -98,6 +99,27 @@ class QueryEngineTest extends TestCase {
 
 			$instance->getQueryResult( $query )
 		);
+	}
+
+	public function testDropsTemporaryTablesWhenTheQueryFails(): void {
+		$this->store->method( 'getConnection' )->willReturn( $this->createMock( Database::class ) );
+		$this->conditionBuilder->method( 'getErrors' )->willReturn( [] );
+		$this->querySegmentListProcessor->method( 'process' )->willThrowException( new RuntimeException( 'Table is full' ) );
+		$this->querySegmentListProcessor->expects( $this->once() )->method( 'cleanUp' );
+
+		$instance = new QueryEngine(
+			$this->store,
+			$this->conditionBuilder,
+			$this->querySegmentListProcessor,
+			$this->engineOptions,
+			$this->subqueryQueryBuilder,
+			$this->createMock( SortOrderWalk::class )
+		);
+		$query = new Query( $this->createMock( Description::class ) );
+		$query->setLimit( 10 );
+
+		$this->expectException( RuntimeException::class );
+		$instance->getQueryResult( $query );
 	}
 
 	public function testDebugOutputShowsTheSortOrderWalkThatAnswersTheQuery(): void {

@@ -219,13 +219,22 @@ class HierarchyTempTableBuilder {
 	 * obtained in the previous step are relevant. So this is a performance measure.
 	 */
 	private function buildTempTableIteratively( string $tablename, string $values, string $smwtable, int $depth ): void {
+		$this->temporaryTableBuilder->create( 'smw_new' );
+		$this->temporaryTableBuilder->create( 'smw_res' );
+
+		try {
+			$this->fillTempTableIteratively( $tablename, $values, $smwtable, $depth );
+		} finally {
+			$this->temporaryTableBuilder->drop( 'smw_new' );
+			$this->temporaryTableBuilder->drop( 'smw_res' );
+		}
+	}
+
+	private function fillTempTableIteratively( string $tablename, string $values, string $smwtable, int $depth ): void {
 		$db = $this->connection;
 
 		$tmpnew = 'smw_new';
 		$tmpres = 'smw_res';
-
-		$this->temporaryTableBuilder->create( $tmpnew );
-		$this->temporaryTableBuilder->create( $tmpres );
 
 		// Seed both temp tables with the supplied id values. `$values` is a
 		// comma-joined string of parenthesised single literals like
@@ -335,9 +344,6 @@ class HierarchyTempTableBuilder {
 			$tmpnew = $tmpres;
 			$tmpres = $tmpname;
 		}
-
-		$this->temporaryTableBuilder->drop( $tmpnew );
-		$this->temporaryTableBuilder->drop( $tmpres );
 	}
 
 }

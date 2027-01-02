@@ -662,6 +662,67 @@ class DatabaseTest extends TestCase {
 		$this->assertInstanceOf( IResultWrapper::class, $res );
 	}
 
+	public function testReadsGoToThePrimaryUntilAllTemporaryTablesAreRemoved(): void {
+		$instance = $this->newDatabaseWithReplica();
+		$instance->addTemporaryTable( 't1' );
+		$instance->addTemporaryTable( 't2' );
+		$instance->removeTemporaryTable( 't1' );
+		$serversWithOneTableLeft = $this->findServersReadFrom( $instance );
+		$instance->removeTemporaryTable( 't2' );
+
+		$this->assertSame( [ 'primary', 'primary' ], $serversWithOneTableLeft );
+		$this->assertSame( [ 'replica', 'replica' ], $this->findServersReadFrom( $instance ) );
+	}
+
+	public function testAffectedRowsAreThoseOfTheLastWrite(): void {
+		$replica = $this->newServer( 'replica' );
+		$replica->method( 'affectedRows' )->willReturn( 1 );
+		$primary = $this->newServer( 'primary' );
+		$primary->method( 'affectedRows' )->willReturn( 3 );
+
+		$this->assertSame( 3, $this->newDatabase( $replica, $primary )->affectedRows() );
+	}
+
+	private function newDatabaseWithReplica(): Database {
+		return $this->newDatabase( $this->newServer( 'replica' ), $this->newServer( 'primary' ) );
+	}
+
+	private function newDatabase( IDatabase $replica, IDatabase $primary ): Database {
+		return new Database(
+			new ConnRef( [
+				'read' => $this->newConnectionProviderFor( $replica ),
+				'write' => $this->newConnectionProviderFor( $primary ),
+			] ),
+			$this->transactionHandler
+		);
+	}
+
+	private function newServer( string $name ): IDatabase {
+		$server = $this->createMock( IDatabase::class );
+		$server->method( 'query' )->willReturn( new FakeResultWrapper( [ [ 'server' => $name ] ] ) );
+		$server->method( 'newSelectQueryBuilder' )->willReturnCallback( static fn () => new SelectQueryBuilder( $server ) );
+		$server->method( 'selectField' )->willReturn( $name );
+
+		return $server;
+	}
+
+	private function newConnectionProviderFor( IDatabase $server ): ConnectionProvider {
+		$provider = $this->createMock( ConnectionProvider::class );
+		$provider->method( 'getConnection' )->willReturn( $server );
+
+		return $provider;
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function findServersReadFrom( Database $instance ): array {
+		return [
+			$instance->readQuery( 'SELECT 1' )->fetchObject()->server,
+			$instance->newSelectQueryBuilder()->select( '1' )->from( 'page' )->caller( __METHOD__ )->fetchField(),
+		];
+	}
+
 	public function dbTypeProvider() {
 		return [
 			[ 'mysql' ],

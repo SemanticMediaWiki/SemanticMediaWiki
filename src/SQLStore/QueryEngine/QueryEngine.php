@@ -169,42 +169,45 @@ class QueryEngine implements QueryEngineInterface, LoggerAwareInterface {
 			$this->querySegmentList
 		);
 
-		// execute query tree, resolve all dependencies
-		$this->querySegmentListProcessor->process(
-			$rootid
-		);
-
-		$this->applyExtraWhereCondition(
-			$connection,
-			$rootid
-		);
-
-		// #835
-		// SELECT DISTINCT and ORDER BY RANDOM causes an issue for postgres
-		// Disable RANDOM support for postgres
-		if ( $connection->isType( 'postgres' ) ) {
-			$this->engineOptions->set(
-				'smwgQSortFeatures',
-				(int)$this->engineOptions->get( 'smwgQSortFeatures' ) & ~SMW_QSORT_RANDOM
+		try {
+			// execute query tree, resolve all dependencies
+			$this->querySegmentListProcessor->process(
+				$rootid
 			);
+
+			$this->applyExtraWhereCondition(
+				$connection,
+				$rootid
+			);
+
+			// #835
+			// SELECT DISTINCT and ORDER BY RANDOM causes an issue for postgres
+			// Disable RANDOM support for postgres
+			if ( $connection->isType( 'postgres' ) ) {
+				$this->engineOptions->set(
+					'smwgQSortFeatures',
+					(int)$this->engineOptions->get( 'smwgQSortFeatures' ) & ~SMW_QSORT_RANDOM
+				);
+			}
+
+			switch ( $query->querymode ) {
+				case Query::MODE_DEBUG:
+					$result = $this->getDebugQueryResult( $query, $rootid );
+					break;
+				case Query::MODE_COUNT:
+					$result = $this->getCountQueryResult( $query, $rootid );
+					break;
+				default:
+					$result = $this->getInstanceQueryResult( $query, $rootid );
+					break;
+			}
+
+			$query->addErrors( $this->errors );
+
+			return $result;
+		} finally {
+			$this->querySegmentListProcessor->cleanUp();
 		}
-
-		switch ( $query->querymode ) {
-			case Query::MODE_DEBUG:
-				$result = $this->getDebugQueryResult( $query, $rootid );
-				break;
-			case Query::MODE_COUNT:
-				$result = $this->getCountQueryResult( $query, $rootid );
-				break;
-			default:
-				$result = $this->getInstanceQueryResult( $query, $rootid );
-				break;
-		}
-
-		$this->querySegmentListProcessor->cleanUp();
-		$query->addErrors( $this->errors );
-
-		return $result;
 	}
 
 	/**

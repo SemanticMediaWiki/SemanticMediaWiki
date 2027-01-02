@@ -4,6 +4,7 @@ namespace SMW\Tests\Unit\SQLStore;
 
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\Connection\ConnectionManager;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\ConceptMaterializer;
@@ -61,6 +62,17 @@ class ConceptMaterializerTest extends TestCase {
 		$instance->refreshConceptCache(
 			Title::newFromText( 'Foo', SMW_NS_CONCEPT )
 		);
+	}
+
+	public function testDropsTemporaryTablesWhenTheRefreshFails(): void {
+		$this->store->method( 'getConnection' )->willThrowException( new RuntimeException( 'Query timed out' ) );
+		$this->conceptQuerySegmentBuilder->method( 'getErrors' )->willReturn( [] );
+		$this->conceptQuerySegmentBuilder->expects( $this->once() )->method( 'cleanUp' );
+
+		$instance = new ConceptMaterializer( $this->store, $this->conceptQuerySegmentBuilder );
+
+		$this->expectException( RuntimeException::class );
+		$instance->refreshConceptCache( Title::makeTitle( SMW_NS_CONCEPT, 'Foo' ) );
 	}
 
 	public function testDeleteConceptCache() {

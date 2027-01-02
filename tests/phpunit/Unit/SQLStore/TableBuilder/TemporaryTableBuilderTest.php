@@ -3,6 +3,7 @@
 namespace SMW\Tests\Unit\SQLStore\TableBuilder;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use SMW\MediaWiki\Connection\Database;
 use SMW\SQLStore\TableBuilder\TemporaryTableBuilder;
 
@@ -41,7 +42,7 @@ class TemporaryTableBuilderTest extends TestCase {
 	}
 
 	public function testCreateWithoutAutoCommit() {
-		$this->connection->expects( $this->once() )
+		$this->connection->expects( $this->atLeastOnce() )
 			->method( 'query' );
 
 		$instance = new TemporaryTableBuilder(
@@ -62,8 +63,7 @@ class TemporaryTableBuilderTest extends TestCase {
 				$this->anything(),
 				$this->anything() );
 
-		$this->connection->expects( $this->once() )
-			->method( 'isType' )
+		$this->connection->method( 'isType' )
 			->with( 'postgres' )
 			->willReturn( true );
 
@@ -79,7 +79,7 @@ class TemporaryTableBuilderTest extends TestCase {
 			->method( 'setFlag' )
 			->with( Database::AUTO_COMMIT );
 
-		$this->connection->expects( $this->once() )
+		$this->connection->expects( $this->atLeastOnce() )
 			->method( 'query' )
 			->with(
 				$this->anything(),
@@ -139,16 +139,18 @@ class TemporaryTableBuilderTest extends TestCase {
 		// Must be CREATE TEMPORARY (not the TEMP synonym): MediaWiki's rdbms
 		// Query verb parser only registers `CREATE TEMPORARY` tables as
 		// temporary, otherwise later inserts count as permanent primary writes.
-		$this->connection->expects( $this->once() )
-			->method( 'query' )
-			->with(
-				$this->stringContains( 'CREATE TEMPORARY TABLE IF NOT EXISTS Foo' ),
-				$this->anything(),
-				$this->anything()
-			);
+		$statements = [];
+		$this->connection->method( 'query' )->willReturnCallback(
+			static function ( string $sql ) use ( &$statements ) {
+				$statements[] = $sql;
+				return true;
+			}
+		);
 
 		$instance = new TemporaryTableBuilder( $this->connection );
 		$instance->create( 'Foo' );
+
+		$this->assertStringContainsString( 'CREATE TEMPORARY TABLE IF NOT EXISTS Foo', $statements[0] );
 	}
 
 	public function testDropOnSQLite(): void {
@@ -158,7 +160,7 @@ class TemporaryTableBuilderTest extends TestCase {
 		$this->connection->expects( $this->once() )
 			->method( 'query' )
 			->with(
-				'DROP TABLE Foo',
+				'DROP TABLE IF EXISTS Foo',
 				$this->anything(),
 				$this->anything()
 			);
@@ -195,7 +197,7 @@ class TemporaryTableBuilderTest extends TestCase {
 			->with( 'Foo' )
 			->willReturn( 'unittest_Foo' );
 
-		$connection->expects( $this->once() )
+		$connection->expects( $this->atLeastOnce() )
 			->method( 'query' )
 			->with(
 				$this->stringContains( 'unittest_Foo' ),
@@ -222,7 +224,7 @@ class TemporaryTableBuilderTest extends TestCase {
 		$connection->expects( $this->once() )
 			->method( 'query' )
 			->with(
-				'DROP TEMPORARY TABLE unittest_Foo',
+				'DROP TEMPORARY TABLE IF EXISTS unittest_Foo',
 				$this->anything(),
 				$this->anything()
 			);
@@ -238,13 +240,21 @@ class TemporaryTableBuilderTest extends TestCase {
 		$this->connection->expects( $this->once() )
 			->method( 'query' )
 			->with(
-				'DROP TEMPORARY TABLE Foo',
+				'DROP TEMPORARY TABLE IF EXISTS Foo',
 				$this->anything(),
 				$this->anything()
 			);
 
 		$instance = new TemporaryTableBuilder( $this->connection );
 		$instance->drop( 'Foo' );
+	}
+
+	public function testReadsReturnToTheReplicaWhenDroppingFails(): void {
+		$this->connection->method( 'query' )->willThrowException( new RuntimeException( 'Transaction aborted' ) );
+		$this->connection->expects( $this->once() )->method( 'removeTemporaryTable' )->with( 'Foo' );
+
+		$this->expectException( RuntimeException::class );
+		( new TemporaryTableBuilder( $this->connection ) )->drop( 'Foo' );
 	}
 
 }
