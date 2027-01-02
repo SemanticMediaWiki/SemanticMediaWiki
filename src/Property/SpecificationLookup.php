@@ -10,6 +10,7 @@ use SMW\DataItems\Number;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
 use SMW\DataValueFactory;
+use SMW\DisplayTitleFinder;
 use SMW\EntityCache;
 use SMW\Localizer\Message;
 use SMW\PropertyRegistry;
@@ -89,6 +90,49 @@ class SpecificationLookup {
 	}
 
 	/**
+	 * Loads what displaying values of the properties needs to know about them
+	 * with one request to the cache.
+	 *
+	 * @since 7.5.3
+	 *
+	 * @param Property[] $properties
+	 */
+	public function prefetchForDisplay( array $properties, string $languageCode ): void {
+		$subjects = [];
+
+		foreach ( $properties as $property ) {
+			$subject = $property->getCanonicalDiWikiPage();
+
+			$subjects[Store::makeRedirectCacheKey( $this->entityCache, $subject )] = $subject;
+			$subjects[DisplayTitleFinder::makeCacheKey( $this->entityCache, $subject )] = $subject;
+			$subjects[$this->makePreferredLabelKey( $subject, $languageCode )] = $subject;
+			$subjects[$this->makeDescriptionKey( $subject, $languageCode, true )] = $subject;
+
+			foreach ( [ '_TYPE', '_PROFILE_SCHEMA', '_PREC' ] as $target ) {
+				$subjects[$this->makeSpecificationKey( $subject, $target )] = $subject;
+			}
+		}
+
+		$this->entityCache->prefetch( $subjects );
+	}
+
+	private function makeSpecificationKey( WikiPage $subject, string $target ): string {
+		return $this->entityCache->makeKey( self::CACHE_NS_KEY_SPECIFICATIONLOOKUP, $subject, $target );
+	}
+
+	private function makePreferredLabelKey( WikiPage $subject, string $languageCode ): string {
+		return $this->entityCache->makeKey( self::CACHE_NS_KEY_SPECIFICATIONLOOKUP_PREFERREDLABEL, $subject, $languageCode );
+	}
+
+	private function makeDescriptionKey( WikiPage $subject, string $languageCode, bool $parsed ): string {
+		return $this->entityCache->makeKey(
+			self::CACHE_NS_KEY_SPECIFICATIONLOOKUP_DESCRIPTION,
+			$subject,
+			$languageCode . ':' . ( $parsed ? '1' : '0' )
+		);
+	}
+
+	/**
 	 * @since 2.5
 	 *
 	 * @param Property|WikiPage $source
@@ -115,7 +159,7 @@ class SpecificationLookup {
 
 		return $this->entityCache->getWithSetCallback(
 			$subject,
-			$this->entityCache->makeKey( self::CACHE_NS_KEY_SPECIFICATIONLOOKUP, $subject, $target->getKey() ),
+			$this->makeSpecificationKey( $subject, $target->getKey() ),
 			EntityCache::TTL_WEEK,
 			fn () => $this->findSpecification( $subject, $target )
 		);
@@ -171,7 +215,7 @@ class SpecificationLookup {
 
 		return $this->entityCache->getWithSetCallback(
 			$subject,
-			$this->entityCache->makeKey( self::CACHE_NS_KEY_SPECIFICATIONLOOKUP_PREFERREDLABEL, $subject, $languageCode ),
+			$this->makePreferredLabelKey( $subject, $languageCode ),
 			EntityCache::TTL_WEEK,
 			fn () => $this->getTextByLanguageCode(
 				$subject,
@@ -383,11 +427,7 @@ class SpecificationLookup {
 
 		return (string)$this->entityCache->getWithSetCallback(
 			$subject,
-			$this->entityCache->makeKey(
-				self::CACHE_NS_KEY_SPECIFICATIONLOOKUP_DESCRIPTION,
-				$subject,
-				$languageCode . ':' . ( $parsed ? '1' : '0' )
-			),
+			$this->makeDescriptionKey( $subject, $languageCode, $parsed ),
 			EntityCache::TTL_WEEK,
 			fn () => $this->buildPropertyDescription( $property, $subject, $languageCode, $parsed )
 		);

@@ -194,7 +194,7 @@ abstract class Store implements QueryEngine {
 				DataItem::TYPE_PROPERTY,
 				$entityCache->getWithSetCallback(
 					$wikipage,
-					$entityCache->makeKey( 'redirect', $wikipage->getHash() ),
+					self::makeRedirectCacheKey( $entityCache, $wikipage ),
 					EntityCache::TTL_DAY,
 					fn () => $this->findRedirectTarget( $dataItem, $wikipage )->getSerialization()
 				)
@@ -202,6 +202,14 @@ abstract class Store implements QueryEngine {
 		} catch ( PredefinedPropertyLabelMismatchException ) {
 			return $dataItem;
 		}
+	}
+
+	/**
+	 * @internal
+	 * @since 7.5.3
+	 */
+	public static function makeRedirectCacheKey( EntityCache $entityCache, WikiPage $propertyPage ): string {
+		return $entityCache->makeKey( 'redirect', $propertyPage->getHash() );
 	}
 
 	private function findRedirectTarget( DataItem $dataItem, WikiPage $wikipage ): DataItem {
