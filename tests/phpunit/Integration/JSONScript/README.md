@@ -23,7 +23,7 @@ It will also generate the descriptions for each test based on the contents of th
 
 ## List of tests
 
-- Files: 365 (includes 1603 tests)
+- Files: 366 (includes 1606 tests)
 - Last update: 2027-01-02
 
 ### A
@@ -239,6 +239,7 @@ It will also generate the descriptions for each test based on the contents of th
 * [parser-show-inverse-printrequest.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-show-inverse-printrequest.json) Test #show parser on inverse printrequest (#1222, #1223)
 * [parser-show-iso-format.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-show-iso-format.json) Test output of the `ISO` formatter with `#show` for `_dat` datatype (#4373)
 * [parser-show-iso-p-format.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-show-iso-p-format.json) Test output of the `ISO-P` formatter with `#show` (#5309)
+* [parser-show-own-label.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-show-own-label.json) Test `#show` with an own printout label (`wgContLang=en`, `wgLang=en`)
 * [parser-show-syntax-errors.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-show-syntax-errors.json) Test different "wrong" uses of `#show` (#4349)
 * [parser-smwdoc.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-smwdoc.json) Test #smwdoc parser output
 * [parser-subobject-caption-display.json](https://github.com/SemanticMediaWiki/SemanticMediaWiki/tree/master/tests/phpunit/Integration/JSONScript/TestCases/parser-subobject-caption-display.json) Test named subobject caption display (#2895)

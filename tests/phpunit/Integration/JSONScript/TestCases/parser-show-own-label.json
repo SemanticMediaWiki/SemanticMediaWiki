@@ -1,0 +1,58 @@
+{
+	"description": "Test `#show` with an own printout label (`wgContLang=en`, `wgLang=en`)",
+	"setup": [
+		{
+			"namespace": "SMW_NS_PROPERTY",
+			"page": "Has page",
+			"contents": "[[Has type::Page]]"
+		},
+		{
+			"page": "Parser-show-own-label/1",
+			"contents": "[[Has page::Parser-show-own-label/Value]]"
+		},
+		{
+			"page": "Parser-show-own-label/Q.1",
+			"contents": "{{#show: Parser-show-own-label/1 |?Has page=Own label }}"
+		},
+		{
+			"page": "Parser-show-own-label/Q.2",
+			"contents": "{{#show: Parser-show-own-label/1 |?Has page#=Own label }}"
+		}
+	],
+	"tests": [
+		{
+			"type": "parser",
+			"about": "#0 label before a linked value",
+			"subject": "Parser-show-own-label/Q.1",
+			"assert-output": {
+				"to-contain": [
+					">Own label</a>: <a",
+					">Parser-show-own-label/Value</a>"
+				]
+			}
+		},
+		{
+			"type": "parser",
+			"about": "#1 label before a plain value",
+			"subject": "Parser-show-own-label/Q.2",
+			"assert-output": {
+				"to-contain": [
+					">Own label</a>: Parser-show-own-label/Value"
+				]
+			}
+		}
+	],
+	"settings": {
+		"wgContLang": "en",
+		"wgLang": "en",
+		"smwgNamespacesWithSemanticLinks": {
+			"NS_MAIN": true,
+			"SMW_NS_PROPERTY": true
+		}
+	},
+	"meta": {
+		"version": "2",
+		"is-incomplete": false,
+		"debug": false
+	}
+}
