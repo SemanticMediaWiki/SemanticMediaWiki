@@ -134,6 +134,117 @@ class DependentRenderingAfterEditTest extends SMWIntegrationTestCase {
 		$this->assertSame( 0, $this->parsesToViewAt( 3, $dashboard ) );
 	}
 
+	/**
+	 * @dataProvider sortValueProvider
+	 */
+	public function testViewAfterASortValueBringsAnotherPageFirstListsThatPage(
+		string $name, string $sort, string $itemValues, string $otherValues, string $newOtherValues
+	): void {
+		[ , $other, $dashboard ] = $this->createSortedListing( $name, $sort, $itemValues, $otherValues );
+
+		$this->editAt( 2, $other, "[[Category:Dependent $name]] $newOtherValues" );
+
+		$this->assertStringContainsString( "Dependent other $name", $this->viewAt( 3, $dashboard ) );
+	}
+
+	public static function sortValueProvider(): iterable {
+		yield 'only sort key' => [
+			'Sort key', 'Has dependent rank',
+			'[[Has dependent rank::M]]', '[[Has dependent rank::Z]]', '[[Has dependent rank::A]]',
+		];
+		yield 'second sort key' => [
+			'Second sort key', 'Has dependent rank,Has dependent second rank',
+			'[[Has dependent rank::M]] [[Has dependent second rank::M]]',
+			'[[Has dependent rank::M]] [[Has dependent second rank::Z]]',
+			'[[Has dependent rank::M]] [[Has dependent second rank::A]]',
+		];
+	}
+
+	public function testViewAfterASubpropertySortValueBringsAnotherPageFirstListsThatPage(): void {
+		$subproperty = $this->getNonexistingTestPage( Title::makeTitle( SMW_NS_PROPERTY, 'Has dependent subrank' ) );
+		$this->editAt( 0, $subproperty, '[[Subproperty of::Has dependent rank]]' );
+		[ , $other, $dashboard ] = $this->createSortedListing(
+			'Subproperty', 'Has dependent rank', '[[Has dependent subrank::M]]', '[[Has dependent subrank::Z]]'
+		);
+
+		$this->editAt( 2, $other, '[[Category:Dependent Subproperty]] [[Has dependent subrank::A]]' );
+
+		$this->assertStringContainsString( 'Dependent other Subproperty', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterASortValueOfALinkedPageBringsAnotherPageFirstListsThatPage(): void {
+		$dashboard = $this->createListingSortedByParent( 'Chain value' )[1];
+
+		$this->editAt( 2, $this->getExistingTestPage( 'Dependent last parent Chain value' ), '[[Has dependent rank::A]]' );
+
+		$this->assertStringContainsString( 'Dependent other Chain value', $this->viewAt( 3, $dashboard ) );
+	}
+
+	public function testViewAfterAnotherLinkInASortChainBringsAnotherPageFirstListsThatPage(): void {
+		[ $other, $dashboard ] = $this->createListingSortedByParent( 'Chain link' );
+
+		$this->editAt(
+			2,
+			$other,
+			'[[Category:Dependent Chain link]] [[Has dependent parent::Dependent first parent Chain link]]'
+		);
+
+		$this->assertStringContainsString( 'Dependent other Chain link', $this->viewAt( 3, $dashboard ) );
+	}
+
+	/**
+	 * @dataProvider unchangedSortPropertyProvider
+	 */
+	public function testViewAfterATextEditOfAnUnlistedPageUsesTheCachedSortedRendering( string $name, string $sort ): void {
+		[ , $other, $dashboard ] = $this->createSortedListing( $name, $sort, '', '' );
+
+		$this->editAt( 2, $other, "[[Category:Dependent $name]] More text." );
+
+		$this->assertSame( 0, $this->parsesToViewAt( 3, $dashboard ) );
+	}
+
+	public static function unchangedSortPropertyProvider(): iterable {
+		yield 'exempt property' => [ 'Date sort', 'Modification date' ];
+		yield 'property with a table of its own' => [ 'Category sort', 'Category' ];
+	}
+
+	/**
+	 * @return WikiPage[] the listed page, another page the query leaves out, and the page with the query
+	 */
+	private function createSortedListing( string $name, string $sort, string $itemValues, string $otherValues ): array {
+		$item = $this->getNonexistingTestPage( "Dependent item $name" );
+		$other = $this->getNonexistingTestPage( "Dependent other $name" );
+		$dashboard = $this->getNonexistingTestPage( "Dependent dashboard $name" );
+
+		$this->editAt( 0, $item, "[[Category:Dependent $name]] $itemValues" );
+		$this->editAt( 0, $other, "[[Category:Dependent $name]] $otherValues" );
+		$this->editAt( 0, $dashboard, "{{#ask: [[Category:Dependent $name]] |sort=$sort |limit=1 |searchlabel= }}" );
+
+		return [ $item, $other, $dashboard ];
+	}
+
+	/**
+	 * @return WikiPage[] the page the query leaves out, as its parent sorts last, and the page with the query
+	 */
+	private function createListingSortedByParent( string $name ): array {
+		foreach ( [ 'first' => 'A', 'middle' => 'M', 'last' => 'Z' ] as $position => $rank ) {
+			$this->editAt(
+				0,
+				$this->getNonexistingTestPage( "Dependent $position parent $name" ),
+				"[[Has dependent rank::$rank]]"
+			);
+		}
+
+		[ , $other, $dashboard ] = $this->createSortedListing(
+			$name,
+			'Has dependent parent.Has dependent rank',
+			"[[Has dependent parent::Dependent middle parent $name]]",
+			"[[Has dependent parent::Dependent last parent $name]]"
+		);
+
+		return [ $other, $dashboard ];
+	}
+
 	public function testViewAfterAnEditThatReordersTheValuesOfAListedPageRendersItAgain(): void {
 		[ $item, $dashboard ] = $this->createListingWithOrderedValues( 'Reorder', 'Zoe', 'Charlotte' );
 

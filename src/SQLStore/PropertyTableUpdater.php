@@ -340,6 +340,10 @@ class PropertyTableUpdater {
 	}
 
 	private function aggregate_ids( array &$ids, $propertyTable, $rows ): void {
+		if ( $rows === [] ) {
+			return;
+		}
+
 		$isCategory = false;
 		$pid = null;
 

@@ -5,6 +5,7 @@ namespace SMW\SQLStore\QueryDependency;
 use MediaWiki\Title\Title;
 use SMW\DataItems\Property;
 use SMW\DataItems\WikiPage;
+use SMW\DataValueFactory;
 use SMW\DataValues\PropertyValue;
 use SMW\HierarchyLookup;
 use SMW\Query\Language\ClassDescription;
@@ -90,10 +91,11 @@ class QueryResultDependencyListResolver {
 			return [];
 		}
 
-		$description = $queryResult->getQuery()->getDescription();
+		$query = $queryResult->getQuery();
+		$description = $query->getDescription();
 
 		$dependencySubjectList = [
-			$queryResult->getQuery()->getContextPage()
+			$query->getContextPage()
 		];
 
 		// Find entities described by the query
@@ -106,6 +108,11 @@ class QueryResultDependencyListResolver {
 		$this->doResolveDependenciesFromPrintRequest(
 			$dependencySubjectList,
 			$description->getPrintRequests()
+		);
+
+		$this->doResolveDependenciesFromSortKeys(
+			$dependencySubjectList,
+			array_keys( $query->getSortKeys() )
 		);
 
 		$dependencySubjectList = array_merge(
@@ -258,6 +265,23 @@ class QueryResultDependencyListResolver {
 			// Category
 			if ( $data instanceof Title ) {
 				$subjects[] = WikiPage::newFromTitle( $data );
+			}
+		}
+	}
+
+	/**
+	 * A sort value of any page can bring that page into the results, or move a listed one.
+	 */
+	private function doResolveDependenciesFromSortKeys( array &$subjects, array $sortKeys ): void {
+		foreach ( $sortKeys as $sortKey ) {
+			// A chain such as "Has parent.Has status" depends on each of its properties
+			foreach ( explode( '.', (string)$sortKey ) as $label ) {
+				$property = DataValueFactory::getInstance()->newPropertyValueByLabel( $label )->getDataItem();
+
+				// The keys for sorting by page title, '' and '#', name no property
+				if ( $property instanceof Property ) {
+					$this->doMatchProperty( $subjects, $property );
+				}
 			}
 		}
 	}
